@@ -12,28 +12,26 @@ will report the effect as "not working". This caused a long debugging saga (PRs 
 
 Rules that must survive future edits:
 
-- The hero keeps a **self-heal detector** (end of the hero script): ~1s after load it
-  samples the `.hero-sway` computed transform twice; if it hasn't advanced, it switches
-  the sway to an interval-driven JS transform AND flips the mutable `ANIM` flag on,
-  which revives the ink-canvas loop. Do not remove it, and do not re-gate hero motion
-  purely on `REDUCED`/`prefers-reduced-motion`.
-- Canvas/ink animation advances are gated on the mutable `let ANIM`, not the const
-  `REDUCED`. Keep it that way.
-- The ambient sway itself is a **compositor CSS animation** (`@keyframes heroSway` on
-  `.hero-sway`), not rAF-driven — rAF gets throttled by battery/efficiency modes.
-  JS applies only the pointer tilt (on `#heroTilt`) on top.
+- Nothing in the hero script (`assets/hero-interface.js`) is gated on
+  `prefers-reduced-motion`; do not add such a gate. The only stop is the visible
+  `.hero-motion` pause button.
+- The hero keeps a **self-heal detector** (end of `assets/hero-interface.js`): every 1s it
+  compares the computed transform of `.hero-scene`; if it has not changed and no frame was
+  drawn for 900ms, it swaps the rAF loop for a 33ms `setInterval` driver (rAF gets
+  throttled by battery/efficiency modes). It stands down while the user has paused, the
+  stage is off screen or the tab is hidden. Do not remove it.
 
-## Hero 3D architecture (index.html)
+## Hero 3D architecture
 
-- `.hero--cover` carries `perspective`; `.hero-tilt` > `.hero-sway` are `preserve-3d`.
-- Layer depths: `.hero-cover-bg` at `translateZ(-60px) scale(1.0545)` (scale exactly
-  cancels the perspective shrink so it is pixel-true at rest — keep the pair in sync),
-  ink canvas at z=0, `.hero-gloss` light sheet at `translateZ(70px)`.
-- Rotation alone reads poorly on the soft watercolor artwork; the `translate3d` drift
-  in the keyframes is what makes the motion legible. Coverage scale 1.12 (keyframes)
-  × 1.08 (JS pointer tilt) keeps edges hidden at max tilt.
-- Ink overlay tuning was softened in #32, then partially restored in #37 — don't crank
-  it back to #30 levels or down to #32 levels without asking the owner.
+- Markup in `index.html`, styles in `assets/hero-immersive.css`, motion in
+  `assets/hero-interface.js`. `.hero-interface` > `.hero-stage` (`perspective:1200px`) >
+  `.hero-scene` (`preserve-3d`), holding the `.hero-art` images (light at
+  `translateZ(-8px)`, dark at `translateZ(0)`) and the `canvas.hero-signals` particles at
+  `translateZ(26px)`.
+- The rAF `draw()` loop writes `.hero-scene` `style.transform` (slow drift plus pointer
+  tilt on fine pointers) and repaints the particles.
+- The earlier watercolor hero (`.hero--cover`, `.hero-sway`, `ANIM`/`REDUCED` flags,
+  PRs #29–#37) is gone; older notes that mention it no longer apply.
 
 ## Conventions
 
@@ -82,5 +80,21 @@ Rules that must survive future edits:
   the HTML numbers are only fallbacks. Update the source sections, not the tiles.
 - Folding: publications show 8, patents 6, alumni 0 until the fold button; the year filter
   unfolds publications. Equipment groups are click/keyboard accordions (first open).
-- Big outline section numbers (`.rh-num`) are added by script; in the pinned-head sections
-  (publications, patents, equipment at >=1180px) they live inside `.sec-head` and do not drift.
+- Big outline section numbers (`.rh-num`) are still added by script, but the design layer below
+  hides them (v2026.12.08-1); section numbers now come from a CSS counter on `.sec-head .eyebrow::before`.
+
+## Design layer (v2026.12.08-1)
+
+- The original inline CSS and `assets/hero-immersive.css` (pulled in with `@import ... layer(legacy)`)
+  sit in `@layer legacy`. The redesign is the unlayered `<style id="nx-layer">` at the end of `<head>`.
+  Unlayered rules beat layered ones whatever their specificity, so restyle by adding rules to
+  `nx-layer`, not by raising specificity in the legacy block. An `!important` inside the legacy layer
+  still beats everything unlayered.
+- `<script id="nx-js">` at the end of `<body>` marks the menu item of the section in view
+  (`aria-current`) and runs the theme toggle through a View Transition (circular reveal); the
+  original theme handler still does the switch.
+- Reading progress bar: `body::before` with `animation-timeline: scroll(root)` inside `@supports`.
+- Header becomes a floating pill once `header.scrolled`; hero headline is `--nx-hero`
+  (`clamp(40px,5.8vw,88px)`); publications, patents and simulation papers are ruled rows with full
+  titles (no line clamp) at every width.
+- There is no separate build step: edit `nx-layer` in `index.html` directly.

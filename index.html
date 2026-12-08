@@ -62,10 +62,13 @@ try{const savedTheme=localStorage.getItem('ppel-theme');document.documentElement
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
 <style>
+/* Base styles, kept as they were. Everything here sits in @layer legacy so the design layer
+   (<style id="nx-layer"> at the end of <head>, unlayered) wins without specificity fights. */
+@layer legacy{
 :root{
   /* Light substrate */
   --substrate:#FFFFFF;
@@ -1126,8 +1129,9 @@ html[data-theme="dark"] .film-deck::before{color:var(--ink-soft)}
   #publist .pub.pub-row,#patents .pat.pat-row{padding:16px;gap:12px}
   .tile .big{font-size:40px}
 }
+}
 </style>
-<link rel="stylesheet" href="assets/hero-immersive.css?v=20261112-1" />
+<style>@import url("assets/hero-immersive.css?v=20261112-1") layer(legacy);</style>
 <script>
 (()=>{
   const prefix=document.documentElement.dataset.theme==='dark'?'image/hero-human-robot-dark-v1':'image/hero-human-robot-v2';
@@ -1140,6 +1144,310 @@ html[data-theme="dark"] .film-deck::before{color:var(--ink-soft)}
 </script>
 
 <script src="assets/hero-interface.js?v=20260928-1" defer></script>
+<style id="nx-layer">
+/* =====================================================================
+   PPEL+ design layer 2026.12 (v2026.12.08-1)
+   The base CSS above and assets/hero-immersive.css sit in @layer legacy, so
+   the unlayered rules below win without specificity fights. Restyle here.
+   Rules kept from the 2026-11 Unslop pass: 4 px spacing steps, one accent,
+   weights 400~600, no cross-hue gradients, no coloured shadows.
+   ===================================================================== */
+:root{
+  --substrate:#fff;--surface:#fff;--surface-2:#f3f4f6;
+  --ink:#0d0f14;--ink-soft:#434955;--trace:#636a76;--line:#e2e5e9;
+  --conductive:#1e3aff;--conductive-text:#1e3aff;--button-blue:#1e3aff;
+  --rh-pale:#f6f7f8;--rh-dot:transparent;
+  --shadow:none;--shadow-lg:none;
+  --r:20px;--r-sm:12px;--maxw:1200px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --nx-hero:clamp(40px,5.8vw,88px);
+  --nx-h2:clamp(32px,4vw,48px);
+  --nx-sec:clamp(72px,9vw,128px);
+  --nx-band:#0b0c0f;
+}
+html[data-theme="dark"]{
+  --substrate:#0c0d10;--surface:#14161a;--surface-2:#1d2026;
+  --ink:#f1f2f4;--ink-soft:#b9bfc9;--trace:#959ca8;--line:#2a2e35;
+  --conductive:#8fa5ff;--conductive-text:#a5b6ff;--button-blue:#3854d9;
+  --rh-pale:#101216;--rh-dot:transparent;
+  --shadow:none;--shadow-lg:none;
+}
+html{font-optical-sizing:auto;scroll-padding-top:0}
+body{line-height:1.6;text-rendering:optimizeLegibility}
+::selection{background:var(--conductive);color:#fff}
+html[data-theme="dark"] ::selection{color:#0b0c0f}
+.wrap{padding:0 32px}
+section{scroll-margin-top:0}
+.rcard[id]{scroll-margin-top:80px}
+
+/* Reading progress, driven by scroll position (no timer, no script). */
+@supports (animation-timeline:scroll()){
+  body::before{content:"";position:fixed;inset:0 0 auto 0;height:2px;z-index:300;background:var(--conductive);
+    transform-origin:0 50%;animation:nx-progress linear both;animation-timeline:scroll(root)}
+  @keyframes nx-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+
+/* ---------- Header: full width at the top, a floating bar once scrolled ---------- */
+header{inset:12px 0 auto 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;pointer-events:none}
+header.scrolled{border:0}
+header .nav{pointer-events:auto;position:relative;height:56px;width:calc(100% - 32px);max-width:var(--maxw);
+  padding:0 12px 0 20px;border:1px solid transparent;border-radius:999px;
+  transition:background-color .3s var(--ease),border-color .3s var(--ease)}
+header.scrolled .nav{background:color-mix(in srgb,var(--surface) 94%,transparent);
+  -webkit-backdrop-filter:saturate(160%) blur(16px);backdrop-filter:saturate(160%) blur(16px);border-color:var(--line)}
+.brand{font-size:20px;letter-spacing:-.02em;gap:8px}
+.brand .mk{width:28px;height:28px}
+.navlinks{gap:0}
+.navlinks a{font-size:14px;padding:8px 12px;border-radius:999px;color:var(--ink-soft)}
+.navlinks a:hover{background:var(--surface-2);color:var(--ink)}
+.navlinks a[aria-current="true"]{color:var(--ink);background:var(--surface-2)}
+.btn-ico{width:36px;height:36px;border-radius:999px;background:transparent}
+.btn-ico:hover{transform:none;border-color:var(--ink)}
+
+/* ---------- Buttons and small labels ---------- */
+.btn{border-radius:999px;padding:12px 20px;font-weight:500;font-size:14px}
+.btn-primary:hover,.btn-outline:hover{transform:none}
+.btn-primary:hover{background:color-mix(in srgb,var(--button-blue) 88%,#000)}
+.btn-ghost:hover,.btn-outline:hover{border-color:var(--ink);color:var(--ink)}
+.arcade-cta .btn-ghost:hover{border-color:#fff;color:#fff}
+:is(.fbtn,.fold-btn){border-radius:999px}
+.fold-btn{box-shadow:none;font-weight:500}
+.fold-btn:hover{transform:none;translate:-50% 0;border-color:var(--ink);color:var(--ink)}
+.fbtn{font-size:14px;padding:8px 16px}
+.fbtn.active{background:var(--ink);color:var(--substrate);border-color:var(--ink)}
+.fbtn:hover:not(.active){border-color:var(--ink)}
+
+/* ---------- Section heads: a slug line with a running number ---------- */
+body{counter-reset:nx-sec}
+.sec-head{counter-increment:nx-sec;max-width:none;margin-bottom:56px;
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:64px;align-items:end}
+.sec-head>*{grid-column:1/-1}
+.sec-head .eyebrow{display:flex;gap:12px;align-items:baseline;padding-top:16px;border-top:1px solid var(--ink);
+  font-size:14px;font-weight:500;color:var(--ink-soft)}
+.sec-head .eyebrow::before{content:counter(nx-sec,decimal-leading-zero);width:auto!important;height:auto;background:none;
+  font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--ink)}
+.sec-head h2{font-size:var(--nx-h2);font-weight:600;line-height:1.05;letter-spacing:-.035em;margin-top:40px;text-wrap:balance}
+html[lang="ko"] .sec-head h2{line-height:1.2;letter-spacing:-.02em}
+.sec-head>h2{grid-column:1}
+.sec-head>p{grid-column:2;grid-row:2;font-size:16px;line-height:1.6;max-width:440px;margin:0 0 8px;justify-self:end;color:var(--ink-soft)}
+.rh-num,.sec-head>.rh-num{display:none}
+:is(.research,.prof,.members,.pubs,.sim,.patents,.collab,.equipment,.arcade){padding:var(--nx-sec) 0}
+:is(.prof,.patents,.sim,.arcade,.glance){border-top:0;border-bottom:0}
+.prof,.patents,.arcade{background:var(--substrate)}
+
+/* ---------- Hero ---------- */
+.hero-interface{padding:128px 0 0}
+.hero-copy{position:relative;inset:auto;left:auto;right:auto;top:auto}
+.hero-interface h1,html[lang="ko"] .hero-interface h1{font-size:var(--nx-hero);font-weight:600;line-height:1;letter-spacing:-.04em;
+  white-space:normal;text-wrap:balance}
+html[lang="ko"] .hero-interface h1{line-height:1.14;letter-spacing:-.03em;word-break:keep-all}
+.hero-interface h1 span{white-space:nowrap}
+.hero-description{font-size:16px;line-height:1.6;max-width:640px;margin-top:24px;text-wrap:balance}
+.hero-figure{max-width:1040px;margin:-72px auto 0;padding-top:0}
+.hero-figure::after{background:linear-gradient(90deg,var(--substrate),transparent 12%,transparent 88%,var(--substrate)),
+  linear-gradient(0deg,var(--substrate),transparent 12%),linear-gradient(180deg,var(--substrate) 6%,transparent 28%)}
+.hero-motion{border-radius:999px}
+
+/* ---------- Welcome ---------- */
+.welcome-section{padding:64px 0 var(--nx-sec)}
+.welcome-copy h2,html[lang="ko"] .welcome-copy h2{font-size:var(--nx-h2);font-weight:600;line-height:1.08;letter-spacing:-.035em}
+html[lang="ko"] .welcome-copy h2{line-height:1.24;letter-spacing:-.02em}
+.welcome-copy>p{font-size:16px;line-height:1.7}
+.welcome-photo img{border-radius:var(--r);box-shadow:none}
+.welcome-contact .btn{border-radius:999px}
+.welcome-contact .btn:hover{transform:none;background:color-mix(in srgb,var(--button-blue) 88%,#000)}
+
+/* ---------- At a glance ---------- */
+.glance{background-color:var(--rh-pale);background-image:none;padding:var(--nx-sec) 0}
+.glance-head h2{font-size:var(--nx-h2);line-height:1.05;letter-spacing:-.035em}
+html[lang="ko"] .glance-head h2{line-height:1.2;letter-spacing:-.02em}
+.tile{border-radius:var(--r);transition:border-color .3s var(--ease),transform .3s var(--ease)}
+.tile:hover{box-shadow:none;border-color:var(--ink);transform:translateY(-2px)}
+.tile .k{font-weight:500;color:var(--trace)}
+:is(.t-research,.t-game) .k{color:#edeff2}
+.tile .big{font-family:var(--font-display);font-weight:600;font-size:48px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.tile .big small{letter-spacing:-.01em;font-weight:500}
+.t-research h3{letter-spacing:-.02em}
+.t-research li.on{background:#fff;border-color:#fff;color:#0d0f14}
+.t-game .gl{letter-spacing:-.04em}
+
+/* ---------- Research ---------- */
+.research-grid{gap:24px}
+.rcard{border-radius:var(--r)}
+.rcard:hover{transform:none;border-color:var(--ink)}
+.rcard:hover .media img{transform:none}
+.rcard h3{font-size:24px;letter-spacing:-.02em}
+.tag{border-radius:6px;background:none}
+.film-play,.research-details>span:last-child{font-size:20px}
+
+/* ---------- Professor ---------- */
+.prof{background-image:none}
+.prof-card{border-radius:var(--r);padding:12px 12px 20px;box-shadow:none}
+.prof-card::before{display:none}
+.prof-photo{border-radius:var(--r-sm)}
+.prof-photo::after{display:none}
+.prof-card:hover .prof-photo img{transform:none}
+.prof-name{font-size:24px;letter-spacing:-.02em;padding:0 8px}
+:is(.prof-role,.prof-aff){padding:0 8px}
+.prof-role{color:var(--trace);font-weight:500}
+.prof-tabs{gap:4px;padding:4px;background:var(--surface-2);border-radius:999px;width:fit-content;max-width:100%;margin-bottom:32px}
+.ptab{border:0;background:transparent;border-radius:999px;font-size:14px;padding:8px 16px}
+.ptab.active{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.ptab:hover:not(.active){color:var(--ink)}
+.ppanel h4{font-size:16px;letter-spacing:-.01em;margin:32px 0 12px}
+.ppanel .chip{border-radius:6px;background:none;font-size:14px;padding:8px 12px}
+.achv li{font-size:16px}
+.kv{font-size:16px;line-height:1.9}
+
+/* ---------- Members: group label on the left, people on the right ---------- */
+#members .mgrid{grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:32px 16px}
+#members .mcard{background:none;border:0;border-radius:0;box-shadow:none;text-align:left;overflow:visible}
+#members .mcard:hover{transform:none}
+#members .mcard .ph{border-radius:16px;overflow:hidden}
+#members .mcard .ph img{transition:transform .6s var(--ease)}
+#members .mcard:hover .ph img{transform:scale(1.04)}
+#members .mcard .info{padding:12px 0 0}
+#members .mcard .info .nm{font-size:14px;font-weight:600;line-height:1.4}
+#members .mcard .info .rl{color:var(--trace);line-height:1.5}
+#members .mcard .monogram{font-size:32px;font-weight:500;color:var(--trace);letter-spacing:-.02em}
+#members .mgroup-label{font-size:14px;font-weight:500;color:var(--ink)}
+@media(max-width:600px){
+  #members .alumni-grid{grid-template-columns:1fr;gap:12px}
+  #members .alumni-grid .info{padding:0}
+  #members .alumni-grid .monogram{font-size:24px}
+}
+@media(min-width:900px){
+  #members>.wrap{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:48px;align-items:start}
+  #members>.wrap>*{grid-column:2}
+  #members>.wrap>.sec-head{grid-column:1/-1}
+  #members>.wrap>.mgroup-label{grid-column:1;margin:0;padding-top:20px;border-top:1px solid var(--line)}
+  #members>.wrap>.mgroup-label::after{display:none}
+  #members>.wrap>.mgrid{padding-top:20px;border-top:1px solid var(--line);margin-bottom:56px}
+  #members>.wrap>.mgrid:last-of-type{margin-bottom:0}
+}
+
+/* ---------- Numbers band ---------- */
+.stats{padding:0;background:var(--nx-band)}
+.stats::before{display:none}
+.stats-grid{gap:0;text-align:left}
+.stat{padding:56px 24px 48px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .num{font-family:var(--font-display);font-weight:500;font-size:var(--nx-h2);line-height:1;letter-spacing:-.045em}
+.stat .lbl{font-size:14px;margin-top:16px}
+
+/* ---------- Publications, patents, simulation papers: ruled rows ---------- */
+.publist,.pat-grid,.sim-papers{gap:0;border-top:1px solid var(--line)}
+#publist .pub.pub-row,#patents .pat.pat-row,.sim-paper{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;
+  box-shadow:none;padding:20px 8px;align-items:start;transition:background-color .2s var(--ease)}
+#publist .pub.pub-row:hover,#patents .pat.pat-row:hover,.sim-paper:hover{transform:none;background:var(--rh-pale)}
+#publist .pub-row .main .pt,#patents .pat-row .pt,.sim-paper .pt{white-space:normal;text-wrap:pretty;overflow:visible;text-overflow:clip;
+  display:block;-webkit-line-clamp:none;font-size:16px;font-weight:600;line-height:1.4;letter-spacing:-.01em}
+#publist .pub-row .main .au{font-size:14px;margin-top:8px;white-space:normal;overflow:visible}
+.pub-row .yr,.pat-row .yr,.sim-paper .yr{font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--trace);line-height:22px}
+.pat.granted .yr,.pat.transfer .yr{color:var(--conductive-text)}
+#patents .pat.granted,#patents .pat.transfer{border-left:0;box-shadow:inset 2px 0 0 var(--conductive)}
+.pub-row .row-tags,.pat-row .row-tags,.sim-paper .row-tags{align-self:start;min-height:22px}
+:is(.tag-corr,.tag-top,.if-badge,.pat .st,.sim-tag){border-radius:6px;font-weight:500}
+.tag-corr{background:none;border-color:color-mix(in srgb,var(--conductive) 40%,transparent)}
+.pat-summary .chip{border-radius:6px;padding:8px 12px}
+@media(min-width:1180px){
+  #publications>.wrap,#patents>.wrap,#equipment>.wrap{max-width:1360px;grid-template-columns:280px minmax(0,1fr);column-gap:64px}
+  #publications>.wrap>.sec-head,#patents>.wrap>.sec-head,#equipment>.wrap>.sec-head{top:104px;display:block}
+  #publications .sec-head h2,#patents .sec-head h2,#equipment .sec-head h2{font-size:32px;margin-top:24px;letter-spacing:-.03em}
+  #publications .sec-head p,#patents .sec-head p,#equipment .sec-head p{margin-top:16px;max-width:none}
+}
+
+/* ---------- Computation ---------- */
+.sim-card{border-radius:var(--r);box-shadow:none;border-top-width:1px}
+.sim-card:hover{transform:none;box-shadow:none;border-color:var(--ink)}
+.sim-fig{border-radius:var(--r);box-shadow:none}
+.sim-sub h3{font-size:24px;letter-spacing:-.02em}
+
+/* ---------- Collaborations: a ruled grid on the ink band ---------- */
+#collaborations{background:var(--nx-band);background-image:none}
+#collaborations::before{display:none}
+.collab-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cnode{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:32px;min-height:176px;
+  padding:24px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.cnode:hover{transform:none;background:var(--surface)}
+.cnode .flag{justify-content:flex-start}
+.cnode .flag svg{height:28px}
+.cnode>div:last-child{display:block}
+.cnode .nm{font-size:20px;font-weight:500;line-height:1.3;letter-spacing:-.015em}
+.cnode .co{font-size:14px;margin-top:4px}
+
+/* ---------- Equipment: one ruled accordion list ---------- */
+.equipment{background-color:var(--rh-pale);background-image:none}
+#equipment .equipment-grid{grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+#equipment .equipment-group{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:0}
+#equipment .equipment-group-heading{padding:24px 8px;align-items:center;border-radius:0}
+#equipment .equipment-group-heading:focus-visible{outline-offset:-3px}
+#equipment .equipment-group.open .equipment-group-heading{margin-bottom:0}
+#equipment .equipment-group-heading h3{font-size:20px;font-weight:500;letter-spacing:-.015em;flex:1}
+#equipment .equipment-group.open .equipment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;padding:0 8px 24px}
+.equipment-count,.equipment-number{color:var(--trace)}
+
+/* ---------- Game ---------- */
+.arcade-frame{border-radius:var(--r);box-shadow:none}
+.alg{border-radius:var(--r-sm)}
+
+/* ---------- Footer ---------- */
+footer{background:var(--nx-band);padding:96px 0 0}
+footer::before{display:none}
+.foot-bottom{padding-bottom:32px}
+footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;text-align:center;white-space:nowrap;pointer-events:none;user-select:none;
+  font-family:var(--font-display);font-weight:600;font-size:clamp(120px,27vw,400px);line-height:.8;letter-spacing:-.06em;color:#17191e}
+
+/* ---------- Narrow screens ---------- */
+@media(max-width:1180px){
+  .navlinks{position:absolute;top:64px;left:0;right:0;display:none;flex-direction:column;align-items:stretch;gap:2px;padding:12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:20px;transform:none;max-height:calc(100dvh - 96px);overflow:auto}
+  .navlinks.open{display:flex}
+  .navlinks a{padding:12px;border-radius:12px}
+  .burger{display:grid;place-items:center}
+}
+@media(max-width:1179px){
+  .sec-head{display:block;margin-bottom:40px}
+  .sec-head>p{margin-top:20px;max-width:560px}
+}
+@media(max-width:980px){
+  header .nav{padding:0 8px 0 16px}
+  .navlinks{top:64px;left:0;right:0;border-radius:20px;box-shadow:none}
+  .navlinks a{border-radius:12px}
+  .hero-figure{margin-top:-32px}
+  .stats-grid{grid-template-columns:repeat(3,1fr)}
+  .stat:nth-child(4){border-left:0;padding-left:0}
+  .stat:nth-child(n+4){border-top:1px solid var(--line)}
+  .collab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .wrap{padding:0 20px}
+  .hero-interface{padding-top:112px}
+  .hero-figure{margin-top:-8px}
+  .sec-head h2,.glance-head h2{font-size:32px;margin-top:32px}
+  .glance-head h2{margin-top:12px}
+  .prof-tabs{border-radius:20px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat,.stat:nth-child(4){padding:32px 16px 28px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+  .stat:nth-child(odd){border-left:0;padding-left:0}
+  .stat:nth-child(-n+2){border-top:0}
+  .stat:last-child{grid-column:1/-1}
+  .collab-grid{grid-template-columns:1fr}
+  .cnode{min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:20px 16px}
+  .cnode .flag{width:56px;flex:none}
+  #publist .pub.pub-row{padding:16px 0}
+  #patents .pat.pat-row{padding:16px 8px}
+  #equipment .equipment-group.open .equipment-list{grid-template-columns:1fr}
+  .tile .big{font-size:48px}
+  footer{padding-top:64px}
+}
+
+/* ---------- Theme switch: the new theme spreads from the button (View Transitions) ---------- */
+@supports (view-transition-name:none){body{transition:none}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:nx-theme .6s var(--ease) both}
+@keyframes nx-theme{from{clip-path:circle(0 at var(--nx-x,100%) var(--nx-y,0))}to{clip-path:circle(150vmax at var(--nx-x,100%) var(--nx-y,0))}}
+</style>
 </head>
 <body>
 
@@ -2462,7 +2770,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.11.13-1</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.08-1</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -2979,7 +3287,7 @@ if('IntersectionObserver' in window){
   if(pubFold) $$(".fbtn").forEach(b=>b.addEventListener("click",()=>{
     const all=b.dataset.year==="all"; publist.classList.toggle("is-folded",all); pubFold.btn.hidden=!all; pubFold.sync();}));
   const patGrid=$("#patents .pat-grid");
-  fold(patGrid,$$(".pat",patGrid),6,n=>ko()?`특허 <b>${n}</b>건 모두 보기 ▾`:`Show all <b>${n}</b> patents ▾`,"var(--surface)");
+  fold(patGrid,$$(".pat",patGrid),6,n=>ko()?`특허 <b>${n}</b>건 모두 보기 ▾`:`Show all <b>${n}</b> patents ▾`,"var(--substrate)");
   const alumni=$("#members .alumni-grid");
   fold(alumni,$$(".mcard",alumni),0,n=>ko()?`졸업생 <b>${n}</b>명 보기 ▾`:`Show <b>${n}</b> alumni ▾`,"var(--substrate)");
 
@@ -2999,6 +3307,48 @@ if('IntersectionObserver' in window){
 
 /* init */
 applyLang();
+</script>
+<script id="nx-js">
+/* PPEL+ design layer 2026.12: header state on load and the menu item of the section in view. */
+(function(){
+  var hdr=document.getElementById('hdr');
+  function hs(){if(hdr)hdr.classList.toggle('scrolled',scrollY>20);}
+  hs();addEventListener('load',hs);addEventListener('pageshow',hs);
+
+  var links=[].slice.call(document.querySelectorAll('#navlinks a[href^="#"]'));
+  var items=[];
+  links.forEach(function(a){var el=document.getElementById(a.getAttribute('href').slice(1));if(el)items.push([el,a]);});
+  if(!items.length)return;
+  var current=null;
+  function update(){
+    var line=innerHeight*.45,next=null;
+    for(var i=0;i<items.length;i++){
+      var r=items[i][0].getBoundingClientRect();
+      if(r.top<=line&&r.bottom>line){next=items[i][1];break;}
+    }
+    if(next===current)return;
+    if(current)current.removeAttribute('aria-current');
+    if(next)next.setAttribute('aria-current','true');
+    current=next;
+  }
+  addEventListener('scroll',update,{passive:true});addEventListener('resize',update);addEventListener('load',update);
+  update();
+})();
+
+/* Theme switch through the View Transitions API where the browser has it. The existing handler still does the switch. */
+(function(){
+  var btn=document.getElementById('themeBtn');
+  if(!btn||!document.startViewTransition)return;
+  var pass=false;
+  btn.addEventListener('click',function(e){
+    if(pass)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    var r=btn.getBoundingClientRect(),root=document.documentElement;
+    root.style.setProperty('--nx-x',(r.left+r.width/2)+'px');
+    root.style.setProperty('--nx-y',(r.top+r.height/2)+'px');
+    document.startViewTransition(function(){pass=true;btn.click();pass=false;});
+  },true);
+})();
 </script>
 </body>
 </html>
