@@ -79,7 +79,7 @@ function auditLayout(){
      assert.equal(data.ifDoiSplit,0,`${label} DOI stays with IF`);
      assert.equal(data.heroEmphasisLines,1,`${label} hero emphasis is unbroken`);
      if(width>=721)assert(data.footerColumns>=2&&data.footerColumns<=3,`${label} footer navigation uses 2–3 columns`);
-     if(width<=600)assert(data.heroFont>=28&&data.heroFont<=34,`${label} mobile heading`);
+     if(width<=600)assert(data.heroFont>=36&&data.heroFont<=44,`${label} mobile heading (design layer v2026.12.08-1: 40px)`);
      if(width===390&&lang==='ko')assert(data.memberHeight<7335.55*.6,`${label} member height reduction exceeds 40%`);
     }
     if(!touch){
@@ -96,7 +96,8 @@ function auditLayout(){
    }
    assert.deepEqual(await page.locator('.monogram').allTextContents(),['HL','AA','XQ','HS']);
    assert(await page.locator('.pat-row .pt').evaluateAll(es=>es.every(el=>el.title===el.textContent)));
-   assert(await page.locator('.pat-row.granted,.pat-row.transfer').evaluateAll(es=>es.every(el=>getComputedStyle(el).borderLeftWidth==='3px')));
+   // Design layer v2026.12.08-1 draws the left marker as an inset line so ruled rows keep one text edge.
+   assert(await page.locator('.pat-row.granted,.pat-row.transfer').evaluateAll(es=>es.every(el=>/inset/.test(getComputedStyle(el).boxShadow))));
    await page.setViewportSize({width:390,height:844});
    for(const id of ['members','game']){await page.locator('#'+id).scrollIntoViewIfNeeded();await sleep(800);await page.locator('#'+id).screenshot({path:`.video-work/design-${id}-${touch?'touch':'mouse'}.png`});}
    await page.locator('footer').scrollIntoViewIfNeeded();await sleep(800);await page.locator('footer').screenshot({path:'.video-work/design-footer.png'});
