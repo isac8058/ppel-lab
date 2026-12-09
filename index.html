@@ -938,13 +938,13 @@ html[lang="ko"] .film-deck::before{letter-spacing:0;text-transform:none}
   .sim-actions .btn{width:100%;justify-content:center}
 }
 /* =================== /SIMULATION =================== */
-/* ===== 2026-10-28 Section rhythm + At a glance (owner picked prototype C + A) =====
+/* ===== 2026-10-28 Section rhythm (owner picked prototype C + A; at-a-glance bento removed 2026-12-09) =====
    Section backgrounds alternate white / pale dot grid / navy band; big outline numbers drift
-   behind each section head; an "at a glance" bento sits after the welcome; long lists fold;
+   behind each section head; long lists fold;
    publications, patents and equipment pin their head on wide screens. */
 :root{--rh-pale:#F3F6FB;--rh-dot:color-mix(in srgb,var(--conductive) 9%,transparent)}
 html[data-theme="dark"]{--rh-pale:#0C1322;--rh-dot:rgba(255,255,255,.06)}
-.glance,#professor,#equipment{background-color:var(--rh-pale);background-image:radial-gradient(var(--rh-dot) 1px,transparent 1px);background-size:26px 26px}
+#professor,#equipment{background-color:var(--rh-pale);background-image:radial-gradient(var(--rh-dot) 1px,transparent 1px);background-size:26px 26px}
 #professor,#equipment{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #professor .prof-card,#equipment .equipment-group{background:var(--surface)}
 /* International collaborations become the second navy band (stats is the first) */
@@ -967,66 +967,6 @@ html[data-theme="dark"] #collaborations{background:#10192C;border-top:1px solid 
 .mcard,.pub,.pat,.cnode,.sim-card{transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s var(--ease)}
 .pub:hover,.pat:hover{transform:translateX(4px)}
 
-/* At a glance */
-.glance{padding:80px 0 96px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.glance-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:32px}
-.glance-head h2{font:600 40px/1.15 var(--font-display);letter-spacing:0;margin-top:12px}
-.glance-head p{color:var(--ink-soft);font-size:14px;max-width:360px}
-.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:168px;gap:16px}
-.tile{position:relative;overflow:hidden;border-radius:20px;background:var(--surface);border:1px solid var(--line);padding:20px 24px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink);
-  box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .45s var(--ease)}
-.tile:hover{transform:translateY(-2px);box-shadow:0 30px 60px -30px rgba(0,0,0,.35);border-color:color-mix(in srgb,var(--conductive) 45%,var(--line))}
-.tile:focus-visible{outline:3px solid var(--conductive);outline-offset:3px}
-.tile .k{font:600 12px/1 var(--font-body);letter-spacing:0;color:var(--conductive-text);display:flex;justify-content:space-between;align-items:center;text-transform:none}
-.tile .k::after{content:"→";font-size:14px;letter-spacing:0;transition:transform .35s var(--ease)}
-.tile:hover .k::after{transform:translateX(4px)}
-.tile .big{font:600 48px/1 Inter,system-ui,sans-serif;letter-spacing:0}
-.tile .big small{font-size:20px;font-weight:600;margin-left:4px;color:var(--ink-soft)}
-.tile .sub{font-size:14px;color:var(--ink-soft);line-height:1.5}
-.t-research{grid-column:span 6;grid-row:span 2;padding:0;color:#fff;border:0;background:#0A0F1E}
-.t-research .posters{position:absolute;inset:0}
-.t-research .posters img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(3px) saturate(1.15);transform:scale(1.04)}
-.t-research .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,22,.62) 0%,rgba(7,11,22,.42) 38%,rgba(7,11,22,.92) 100%)}
-.t-research .in{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:20px 24px}
-.t-research .k{color:#edeff2}
-.t-research h3{font:600 24px/1.25 var(--font-display);margin:8px 0 12px;letter-spacing:0}
-.t-research ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px}
-.t-research li{font-size:12px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);transition:background .3s var(--ease),border-color .3s var(--ease)}
-.t-research li.on{background:#1E3AFF;border-color:#1E3AFF}
-.t-pubs,.t-latest,.t-people,.t-pat{grid-column:span 3}
-.t-latest .pt{font-size:14px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.t-latest .jn{font-size:12px;color:var(--ink-soft);margin-top:4px}
-.t-people .faces{display:flex;min-height:42px}
-.t-people .faces img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2.5px solid var(--surface);margin-left:-8px;transition:transform .35s var(--ease)}
-.t-people .faces img:first-child{margin-left:0}
-.t-people:hover .faces img{transform:translateY(-3px)}
-.t-people:hover .faces img:nth-child(even){transform:translateY(3px)}
-.t-pat .chips{display:flex;flex-wrap:wrap;gap:4px}
-.t-pat .chips span{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-soft)}
-.t-pat .chips b{color:var(--ink)}
-.t-sim,.t-collab,.t-equip{grid-column:span 4}
-.t-sim{padding:0}
-.t-sim img{position:absolute;top:12%;right:4%;width:58%;height:60%;object-fit:contain;object-position:right center;transition:transform 1.2s var(--ease)}
-html[data-theme="dark"] .t-sim img{top:26%;right:6%;width:46%;height:44%;background:#fff;border-radius:10px;padding:4px;object-position:center}
-html[data-theme="dark"] .t-sim .in{background:none}
-.t-sim:hover img{transform:scale(1.06)}
-.t-sim .in{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:20px 24px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface) 34%,color-mix(in srgb,var(--surface) 60%,transparent) 50%,transparent 70%)}
-.t-sim .nm{font:600 20px/1.3 var(--font-display)}
-.t-collab .flags{display:flex;gap:8px;flex-wrap:wrap}
-.t-collab .flags svg{width:38px;height:26px;border-radius:4px;box-shadow:0 0 0 1px var(--line);transition:transform .35s var(--ease)}
-.t-collab:hover .flags svg{transform:translateY(-3px) rotate(-3deg)}
-.t-equip .bars{display:flex;gap:4px;align-items:end;height:40px}
-.t-equip .bars i{flex:1;background:var(--conductive);border-radius:4px 4px 1px 1px;opacity:.85;transform-origin:bottom}
-.t-game{grid-column:span 12;background:#070B16;border:0;color:#E9EEF8;flex-direction:row;align-items:center;gap:24px}
-.t-game .k{color:#b8bec8;flex:none}
-.t-game .k::after{display:none}
-.t-game .gl{font:600 48px/1 var(--font-display);letter-spacing:0;color:#edeff2}
-.t-game .sub{color:#A6B0C4;margin-left:auto}
-.t-game .trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
-html[data-theme="dark"] .t-game{border:1px solid #22314D}
-@media(max-width:1080px){.t-research{grid-column:span 12}.t-pubs,.t-latest,.t-people,.t-pat,.t-sim,.t-collab{grid-column:span 6}.t-equip{grid-column:span 12}}
-@media(max-width:640px){.glance{padding:64px 0 64px}.bento{grid-auto-rows:150px;gap:12px}.tile{grid-column:span 12!important}.t-research{grid-row:span 2}.glance-head{display:block}.glance-head p{margin-top:8px}
-  .t-game{flex-wrap:wrap;gap:4px 16px}.t-game .sub{margin-left:0}}
 
 /* Long lists fold */
 .is-folded .fold-more{display:none!important}
@@ -1084,10 +1024,10 @@ html[data-theme="dark"]{
 button,input,select,textarea{font-family:var(--font-body)}
 b,strong{font-weight:600}
 :is(.btn,.btn-ico,.ptab,.fbtn,.fold-btn,.arcade-bar button,.arcade-bar a){border-radius:8px}
-:is(.rcard,.mcard,.pub,.pat,.cnode,.sim-card,.tile){border-radius:16px}
-:is(.tag,.chip,.if-badge,.sim-tag,.pat .st,.welcome-fields li,.t-pat .chips span){border-radius:6px}
-:is(.eyebrow,.mgroup-label,.papers .pl,.tile .k,.sim-soon,.stat .lbl,.foot-col h5,.arcade-sub){font-weight:500}
-:is(.eyebrow,.tile .k,.mgroup-label,.papers .pl){color:var(--trace)}
+:is(.rcard,.mcard,.pub,.pat,.cnode,.sim-card){border-radius:16px}
+:is(.tag,.chip,.if-badge,.sim-tag,.pat .st,.welcome-fields li){border-radius:6px}
+:is(.eyebrow,.mgroup-label,.papers .pl,.sim-soon,.stat .lbl,.foot-col h5,.arcade-sub){font-weight:500}
+:is(.eyebrow,.mgroup-label,.papers .pl){color:var(--trace)}
 :is(.brand .plus,.foot-brand .plus){font-size:12px;letter-spacing:0}
 :is(.rcard .quote,.paper .pmeta b,.film-caption a,.research-details span:last-child){color:var(--ink-soft)}
 .rcard .film-viewer{border:1px solid var(--accent-text)}
@@ -1098,8 +1038,6 @@ html[data-theme="dark"] .film-deck::before{color:var(--ink-soft)}
 .sim-card.md,.sim-card.fem{--accent:var(--conductive);--accent-text:var(--conductive-text)}
 .sim-list{flex:1}
 .sim-code{margin-top:0}
-.t-game{justify-content:space-between}
-.t-game .sub{margin-left:0}
 .fold-btn{position:relative;left:50%;translate:-50% 0;margin:24px 0 0}
 .foot-bottom>span:last-child{margin-left:0}
 .pat-row .row-tags{justify-content:space-between}
@@ -1112,22 +1050,18 @@ html[data-theme="dark"] .film-deck::before{color:var(--ink-soft)}
 }
 .stat .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 :is(.stat .lbl,.foot-desc,.foot-col h5,.foot-col a,.foot-col p,.foot-bottom,.build-stamp){color:#b8bec8}
-:is(.t-research .k,.t-game .k){color:#edeff2}
-:is(.arcade-title,.t-game .gl){color:#edeff2}
+.arcade-title{color:#edeff2}
 .arcade-poster-inner{background:rgba(16,18,22,.88);border-radius:16px}
 .arcade-frame{border-color:var(--line)}
 .arcade-sub,.arcade-keys{color:#b8bec8}
 .rh-num,.sec-head>.rh-num{font-size:96px;font-weight:500;-webkit-text-stroke-color:var(--line)}
-.tile .big{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:48px}
-.tile .big small{font-family:var(--font-body);font-size:20px}
 .pub-row .au .corr sup{font-size:12px;line-height:1}
 .correspondence-icon{width:12px;height:12px;vertical-align:middle}
 :is(.line-icon,.btn-ico svg){width:16px;height:16px;stroke-width:1.5}
 :where(a,button,[role="button"]):focus-visible{outline:2px solid var(--conductive);outline-offset:4px}
 @media(max-width:760px){
-  .sec-head h2,.glance-head h2{font-size:32px}
+  .sec-head h2{font-size:32px}
   #publist .pub.pub-row,#patents .pat.pat-row{padding:16px;gap:12px}
-  .tile .big{font-size:40px}
 }
 }
 </style>
@@ -1232,7 +1166,7 @@ html[lang="ko"] .sec-head h2{line-height:1.2;letter-spacing:-.02em}
 .sec-head>p{grid-column:2;grid-row:2;font-size:16px;line-height:1.6;max-width:440px;margin:0 0 8px;justify-self:end;color:var(--ink-soft)}
 .rh-num,.sec-head>.rh-num{display:none}
 :is(.research,.prof,.members,.pubs,.sim,.patents,.collab,.equipment,.arcade){padding:var(--nx-sec) 0}
-:is(.prof,.patents,.sim,.arcade,.glance){border-top:0;border-bottom:0}
+:is(.prof,.patents,.sim,.arcade){border-top:0;border-bottom:0}
 .prof,.patents,.arcade{background:var(--substrate)}
 
 /* ---------- Hero ---------- */
@@ -1256,20 +1190,6 @@ html[lang="ko"] .welcome-copy h2{line-height:1.24;letter-spacing:-.02em}
 .welcome-photo img{border-radius:var(--r);box-shadow:none}
 .welcome-contact .btn{border-radius:999px}
 .welcome-contact .btn:hover{transform:none;background:color-mix(in srgb,var(--button-blue) 88%,#000)}
-
-/* ---------- At a glance ---------- */
-.glance{background-color:var(--rh-pale);background-image:none;padding:var(--nx-sec) 0}
-.glance-head h2{font-size:var(--nx-h2);line-height:1.05;letter-spacing:-.035em}
-html[lang="ko"] .glance-head h2{line-height:1.2;letter-spacing:-.02em}
-.tile{border-radius:var(--r);transition:border-color .3s var(--ease),transform .3s var(--ease)}
-.tile:hover{box-shadow:none;border-color:var(--ink);transform:translateY(-2px)}
-.tile .k{font-weight:500;color:var(--trace)}
-:is(.t-research,.t-game) .k{color:#edeff2}
-.tile .big{font-family:var(--font-display);font-weight:600;font-size:48px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.tile .big small{letter-spacing:-.01em;font-weight:500}
-.t-research h3{letter-spacing:-.02em}
-.t-research li.on{background:#fff;border-color:#fff;color:#0d0f14}
-.t-game .gl{letter-spacing:-.04em}
 
 /* ---------- Research ---------- */
 .research-grid{gap:24px}
@@ -1424,8 +1344,7 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
   .wrap{padding:0 20px}
   .hero-interface{padding-top:112px}
   .hero-figure{margin-top:-8px}
-  .sec-head h2,.glance-head h2{font-size:32px;margin-top:32px}
-  .glance-head h2{margin-top:12px}
+  .sec-head h2{font-size:32px;margin-top:32px}
   .prof-tabs{border-radius:20px}
   .stats-grid{grid-template-columns:1fr 1fr}
   .stat,.stat:nth-child(4){padding:32px 16px 28px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
@@ -1438,7 +1357,6 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
   #publist .pub.pub-row{padding:16px 0}
   #patents .pat.pat-row{padding:16px 8px}
   #equipment .equipment-group.open .equipment-list{grid-template-columns:1fr}
-  .tile .big{font-size:48px}
   footer{padding-top:64px}
 }
 
@@ -1518,55 +1436,6 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
         <img src="image/all_opt.jpg" alt="PPEL research team sharing a meal" width="1200" height="900" loading="lazy" />
         <figcaption><span data-en="Different perspectives. Shared curiosity." data-ko="서로 다른 시선, 함께하는 호기심.">Different perspectives. Shared curiosity.</span><a href="#members" data-en="Meet the team →" data-ko="연구팀 만나기 →">Meet the team →</a></figcaption>
       </figure>
-    </div>
-  </div>
-</section>
-
-<!-- ============ AT A GLANCE ============ -->
-<!-- Numbers below are fallbacks; the script re-reads them from the stats band, patents summary,
-     members, collaborations and equipment lists so this section never drifts from the page. -->
-<section class="glance" id="glance" aria-labelledby="glance-heading">
-  <div class="wrap">
-    <div class="glance-head">
-      <div><div class="eyebrow" data-en="At a glance" data-ko="한눈에 보기">At a glance</div>
-        <h2 id="glance-heading" data-en="PPEL on one screen" data-ko="PPEL을 한 화면에">PPEL on one screen</h2></div>
-      <p data-en="Tap a tile to jump to that section." data-ko="칸을 누르면 그 구역으로 바로 갑니다.">Tap a tile to jump to that section.</p>
-    </div>
-    <div class="bento">
-      <a class="tile t-research" href="#research">
-        <div class="posters" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
-        <div class="in"><div class="k" data-en="Research · 5 areas · films" data-ko="연구 분야 5개 · 영상">Research · 5 areas · films</div>
-          <div><h3 data-en="Printed electronics<br>for human–robot links" data-ko="사람과 로봇을 잇는<br>인쇄전자 연구">Printed electronics<br>for human–robot links</h3>
-            <ul class="areas">
-              <li data-en="AI-Powered Printed Electronics" data-ko="AI 기반 인쇄전자">AI-Powered Printed Electronics</li>
-              <li data-en="Bioprinting &amp; Biosensors" data-ko="바이오프린팅과 바이오센서">Bioprinting &amp; Biosensors</li>
-              <li data-en="Printed Memory Devices" data-ko="인쇄형 메모리 소자">Printed Memory Devices</li>
-              <li data-en="Printed Supercapacitors &amp; Batteries" data-ko="인쇄형 슈퍼커패시터와 배터리">Printed Supercapacitors &amp; Batteries</li>
-              <li data-en="Piezo &amp; Triboelectric Energy Harvesting" data-ko="압전과 마찰전기 에너지 하베스팅">Piezo &amp; Triboelectric Energy Harvesting</li>
-            </ul></div></div>
-      </a>
-      <a class="tile t-pubs" href="#publications"><div class="k" data-en="Papers" data-ko="논문">Papers</div>
-        <div><div class="big" data-glance="pubs">129+</div><div class="sub"><span data-en="Citations" data-ko="피인용">Citations</span> <span data-glance="cites">3,343+</span> · <span data-glance="h">h-33</span></div></div></a>
-      <a class="tile t-latest" href="#publications"><div class="k" data-en="Latest paper" data-ko="최신 논문">Latest paper</div>
-        <div><div class="pt" data-glance="latest">Screen-printed functional materials for energy storage and harvesting: from fundamentals to integrated supercapacitors and nanogenerators</div><div class="jn" data-glance="journal">Progress in Materials Science · IF 37.4</div></div></a>
-      <a class="tile t-people" href="#members"><div class="k" data-en="Members" data-ko="구성원">Members</div>
-        <div class="faces" aria-hidden="true"></div>
-        <div class="sub"><span data-en="International team of" data-ko="국제 연구팀">International team of</span> <span data-glance="members">7</span><span data-en="" data-ko="명"></span></div></a>
-      <a class="tile t-pat" href="#patents"><div class="k" data-en="Patents" data-ko="특허">Patents</div>
-        <div class="big"><span data-glance="patents">17</span><small data-en="" data-ko="건"></small></div>
-        <div class="chips" data-glance="patchips"><span><b>11</b> Granted</span><span><b>5</b> Pending</span><span><b>1</b> Tech Transferred</span></div></a>
-      <a class="tile t-sim" href="#simulation"><img src="image/simulation/illust-dft.webp" alt="" loading="lazy" width="1600" height="700">
-        <div class="in"><div class="k" data-en="Computation" data-ko="전산모사">Computation</div><div class="nm">DFT · MD · COMSOL</div></div></a>
-      <a class="tile t-collab" href="#collaborations"><div class="k" data-en="Collaborations" data-ko="국제 공동 연구">Collaborations</div>
-        <div class="flags" aria-hidden="true"></div>
-        <div class="sub"><span data-glance="partners">6</span><span data-en=" partner institutions" data-ko="개 기관"> partner institutions</span></div></a>
-      <a class="tile t-equip" href="#equipment"><div class="k" data-en="Equipment" data-ko="장비">Equipment</div>
-        <div class="big"><span data-glance="equipment">35</span><small data-en="instruments" data-ko="대">instruments</small></div>
-        <div class="bars" aria-hidden="true"></div></a>
-      <a class="tile t-game" href="#game">
-        <svg class="trace" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,90 C200,90 260,30 420,30 S640,95 820,95 1000,40 1200,40" fill="none" stroke="#3854D9" stroke-width="3"/></svg>
-        <div class="k" data-en="Lab arcade" data-ko="랩 아케이드">Lab arcade</div><div class="gl">INK RUNNER</div>
-        <div class="sub" data-en="Print a circuit on a moving film" data-ko="달리는 필름 위에 회로를 인쇄해 보세요">Print a circuit on a moving film</div></a>
     </div>
   </div>
 </section>
@@ -2770,7 +2639,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.08-1</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.09-1</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -2912,13 +2781,13 @@ document.querySelectorAll(".sec-head").forEach(h=>{
   h.classList.remove("reveal");
   h.querySelectorAll(":scope > .eyebrow, :scope > h2, :scope > p, :scope > .sim-actions").forEach(c=>revealEls.add(c));
 });
-document.querySelectorAll(".reveal, .equipment-group, .glance-head > *, .tile").forEach(el=>revealEls.add(el));
+document.querySelectorAll(".reveal, .equipment-group").forEach(el=>revealEls.add(el));
 const REVEAL_EASE="cubic-bezier(0.22,1,0.36,1)";
 const revealFrames=el=>{
   if(el.matches(".sec-head > h2")) return [
     {opacity:0,transform:"translateY(42%)",clipPath:"inset(-20% 0 100% 0)"},
     {opacity:1,transform:"none",clipPath:"inset(-20% 0 -20% 0)"}];
-  if(el.matches(".prof-card, .arcade-frame, .t-research")) return [{opacity:0,transform:"translateY(30px) scale(.96)"},{opacity:1,transform:"none"}];
+  if(el.matches(".prof-card, .arcade-frame")) return [{opacity:0,transform:"translateY(30px) scale(.96)"},{opacity:1,transform:"none"}];
   if(el.matches(".pub, .pat")) return [{opacity:0,transform:"translateX(-18px)"},{opacity:1,transform:"none"}];
   return [{opacity:0,transform:"translateY(26px)"},{opacity:1,transform:"none"}];
 };
@@ -3170,7 +3039,7 @@ if('IntersectionObserver' in window){
   });
 })();
 
-/* ===== Section numbers, at-a-glance tiles, folding lists (2026-10-28) ===== */
+/* ===== Section numbers, folding lists (2026-10-28; at-a-glance tiles removed 2026-12-09) ===== */
 (function(){
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const ko=()=>lang==="ko";
@@ -3197,72 +3066,6 @@ if('IntersectionObserver' in window){
     }};
   addEventListener("scroll",()=>{if(!numTick) numTick=requestAnimationFrame(driftNums);},{passive:true});
   addEventListener("resize",driftNums); driftNums();
-
-  /* At a glance: re-read every number from its section so the tiles never drift from the page. */
-  const g=document.getElementById("glance");
-  if(g){
-    const set=(k,v)=>{const e=$(`[data-glance="${k}"]`,g); if(e&&v) e.textContent=v;};
-    const stat=en=>{const l=$$(".stats .stat .lbl").find(x=>x.dataset.en===en);const n=l&&l.parentElement.querySelector(".num");
-      return n?(n.dataset.prefix||"")+(+n.dataset.count).toLocaleString("en-US")+(n.dataset.suffix||""):"";};
-    set("pubs",stat("Publications")); set("cites",stat("Total Citations")); set("h",stat("h-index"));
-    const first=$("#publist .pub");
-    if(first){
-      const a=$(".pt a",first)||$(".pt",first), meta=(a&&a.title||"").split("\n")[1]||"", ifb=$(".if-badge",first);
-      set("latest",a&&a.textContent.trim()); set("journal",[meta.split(" · ")[0],ifb&&ifb.textContent.trim()].filter(Boolean).join(" · "));
-    }
-    const members=$$("#members .mgrid:not(.alumni-grid) .mcard");
-    set("members",String(members.length));
-    $(".faces",g).replaceChildren(...members.map(m=>m.querySelector(".ph img")).filter(Boolean).slice(0,9).map(img=>{
-      const f=document.createElement("img"); f.src=img.getAttribute("src"); f.alt=""; f.loading="lazy"; f.width=42; f.height=42; return f;}));
-    const chips=$$("#patents .pat-summary .chip");
-    if(chips.length){
-      set("patents",(chips[0].querySelector("b")||{}).textContent);
-      $('[data-glance="patchips"]',g).replaceChildren(...chips.slice(1).map(c=>{const s=document.createElement("span");s.innerHTML=c.innerHTML;
-        ["data-en","data-ko"].forEach(at=>{if(c.hasAttribute(at)) s.setAttribute(at,c.getAttribute(at));}); return s;}));
-    }
-    const flags=$$("#collaborations .cnode .flag svg");
-    set("partners",String(flags.length));
-    $(".flags",g).replaceChildren(...flags.map(svg=>{const c=svg.cloneNode(true);c.removeAttribute("role");c.removeAttribute("aria-label");
-      c.querySelectorAll("[id],title").forEach(x=>x.tagName.toLowerCase()==="title"?x.remove():x.removeAttribute("id"));return c;}));
-    const eq=$$("#equipment .equipment-count").map(e=>parseInt(e.textContent,10)||0);
-    if(eq.length){
-      set("equipment",String(eq.reduce((a,b)=>a+b,0)));
-      const mx=Math.max(...eq);
-      $(".bars",g).replaceChildren(...eq.map(c=>{const i=document.createElement("i");i.style.height=Math.round(c/mx*100)+"%";return i;}));
-    }
-    /* Research tile: film posters cross-fade and the matching area lights up. */
-    const box=$(".posters",g), pills=$$(".areas li",g);
-    const srcs=()=>$$("#research .film-deck").map(d=>{const im=$(".film-start img",d);return im?(ko()?im.dataset.srcKo:im.dataset.srcEn)||im.getAttribute("src"):null;}).filter(Boolean);
-    const ims=srcs().map(s=>{const im=document.createElement("img");im.src=s;im.alt="";im.loading="lazy";box.appendChild(im);return im;});
-    document.addEventListener("ppel:language",()=>srcs().forEach((s,i)=>{if(ims[i]) ims[i].src=s;}));
-    let cur=-1, timer=0;
-    const show=i=>{
-      ims.forEach((im,j)=>{if(j===i) im.animate([{opacity:0},{opacity:1}],{duration:900,easing:REVEAL_EASE,fill:"forwards"});
-        else if(j===cur) im.animate([{opacity:1},{opacity:0}],{duration:900,easing:REVEAL_EASE,fill:"forwards"});});
-      pills.forEach((p,j)=>p.classList.toggle("on",j===i)); cur=i;
-    };
-    if(ims.length){
-      show(0);
-      new IntersectionObserver(es=>{const on=es[0].isIntersecting;clearInterval(timer);
-        if(on) timer=setInterval(()=>{if(!document.hidden) show((cur+1)%ims.length);},2800);},{threshold:.2}).observe($(".t-research",g));
-    }
-    /* Numbers count up, equipment bars grow, the ink trace draws once. */
-    const once=new IntersectionObserver(es=>es.forEach(e=>{
-      if(!e.isIntersecting) return; once.unobserve(e.target); const t=e.target;
-      if(t.matches(".big")){
-        const tgt=t.querySelector("[data-glance]")||t, txt=tgt.textContent, m=txt.match(/[\d,]+/); if(!m) return;
-        const end=+m[0].replace(/,/g,""), pre=txt.slice(0,m.index), suf=txt.slice(m.index+m[0].length), t0=performance.now();
-        const step=now=>{const p=Math.min(1,(now-t0)/1300);tgt.textContent=pre+Math.round(end*easeOut(p)).toLocaleString("en-US")+suf;if(p<1) requestAnimationFrame(step);};
-        requestAnimationFrame(step);
-      }else if(t.matches(".t-equip")){
-        $$(".bars i",t).forEach((b,i)=>b.animate([{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:800,delay:200+i*90,easing:REVEAL_EASE,fill:"backwards"}));
-      }else if(t.matches(".t-game")){
-        const path=$(".trace path",t), L=path.getTotalLength();
-        path.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:2200,easing:REVEAL_EASE});
-      }
-    }),{threshold:.6});
-    $$(".big, .t-equip, .t-game",g).forEach(e=>once.observe(e));
-  }
 
   /* Long lists fold; the button label follows the page language. */
   function fold(list,items,keep,label,bg){

@@ -69,15 +69,15 @@ Rules that must survive future edits:
   contexts, touch, keyboard, mouse, pause, game over, and writes screenshots to
   `$OUT_DIR`).
 
-## Section rhythm, at-a-glance and reveal (v2026.10.28-2)
+## Section rhythm and reveal (v2026.10.28-2; at-a-glance removed v2026.12.09-1)
 
 - Reveal-on-scroll uses the Web Animations API (`revealEls` / `io` in the main script), not CSS
   transitions, so it also plays on the owner's reduced-motion machine. The old global
   `*{animation-duration:.001ms;transition-duration:.001ms}` reduced-motion rule was removed on
   purpose (owner chose visible motion, 2026-10-28); only smooth scrolling is turned off there.
-- `#glance` (bento after `#welcome`) re-reads every number from its source section at load
-  (stats band, patent summary chips, members, collaborations, equipment counts, first publication);
-  the HTML numbers are only fallbacks. Update the source sections, not the tiles.
+- The `#glance` "At a glance / PPEL on one screen" bento after `#welcome` was removed on the owner's
+  order (v2026.12.09-1), together with its CSS and number-sync script. Do not bring it back;
+  `#welcome` is now followed directly by `#research`.
 - Folding: publications show 8, patents 6, alumni 0 until the fold button; the year filter
   unfolds publications. Equipment groups are click/keyboard accordions (first open).
 - Big outline section numbers (`.rh-num`) are still added by script, but the design layer below
