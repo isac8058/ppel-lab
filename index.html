@@ -1064,6 +1064,28 @@ html[data-theme="dark"] .film-deck::before{color:var(--ink-soft)}
   #publist .pub.pub-row,#patents .pat.pat-row{padding:16px;gap:12px}
 }
 }
+
+/* ---------- Member honors and research highlights (v2026.12.18-1) ---------- */
+:root{--honor-bg:#FFF3D1;--honor-ink:#7A5200;--honor-ring:#F2B935}
+html[data-theme="dark"]{--honor-bg:rgba(247,199,68,.14);--honor-ink:#FFD877;--honor-ring:#E0A92A}
+#members .mcard{position:relative}
+#members .mcard .hl{font-size:12px;line-height:1.5;color:var(--ink);opacity:.78;margin-top:6px}
+#members .mcard .focus{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:600;line-height:1.45}
+#members .mcard .hl-count{margin-top:2px}
+#members .mcard .honor{display:inline-flex;align-items:flex-start;gap:6px;margin-top:8px;padding:4px 8px;border-radius:8px;background:var(--honor-bg);color:var(--honor-ink);font-size:12px;font-weight:600;line-height:1.45}
+#members .mcard .honor-ico{flex:none;width:14px;height:14px;margin-top:2px}
+#members .mcard .honor-ico svg{width:100%;height:100%;display:block}
+#members .mcard.honored .ph{box-shadow:0 0 0 3px var(--honor-ring),0 10px 24px -12px rgba(183,121,31,.55)}
+#members .mcard .crown{position:absolute;z-index:2;top:-26px;left:-16px;width:58px;height:48px;transform:rotate(-16deg);transform-origin:50% 90%;filter:drop-shadow(0 3px 4px rgba(120,80,10,.35));pointer-events:none;animation:crown-bob 3.2s ease-in-out infinite}
+#members .mcard .crown svg{width:100%;height:100%;display:block}
+#members .mcard .crown .spark{position:absolute;width:8px;height:8px;background:#FFE08A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:crown-spark 2.4s ease-in-out infinite}
+#members .mcard .crown .s1{top:-6px;right:-4px}
+#members .mcard .crown .s2{top:14px;left:-8px;width:6px;height:6px;animation-delay:1.2s}
+@keyframes crown-bob{0%,100%{transform:rotate(-16deg) translateY(0)}50%{transform:rotate(-11deg) translateY(-3px)}}
+@keyframes crown-spark{0%,100%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1)}}
+@media (max-width:640px){
+  #members .mcard .crown{width:44px;height:37px;top:-18px;left:-10px}
+}
 </style>
 <style>@import url("assets/hero-immersive.css?v=20261112-1") layer(legacy);</style>
 <script>
@@ -1947,16 +1969,16 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
 
     <div class="mgroup-label reveal" data-en="Postdoctoral" data-ko="박사후 연구원">Postdoctoral</div>
     <div class="mgrid">
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/HABIBULLA%20IMRAN_opt.jpg" alt="Dr. Habibulla Imran" loading="lazy"/></div><div class="info"><div class="nm">Dr. Habibulla Imran</div><div class="rl" data-en="Postdoctoral Researcher" data-ko="박사후 연구원">Postdoctoral Researcher</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/HABIBULLA%20IMRAN_opt.jpg" alt="Dr. Habibulla Imran" loading="lazy"/></div><div class="info"><div class="nm">Dr. Habibulla Imran</div><div class="rl" data-en="Postdoctoral Researcher" data-ko="박사후 연구원">Postdoctoral Researcher</div><div class="focus" data-en="Wireless electrochemical biosensors" data-ko="무선 전기화학 바이오센서">Wireless electrochemical biosensors</div><div class="hl" data-en="First author · ACS Nano" data-ko="제1저자 · ACS Nano">First author · ACS Nano</div><div class="hl hl-count" data-en="12 papers at PPEL (2024~2026) · 4 as first author" data-ko="PPEL 논문 12편(2024~2026) · 제1저자 4편">12 papers at PPEL (2024~2026) · 4 as first author</div></div></div>
     </div>
 
     <div class="mgroup-label reveal" data-en="Ph.D. Students" data-ko="박사과정생">Ph.D. Students</div>
     <div class="mgrid">
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/PATIL%20OMKAR_v2.jpg" alt="Omkar Patil" loading="lazy"/></div><div class="info"><div class="nm">Omkar Patil</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/QASIM%20RAZA_v2.jpg" alt="Qasim Raza" loading="lazy"/></div><div class="info"><div class="nm">Qasim Raza</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/JOSHI%20SWARALI%20KIRAN_v2.jpg" alt="Swarali Joshi" loading="lazy"/></div><div class="info"><div class="nm">Swarali Joshi</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/AQILA%20BINTI%20CHE%20AB%20RAHMAN_v2.jpg" alt="Aqila Che Ab Rahman" loading="lazy"/></div><div class="info"><div class="nm">Aqila Che Ab Rahman</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/MUHEEB%20RAFIQ_v2.jpg" alt="Rafiq Muheeb" loading="lazy"/></div><div class="info"><div class="nm">Rafiq Muheeb</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div></div></div>
+      <div class="mcard reveal honored"><span class="crown" aria-hidden="true"><svg viewBox="0 0 48 40" fill="none"><path d="M6 32 3 11l11 9 10-15 10 15 11-9-3 21z" fill="#F7C744" stroke="#B7791F" stroke-width="2" stroke-linejoin="round"/><path d="M7 30h34" stroke="#B7791F" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="10" r="3" fill="#FFE08A" stroke="#B7791F" stroke-width="1.6"/><circle cx="24" cy="5" r="3.4" fill="#FF7AA8" stroke="#B7791F" stroke-width="1.6"/><circle cx="45" cy="10" r="3" fill="#FFE08A" stroke="#B7791F" stroke-width="1.6"/><circle cx="16" cy="24" r="2.2" fill="#7FD6FF"/><circle cx="24" cy="22" r="2.6" fill="#FF7AA8"/><circle cx="32" cy="24" r="2.2" fill="#7FD6FF"/></svg><i class="spark s1"></i><i class="spark s2"></i></span><div class="ph"><img src="image/STUDENTS%20PICTURES/PATIL%20OMKAR_v2.jpg" alt="Omkar Patil" loading="lazy"/></div><div class="info"><div class="nm">Omkar Patil</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div><div class="honor"><span class="honor-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 12 1 4l4 3 3-5 3 5 4-3-1 8z" fill="currentColor"/></svg></span><span data-en="2026 BK21 Outstanding Graduate Student" data-ko="2026 BK21 우수 대학원생 총장 표창">2026 BK21 Outstanding Graduate Student</span></div><div class="hl" data-en="First author · Nano Energy" data-ko="제1저자 · Nano Energy">First author · Nano Energy</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/QASIM%20RAZA_v2.jpg" alt="Qasim Raza" loading="lazy"/></div><div class="info"><div class="nm">Qasim Raza</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div><div class="hl" data-en="First author · J. Energy Storage (in revision)" data-ko="제1저자 · J. Energy Storage (리비전 중)">First author · J. Energy Storage (in revision)</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/JOSHI%20SWARALI%20KIRAN_v2.jpg" alt="Swarali Joshi" loading="lazy"/></div><div class="info"><div class="nm">Swarali Joshi</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div><div class="hl" data-en="First author · Adv. Compos. Hybrid Mater." data-ko="제1저자 · Adv. Compos. Hybrid Mater.">First author · Adv. Compos. Hybrid Mater.</div></div></div>
+      <div class="mcard reveal honored"><span class="crown" aria-hidden="true"><svg viewBox="0 0 48 40" fill="none"><path d="M6 32 3 11l11 9 10-15 10 15 11-9-3 21z" fill="#F7C744" stroke="#B7791F" stroke-width="2" stroke-linejoin="round"/><path d="M7 30h34" stroke="#B7791F" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="10" r="3" fill="#FFE08A" stroke="#B7791F" stroke-width="1.6"/><circle cx="24" cy="5" r="3.4" fill="#FF7AA8" stroke="#B7791F" stroke-width="1.6"/><circle cx="45" cy="10" r="3" fill="#FFE08A" stroke="#B7791F" stroke-width="1.6"/><circle cx="16" cy="24" r="2.2" fill="#7FD6FF"/><circle cx="24" cy="22" r="2.6" fill="#FF7AA8"/><circle cx="32" cy="24" r="2.2" fill="#7FD6FF"/></svg><i class="spark s1"></i><i class="spark s2"></i></span><div class="ph"><img src="image/STUDENTS%20PICTURES/AQILA%20BINTI%20CHE%20AB%20RAHMAN_v2.jpg" alt="Aqila Che Ab Rahman" loading="lazy"/></div><div class="info"><div class="nm">Aqila Che Ab Rahman</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div><div class="honor"><span class="honor-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 12 1 4l4 3 3-5 3 5 4-3-1 8z" fill="currentColor"/></svg></span><span data-en="2025 JBNU-G Outstanding Researcher Award" data-ko="2025 JBNU-G 우수연구자 포상">2025 JBNU-G Outstanding Researcher Award</span></div><div class="hl" data-en="First author · Chem. Eng. J." data-ko="제1저자 · Chem. Eng. J.">First author · Chem. Eng. J.</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/MUHEEB%20RAFIQ_v2.jpg" alt="Rafiq Muheeb" loading="lazy"/></div><div class="info"><div class="nm">Rafiq Muheeb</div><div class="rl" data-en="Ph.D. Student" data-ko="박사과정">Ph.D. Student</div><div class="hl" data-en="First author · Food Chemistry (in revision)" data-ko="제1저자 · Food Chemistry (리비전 중)">First author · Food Chemistry (in revision)</div></div></div>
     </div>
 
     <div class="mgroup-label reveal" data-en="Undergraduate Students" data-ko="학부생">Undergraduate Students</div>
@@ -1966,13 +1988,13 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
 
     <div class="mgroup-label reveal" data-en="Alumni" data-ko="졸업생">Alumni</div>
     <div class="mgrid alumni-grid">
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/PAWAR%20OMKAR_opt.jpg" alt="Omkar Pawar" loading="lazy"/></div><div class="info"><div class="nm">Omkar Pawar</div><div class="rl" data-en="Ph.D. 2026" data-ko="박사 2026">Ph.D. 2026</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/PAWAR%20OMKAR_opt.jpg" alt="Omkar Pawar" loading="lazy"/></div><div class="info"><div class="nm">Omkar Pawar</div><div class="rl" data-en="Ph.D. 2026 · Incoming Postdoctoral Researcher, Korea University" data-ko="박사 2026 · 박사후 연구원(예정), 고려대학교">Ph.D. 2026 · Incoming Postdoctoral Researcher, Korea University</div><div class="hl" data-en="First author · Chem. Eng. J." data-ko="제1저자 · Chem. Eng. J.">First author · Chem. Eng. J.</div></div></div>
       <div class="mcard reveal"><div class="ph monogram" aria-hidden="true">HL</div><div class="info"><div class="nm">Hai Li</div><div class="rl" data-en="Ph.D. 2024 · Professor, Jiangxi Science &amp; Technology Normal University" data-ko="박사 2024 · 교수, Jiangxi Science &amp; Technology Normal University">Ph.D. 2024 · Professor, Jiangxi Science &amp; Technology Normal University</div></div></div>
       <div class="mcard reveal"><div class="ph monogram" aria-hidden="true">AA</div><div class="info"><div class="nm">Asrar Alam</div><div class="rl" data-en="Ph.D. 2023 · Postdoctoral Researcher, Stanford University" data-ko="박사 2023 · 박사후 연구원, Stanford University">Ph.D. 2023 · Postdoctoral Researcher, Stanford University</div></div></div>
       <div class="mcard reveal"><div class="ph monogram" aria-hidden="true">XQ</div><div class="info"><div class="nm">Xue Qi</div><div class="rl" data-en="Ph.D. 2022 · Postdoctoral Researcher, Harbin Institute of Technology (Shenzhen)" data-ko="박사 2022 · 박사후 연구원, Harbin Institute of Technology (Shenzhen)">Ph.D. 2022 · Postdoctoral Researcher, Harbin Institute of Technology (Shenzhen)</div></div></div>
       <div class="mcard reveal"><div class="ph monogram" aria-hidden="true">HS</div><div class="info"><div class="nm">Hoseong Song (송호성)</div><div class="rl" data-en="M.S. 2020 · Public enterprise" data-ko="석사 2020 · 공기업">M.S. 2020 · Public enterprise</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/MUHAMMAD%20ZEESHAN%20ASGHAR_v2.jpg" alt="Muhammad Zeeshan Asghar" loading="lazy"/></div><div class="info"><div class="nm">Muhammad Zeeshan Asghar</div><div class="rl" data-en="M.S." data-ko="석사">M.S.</div></div></div>
-      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/ALI%20SHAN_opt.jpg" alt="Ali Shan" loading="lazy"/></div><div class="info"><div class="nm">Ali Shan</div><div class="rl" data-en="M.S." data-ko="석사">M.S.</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/MUHAMMAD%20ZEESHAN%20ASGHAR_v2.jpg" alt="Muhammad Zeeshan Asghar" loading="lazy"/></div><div class="info"><div class="nm">Muhammad Zeeshan Asghar</div><div class="rl" data-en="M.S." data-ko="석사">M.S.</div><div class="hl" data-en="Second author · Small" data-ko="제2저자 · Small">Second author · Small</div></div></div>
+      <div class="mcard reveal"><div class="ph"><img src="image/STUDENTS%20PICTURES/ALI%20SHAN_opt.jpg" alt="Ali Shan" loading="lazy"/></div><div class="info"><div class="nm">Ali Shan</div><div class="rl" data-en="M.S." data-ko="석사">M.S.</div><div class="hl" data-en="First author · Adv. Compos. Hybrid Mater." data-ko="제1저자 · Adv. Compos. Hybrid Mater.">First author · Adv. Compos. Hybrid Mater.</div></div></div>
     </div>
   </div>
 </section>
@@ -2009,9 +2031,9 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
 
       <article class="pub pub-row reveal" data-year="2026">
         <div class="yr">2026</div>
-        <div class="main"><div class="pt"><span title="Digital Light Printed, Ultrahigh Mass Loading 3D Micro-Supercapacitors with Superior Rate-Capacitance Performance
-Small · 2026 (accepted) · KW Kim, MZ Asghar, TYT Su, J Lee, S Farzana, B Lu, PC Lee, S Lim">Digital Light Printed, Ultrahigh Mass Loading 3D Micro-Supercapacitors with Superior Rate-Capacitance Performance</span></div><div class="au">KW Kim, MZ Asghar, TYT Su, J Lee, S Farzana, B Lu, PC Lee, <b class="corr" title="Corresponding author">S Lim<sup aria-hidden="true"><svg class="correspondence-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></sup></b><span class="jn"> · Small</span></div></div>
-        <div class="row-tags"><span class="tag tag-corr" data-en="Corresponding" data-ko="교신">Corresponding</span><span class="tag" data-en="Accepted" data-ko="게재 승인">Accepted</span><span class="paper-links"><span class="if-badge">IF 11.8</span></span></div>
+        <div class="main"><div class="pt"><a title="Digital Light Printed, Ultrahigh Mass Loading 3D Micro-Supercapacitors with Superior Rate-Capacitance Performance
+Small · 2026 · KW Kim, MZ Asghar, TYT Su, J Lee, S Farzana, B Lu, PC Lee, S Lim" href="https://doi.org/10.1002/smll.77096" target="_blank" rel="noopener">Digital Light Printed, Ultrahigh Mass Loading 3D Micro-Supercapacitors with Superior Rate-Capacitance Performance</a></div><div class="au">KW Kim, MZ Asghar, TYT Su, J Lee, S Farzana, B Lu, PC Lee, <b class="corr" title="Corresponding author">S Lim<sup aria-hidden="true"><svg class="correspondence-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></sup></b><span class="jn"> · Small</span></div></div>
+        <div class="row-tags"><span class="tag tag-corr" data-en="Corresponding" data-ko="교신">Corresponding</span><span class="paper-links"><span class="if-badge">IF 11.8</span><a class="doi-link" href="https://doi.org/10.1002/smll.77096" target="_blank" rel="noopener">DOI ↗</a></span></div>
       </article>
       <article class="pub pub-row reveal" data-year="2026">
         <div class="yr">2026</div>
@@ -2654,7 +2676,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.10-2</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.18-7</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3106,8 +3128,7 @@ if('IntersectionObserver' in window){
     const all=b.dataset.year==="all"; publist.classList.toggle("is-folded",all); pubFold.btn.hidden=!all; pubFold.sync();}));
   const patGrid=$("#patents .pat-grid");
   fold(patGrid,$$(".pat",patGrid),6,n=>ko()?`특허 <b>${n}</b>건 모두 보기 ▾`:`Show all <b>${n}</b> patents ▾`,"var(--substrate)");
-  const alumni=$("#members .alumni-grid");
-  fold(alumni,$$(".mcard",alumni),0,n=>ko()?`졸업생 <b>${n}</b>명 보기 ▾`:`Show <b>${n}</b> alumni ▾`,"var(--substrate)");
+  /* Alumni stay open (owner, 2026-12-18): no fold. */
 
   /* Equipment: category cards open in place (first one open). */
   $$("#equipment .equipment-group").forEach((grp,i)=>{
