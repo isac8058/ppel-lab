@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:05.310
+We wrote a 1 in each of these two memories. Ready to switch off the power?
+
+2
+00:00:05.460 --> 00:00:13.840
+DRAM, the working memory in a computer, stores charge. The other memory records data using high and low resistance.
+
+3
+00:00:14.760 --> 00:00:23.560
+So here is the question. Switch off the power, and which memory still holds the 1? DRAM, or the one that stores it as resistance?
+
+4
+00:00:27.060 --> 00:00:32.770
+The one that uses resistance. DRAM loses its data when the power goes off.
+
+5
+00:00:32.920 --> 00:00:44.670
+High resistance means 0. A voltage lowers the resistance to write a 1. As long as the resistance stays low, the 1 stays put. This is called nonvolatile memory.
+
+6
+00:00:45.020 --> 00:00:54.570
+In this review we looked at how memories made from different forms of carbon work, from tiny dots to networks in three dimensions.
+
+7
+00:00:54.720 --> 00:01:02.360
+Carbon is compatible with living tissue. The review looks ahead to memory worn on the skin to monitor health.
+
+8
+00:01:02.760 --> 00:01:05.550
+Sooman Lim, Jeonbuk National University.

@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:04.550
+What if the paper under your feet could make electricity as you walk?
+
+2
+00:00:06.180 --> 00:00:15.410
+We put hanji, Korean paper made from mulberry fibers, on a sheet of Teflon. Press them together and let go, and they generate electricity.
+
+3
+00:00:15.560 --> 00:00:24.120
+We tried several kinds of hanji. Which paper produced more power? Thick, dense paper or thin paper with more pores?
+
+4
+00:00:27.620 --> 00:00:34.770
+The thin paper with more pores produced more power than the thick, dense paper when pressed and released.
+
+5
+00:00:35.640 --> 00:00:42.760
+Our best device lit 143 LEDs and stayed stable over 72,000 presses.
+
+6
+00:00:43.580 --> 00:00:47.570
+Can the signals from each step also tell us about foot health?
+
+7
+00:00:48.960 --> 00:00:57.920
+We used machine learning to predict foot health from the sensor signals. The predictions were 95.94% accurate.
+
+8
+00:00:58.260 --> 00:01:02.850
+With every step, the paper sensor generates a signal without external power.
+
+9
+00:01:03.250 --> 00:01:06.040
+Sooman Lim, Jeonbuk National University.
