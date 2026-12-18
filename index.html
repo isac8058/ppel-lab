@@ -1099,7 +1099,7 @@ html[data-theme="dark"]{--honor-bg:rgba(247,199,68,.14);--honor-ink:#FFD877;--ho
 })();
 </script>
 
-<script src="assets/hero-interface.js?v=20260928-1" defer></script>
+<script src="assets/hero-interface.js?v=20261219-1" defer></script>
 <style id="nx-layer">
 /* =====================================================================
    PPEL+ design layer 2026.12 (v2026.12.08-1)
@@ -1211,6 +1211,24 @@ html[lang="ko"] .welcome-copy h2{line-height:1.24;letter-spacing:-.02em}
 .welcome-copy>p{font-size:16px;line-height:1.7}
 .welcome-photo img{border-radius:var(--r);box-shadow:none}
 .welcome-contact .btn{border-radius:999px}
+/* Welcome photos: newest group photo first, cross-fading with earlier ones (v2026.12.19-1).
+   Motion runs through the Web Animations API so it also plays on the owner's reduced-motion PC. */
+.wp-stage{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r);background:#1b2326;isolation:isolate}
+.welcome-photo .wp-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;aspect-ratio:auto;border-radius:0;box-shadow:none;opacity:0;will-change:opacity,transform;transform-origin:50% 60%}
+.welcome-photo .wp-slide.is-on{opacity:1;z-index:1}
+.wp-stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,14,18,.62) 0%,rgba(8,14,18,.18) 30%,transparent 46%)}
+.wp-hello{position:absolute;z-index:3;left:clamp(14px,3.2%,24px);top:clamp(12px,3.2%,22px);right:72px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45);pointer-events:none}
+.wp-wave{grid-row:1 / span 2;font-size:clamp(26px,3.2vw,38px);line-height:1;transform-origin:70% 80%;display:inline-block}
+.wp-hi{font:600 clamp(17px,1.9vw,24px)/1.2 var(--font-display);letter-spacing:-.01em;word-break:keep-all}
+.wp-when{font-size:13px;line-height:1.4;opacity:.9}
+.wp-dots{position:absolute;z-index:3;right:12px;bottom:10px;display:flex;gap:2px}
+.wp-dot{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.wp-dot::before{content:"";width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.18);transition:width .35s var(--ease),background .35s}
+.wp-dot[aria-current="true"]::before{width:20px;background:#fff}
+.wp-dot:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:8px}
+@media(max-width:620px){.wp-when{font-size:12px}.wp-hello{right:56px}}
+@media print{.wp-slide:not(.is-on),.wp-dots{display:none}}
 .welcome-contact .btn:hover{transform:none;background:color-mix(in srgb,var(--button-blue) 88%,#000)}
 
 /* ---------- Research ---------- */
@@ -1455,7 +1473,20 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
         <div class="welcome-contact"><a class="btn" href="mailto:smlim@jbnu.ac.kr" data-en="Ask about graduate research ↗" data-ko="대학원 진학 문의 ↗">Ask about graduate research ↗</a><a class="welcome-email" href="mailto:smlim@jbnu.ac.kr">smlim@jbnu.ac.kr</a></div>
       </div>
       <figure class="welcome-photo">
-        <img src="image/all_opt.jpg" alt="PPEL research team sharing a meal" width="1200" height="900" loading="lazy" />
+        <div class="wp-stage" aria-roledescription="carousel" aria-label="PPEL team photos">
+          <img class="wp-slide is-on" src="image/group-2026-12.jpg" srcset="image/group-2026-12-800.webp 800w, image/group-2026-12-1600.webp 1600w" sizes="(max-width:620px) calc(100vw - 40px), 46vw" alt="PPEL team together, December 2026" data-alt-en="PPEL team together, December 2026" data-alt-ko="2026년 12월, 함께 모인 PPEL 연구팀" width="1600" height="1200" loading="lazy" decoding="async" />
+          <img class="wp-slide" src="image/all_opt.jpg" srcset="image/group-meal-800.webp 800w, image/group-meal-1440.webp 1440w" sizes="(max-width:620px) calc(100vw - 40px), 46vw" alt="PPEL research team sharing a meal" data-alt-en="PPEL research team sharing a meal" data-alt-ko="식사를 함께하는 PPEL 연구팀" width="1440" height="1080" loading="lazy" decoding="async" aria-hidden="true" />
+          <div class="wp-hello" aria-hidden="true">
+            <span class="wp-wave">👋</span>
+            <strong class="wp-hi" data-en="Hello from PPEL+" data-ko="안녕하세요, PPEL+입니다">Hello from PPEL+</strong>
+            <span class="wp-when" data-en="Together, December 2026" data-ko="2026년 12월, 함께 모여" data-slide="0">Together, December 2026</span>
+            <span class="wp-when" data-en="Sharing a meal" data-ko="함께 나눈 식사" data-slide="1" hidden>Sharing a meal</span>
+          </div>
+          <div class="wp-dots" role="group" aria-label="Choose a photo">
+            <button type="button" class="wp-dot" aria-current="true" aria-label="Photo 1"></button>
+            <button type="button" class="wp-dot" aria-label="Photo 2"></button>
+          </div>
+        </div>
         <figcaption><span data-en="Different perspectives. Shared curiosity." data-ko="서로 다른 시선, 함께하는 호기심.">Different perspectives. Shared curiosity.</span><a href="#members" data-en="Meet the team →" data-ko="연구팀 만나기 →">Meet the team →</a></figcaption>
       </figure>
     </div>
@@ -2676,7 +2707,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.18-9</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.19-1</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3189,6 +3220,71 @@ applyLang();
     root.style.setProperty('--nx-y',(r.top+r.height/2)+'px');
     document.startViewTransition(function(){pass=true;btn.click();pass=false;});
   },true);
+})();
+</script>
+<script id="welcome-photos">
+/* Welcome photos: cross-fade + slow zoom + waving hello. Web Animations API only (not gated on
+   prefers-reduced-motion, see CLAUDE.md). Hover or keyboard focus holds the current photo. */
+(function(){
+  var stage=document.querySelector('.wp-stage');
+  if(!stage||!stage.animate)return;
+  var slides=[].slice.call(stage.querySelectorAll('.wp-slide'));
+  var dots=[].slice.call(stage.querySelectorAll('.wp-dot'));
+  var whens=[].slice.call(stage.querySelectorAll('.wp-when'));
+  var wave=stage.querySelector('.wp-wave');
+  var i=0,fade=null,zoom=null,timer=0,visible=false,held=false,greeted=false,DWELL=6500;
+  function ko(){return document.documentElement.lang==='ko';}
+  function labels(){
+    var k=ko();
+    stage.setAttribute('aria-label',k?'PPEL 연구팀 사진':'PPEL team photos');
+    stage.querySelector('.wp-dots').setAttribute('aria-label',k?'사진 고르기':'Choose a photo');
+    slides.forEach(function(s){s.alt=s.getAttribute(k?'data-alt-ko':'data-alt-en')||s.alt;});
+    dots.forEach(function(d,n){d.setAttribute('aria-label',(k?'사진 ':'Photo ')+(n+1));});
+  }
+  function hello(){
+    wave.animate([{transform:'rotate(0)'},{transform:'rotate(18deg)'},{transform:'rotate(-8deg)'},{transform:'rotate(16deg)'},{transform:'rotate(-4deg)'},{transform:'rotate(10deg)'},{transform:'rotate(0)'}],{duration:1700,easing:'ease-in-out'});
+  }
+  function kenburns(s,n){
+    if(zoom)zoom.cancel();
+    var to=n%2?'scale(1.07) translate(1.2%,-1%)':'scale(1.07) translate(-1.2%,-1.4%)';
+    zoom=s.animate([{transform:'scale(1)'},{transform:to}],{duration:DWELL+1800,easing:'linear',fill:'forwards'});
+  }
+  function caption(n){
+    whens.forEach(function(w){w.hidden=+w.getAttribute('data-slide')!==n;});
+    var w=whens[n];
+    if(w)w.animate([{opacity:0,transform:'translateY(6px)'},{opacity:.9,transform:'none'}],{duration:700,easing:'ease-out'});
+  }
+  function show(n){
+    n=(n+slides.length)%slides.length;
+    if(n===i)return;
+    if(fade)fade.finish();
+    var a=slides[i],b=slides[n];
+    a.style.opacity='1';b.style.opacity='0';
+    a.classList.remove('is-on');b.classList.add('is-on');
+    a.setAttribute('aria-hidden','true');b.removeAttribute('aria-hidden');
+    kenburns(b,n);
+    fade=b.animate([{opacity:0},{opacity:1}],{duration:1500,easing:'ease-in-out'});
+    fade.onfinish=fade.oncancel=function(){a.style.opacity='';b.style.opacity='';fade=null;};
+    dots.forEach(function(d,k){if(k===n)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current');});
+    i=n;caption(n);hello();
+  }
+  function run(){
+    clearInterval(timer);timer=0;
+    if(visible&&!held&&!document.hidden&&slides.length>1)timer=setInterval(function(){show(i+1);},DWELL);
+  }
+  dots.forEach(function(d,k){d.addEventListener('click',function(){show(k);run();});});
+  stage.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){held=true;run();}});
+  stage.addEventListener('pointerleave',function(){held=false;run();});
+  stage.addEventListener('focusin',function(){held=true;run();});
+  stage.addEventListener('focusout',function(){held=false;run();});
+  document.addEventListener('visibilitychange',run);
+  document.addEventListener('ppel:language',labels);
+  new IntersectionObserver(function(es){
+    visible=es[0].isIntersecting;
+    if(visible&&!greeted){greeted=true;kenburns(slides[i],i);caption(i);setTimeout(hello,350);}
+    run();
+  },{threshold:.35}).observe(stage);
+  labels();
 })();
 </script>
 </body>
