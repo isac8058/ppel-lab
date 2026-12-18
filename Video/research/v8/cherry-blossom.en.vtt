@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:03.560
+Could fallen cherry petals light up LEDs?
+
+2
+00:00:03.860 --> 00:00:13.330
+We made a layer of cherry petals. Each time it touches another layer and pulls away, it produces an electrical signal without an external power source.
+
+3
+00:00:13.480 --> 00:00:21.470
+Just by tapping it, how many LEDs could this one petal device light? 18, 60, or 180?
+
+4
+00:00:27.380 --> 00:00:32.810
+The answer is 180. The device put out 613 volts.
+
+5
+00:00:34.440 --> 00:00:40.060
+We used calculations and surface measurements to check how the petals exchange charge.
+
+6
+00:00:41.020 --> 00:00:46.360
+Now tap the petals once, then twice. Can we tell the signals apart?
+
+7
+00:00:50.080 --> 00:00:55.600
+Machine learning told single taps from double taps with 94.74% accuracy.
+
+8
+00:00:57.780 --> 00:01:02.470
+The same petals that lit the LEDs also worked as a touch sensor.
+
+9
+00:01:02.870 --> 00:01:05.660
+Sooman Lim, Jeonbuk National University.

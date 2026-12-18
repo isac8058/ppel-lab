@@ -1,0 +1,142 @@
+[
+  {
+    "card": "energy-storage",
+    "stem": "energy-storage",
+    "order": 1,
+    "title": {
+      "en": "What grabs oxygen first?",
+      "ko": "잉크 속 두 재료, 산소는 어디로?"
+    },
+    "doi": "10.1007/s42114-026-01862-z",
+    "duration": {
+      "ko": 66,
+      "en": 66
+    }
+  },
+  {
+    "card": "energy-storage",
+    "stem": "energy-storage-2",
+    "order": 2,
+    "title": {
+      "en": "Does bending change charging time?",
+      "ko": "손을 굽히면 충전 시간도 달라질까?"
+    },
+    "doi": "10.1021/acsami.6c05337",
+    "duration": {
+      "ko": 66,
+      "en": 66
+    }
+  },
+  {
+    "card": "memory",
+    "stem": "memory",
+    "order": 1,
+    "title": {
+      "en": "Will the 1 stay stored?",
+      "ko": "전원을 꺼도 1이 남을까?"
+    },
+    "doi": "10.1016/j.carbon.2024.119320",
+    "duration": {
+      "ko": 66,
+      "en": 66
+    }
+  },
+  {
+    "card": "memory",
+    "stem": "memory-2",
+    "order": 2,
+    "title": {
+      "en": "What does dopamine do?",
+      "ko": "도파민을 넣으면 전류가 달라질까?"
+    },
+    "doi": "10.1016/j.orgel.2025.107305",
+    "duration": {
+      "ko": 63,
+      "en": 63
+    }
+  },
+  {
+    "card": "biosensor",
+    "stem": "biosensor",
+    "order": 1,
+    "title": {
+      "en": "A cancer clue from a pencil",
+      "ko": "연필심에서 찾은 암의 단서"
+    },
+    "doi": "10.1021/acsnano.4c18646",
+    "duration": {
+      "ko": 64,
+      "en": 64
+    }
+  },
+  {
+    "card": "biosensor",
+    "stem": "biosensor-2",
+    "order": 2,
+    "title": {
+      "en": "More dye for its weight?",
+      "ko": "바늘을 깎으면 염료 비율은?"
+    },
+    "doi": "10.1016/j.cej.2026.178008",
+    "duration": {
+      "ko": 67,
+      "en": 67
+    }
+  },
+  {
+    "card": "ai-paper",
+    "stem": "ai-paper",
+    "order": 1,
+    "title": {
+      "en": "Which paper makes more power?",
+      "ko": "어떤 한지가 전기를 더 많이 낼까?"
+    },
+    "doi": "10.1007/s10570-025-06542-7",
+    "duration": {
+      "ko": 67,
+      "en": 67
+    }
+  },
+  {
+    "card": "ai-paper",
+    "stem": "ai-paper-2",
+    "order": 2,
+    "title": {
+      "en": "How much can voltage rise?",
+      "ko": "필름을 바꾸면 전압은 몇 배일까?"
+    },
+    "doi": "10.1002/adfm.202424271",
+    "duration": {
+      "ko": 62,
+      "en": 62
+    }
+  },
+  {
+    "card": "cherry-blossom",
+    "stem": "cherry-blossom",
+    "order": 1,
+    "title": {
+      "en": "How many LEDs lit up?",
+      "ko": "벚꽃잎으로 LED 몇 개를 켰을까?"
+    },
+    "doi": "10.1016/j.nanoen.2025.111687",
+    "duration": {
+      "ko": 67,
+      "en": 67
+    }
+  },
+  {
+    "card": "cherry-blossom",
+    "stem": "cherry-blossom-2",
+    "order": 2,
+    "title": {
+      "en": "Can tissue sense a pulse?",
+      "ko": "버린 휴지로 맥박까지 잡을까?"
+    },
+    "doi": "10.1007/s42114-026-01819-2",
+    "duration": {
+      "ko": 66,
+      "en": 66
+    }
+  }
+]
