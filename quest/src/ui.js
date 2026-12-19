@@ -1,0 +1,399 @@
+import {helpers} from './data/helpers.js'
+import * as T from 'three'
+import {strings} from './data/strings.js'
+import {regions,points,dist} from './data/regions.js'
+import {maxMP,maxHP,power,need} from './player.js'
+import {target,nearby} from './quests.js'
+import {config,initialLanguage} from './config.js'
+import {observeFilm} from './watch.js'
+import {load,erase} from './save.js'
+import {height} from './world.js'
+import {icon,crest} from './icons.js'
+import {blades,collectedPower} from './items.js'
+import {spells,value} from './magic.js'
+import {bearing,noisy} from './combat.js'
+const $=id=>document.getElementById(id)
+const btn=(id,text,cls='')=>`<button id="${id}" class="${cls}">${text}</button>`
+const orb=(id,k,title)=>`<button class="orb" id="${id}" aria-label="${title}" title="${title}">${icon(k)}</button>`
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const on=(id,fn)=>{if($(id))$(id).onclick=fn}
+const link='target="_blank" rel="noopener noreferrer"'
+const view=$('veil'),hud=$('hud')
+export function makeUI(g){
+ let floats=[],advance,timeout,powerTimer,revealTimer,lang=initialLanguage,labels=[],back,stopWatching,hintTimer
+ const s=()=>g.s
+ function language(l){
+   lang=l;g.s=strings[l];document.documentElement.lang=l;document.title=g.s.title
+ }
+ language(lang)
+ function panel(mode,html,onBack){
+   if(stopWatching){stopWatching();stopWatching=null}
+   clearTimeout(revealTimer);view.onclick=null
+   if($('spellPower'))$('spellPower').hidden=true
+   g.mode=mode.split(' ')[0];g.input.reset();back=onBack
+   const video=$('film')
+   if(video){video.pause();video.removeAttribute('src');video.load()}
+   view.className=mode;view.hidden=mode==='play';view.innerHTML=html;view.scrollTop=0
+   hud.hidden=!['play','dialog'].includes(mode)
+   if(mode!=='play')$('notice').className=''
+   on('close',back)
+ }
+ function soundButton(){return orb('sound',g.sound.muted?'mute':'sound',g.sound.muted?s().unmute:s().mute)}
+ function bindSound(){
+   on('sound',()=>{g.sound.muted=!g.sound.muted;$('sound').outerHTML=soundButton();bindSound()})
+ }
+ const langs=()=>`<div class="langs">${icon('globe')}${btn('ko','한국어',lang==='ko'?'chosen':'')}${btn('en','English',lang==='en'?'chosen':'')}</div>`
+ function bindLang(fn){for(const l of ['ko','en'])on(l,()=>{language(l);fn()})}
+ function title(){
+   if(g.started)g.town();g.started=false;hud.innerHTML='';floats=[];labels=[]
+   const a=s(),has=load()
+   panel('title',`<div class="top">${langs()}${soundButton()}</div>
+    <div class="brand">${crest}<h1><span>PPEL</span> ${a.title.slice(5)}</h1><p>${a.sub}</p><small>${a.introTime}</small></div>
+    <nav>${has?btn('resume',icon('play')+a.resume,'primary'):''}
+    ${btn('start',(has?'':icon('play'))+a.start,has?'secondary':'primary')}${btn('guide',icon('pad')+a.guide,'bare')}<a class="button classic" href="${config.homeUrl}">${icon('globe')}${a.lab}</a></nav>`)
+   on('start',()=>has?confirmNew():g.start());on('resume',()=>g.start(has))
+   on('guide',()=>guide(title));bindLang(title);bindSound()
+ }
+ function confirmNew(){
+   panel('modal',`<section><h3>${s().reset}</h3><footer>${btn('cancel',s().cancel)}${btn('new',s().start,'primary')}</footer></section>`,title)
+   on('new',()=>g.start());on('cancel',title)
+ }
+ const close=()=>orb('close','close',s().close)
+ function guide(done){
+   const a=s(),pairs=[[a.move,g.mobile?a.stick:'WASD   ·   ↑ ↓ ← →'],[a.look,g.mobile?a.tap:a.drag],[a.hit,g.mobile?icon('sword'):'J   ·   '+a.left],[a.spells,g.mobile?spells.map(e=>icon(e.icon)).join(''):'1 ~ 5 · K · L'],[a.roll,g.mobile?icon('roll'):'Shift'],[a.use,g.mobile?icon('talk'):'E'],[a.bag,g.mobile?icon('bag'):'Tab   ·   I'],[a.menu,g.mobile?icon('menu'):'Esc']]
+   panel('modal',`<section>${close()}<h2>${icon('pad')}${a.guide}</h2>${pairs.map(([k,v])=>row(k,v)).join('')}<p class="hold">${a.hold}</p></section>`,done)
+ }
+ function row(k,v){return `<div class="row"><span>${k}</span><b>${v}</b></div>`}
+ function play(){
+   panel('play','');tick()
+   if(g.p.met&&!g.p.hints.hello){g.p.hints.hello=true;hint(0)}
+ }
+ function menu(){
+   const a=s()
+   panel('modal',`<section class="menu">${close()}<h2>${a.menu}</h2>${langs()}${btn('go',a.go,'primary')}${btn('guide',a.guide)}${btn('home',a.home)}</section>`,play)
+   bindLang(()=>{setup();menu()});on('go',play);on('home',()=>{g.commit();title()});on('guide',()=>guide(menu))
+ }
+ function portrait(h,role=true){
+   return `<figure><img src="${h.photo}" alt=""><figcaption>${safe(h.name)}</figcaption>${role?'<small>'+safe(lang==='ko'?h.roleKo:h.roleEn)+'</small>':''}</figure>`
+ }
+ function dialog(who,lines,done=play){
+   let i=0
+   const show=()=>{
+     const person=typeof who==='object',boss=who==='bossName'
+     const head=person?s().helper:boss?s().bosses[g.p.zone]:s()[who]
+     const linesLeft=lines.length>1?`<small>${i+1} / ${lines.length}</small>`:''
+     const accept=person&&g.p.zone>=0
+     panel('dialog',`<article class="${person?'conversation':''}">
+       ${person?portrait(who):''}<div><header>${icon('star')}${head}${linesLeft}</header>
+       ${boss?'<div class="motive">'+s().villains[g.p.zone]+'</div>':''}
+       <p>${safe(lines[i])}</p>${btn('next',(accept?s().take:s().next)+icon('right'),'bare')}</div></article>`,()=>advance())
+     advance=()=>{if(++i<lines.length)show();else done()}
+     const article=view.querySelector('article')
+     let armed=false
+     article.onpointerdown=()=>{armed=true}
+     article.onclick=e=>{if(armed||e.detail===0)advance()}
+   }
+   show()
+ }
+ function powerLabel(i){
+   if(!g.p.unsealed[i])return icon('lock')+' '+s().seal.replace('{n}','<strong>'+g.books[i].impactFactor.toFixed(1)+'</strong>')+' (IF)'
+   return `${s().magicPower} <strong>${g.books[i].impactFactor.toFixed(1)}</strong> (IF)`
+ }
+ function showPower(i){
+   const el=$('spellPower')
+   clearTimeout(powerTimer)
+   el.className=g.books[i].rarity
+   el.innerHTML=icon(spells[i].icon)+powerLabel(i)
+   el.hidden=false
+   powerTimer=setTimeout(()=>el.hidden=true,1800)
+ }
+ function bag(){
+   const p=g.p,a=s()
+   const slots=Array.from({length:regions.length},(_,i)=>{
+     if(!p.books.includes(i))return `<button disabled aria-label="${a.locked}">${icon('lock')}</button>`
+     const grade=g.books[i].rarity
+     return btn('slot'+i,`${icon(spells[i].icon)}<b>${a.spellsList[i]}</b><small>${powerLabel(i)}</small>`,'known '+grade)
+   })
+   panel('bag modal',`<section>${close()}<h2>${icon('bag')}${a.bag}</h2><div class="gear">${icon('sword')}<b>${a.swords[p.sword]}</b><span>${a.power} ${power(p)}</span></div>
+    <div class="materials"><span>${icon('coin')}${a.gold} ${p.gold}</span><span>${icon('gem')}${a.ore} ${p.ores.filter(Boolean).length}</span></div>
+    <div class="collection"><h3>${a.books} <small>${p.books.length} / ${regions.length}</small></h3>
+    <div class="total">${icon('star')}${a.totalPower} <strong>${collectedPower(g).toFixed(1)}</strong></div></div>
+    <div class="slots">${slots.join('')}</div></section>`,play)
+   for(const i of p.books)on('slot'+i,()=>book(i,'bag'))
+ }
+ // The seal and corner ornaments are shared by the closed book and its cover.
+ const corners=`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M3 59V3H59M3 39L39 3M11 24V11H24M3 50L10 43V39L39 10H43L50 3"/><path fill="currentColor" d="M25 25L36 22L28 28L22 36Z M3 55L6 59L3 63L0 59ZM55 3L59 0L63 3L59 6Z"/></svg>`
+ const trim=`<div class="trim" aria-hidden="true">${corners.repeat(4)}</div>`
+ function seal(i){
+   return `<div class="seal">
+    <svg class="orbit" viewBox="0 0 160 160" aria-hidden="true">
+     <circle cx="80" cy="80" r="64"/><circle cx="80" cy="80" r="54"/>
+     <circle cx="80" cy="80" r="59" stroke-dasharray="1 6.13" stroke-width="2"/>
+     <path d="M80 7 153 80 80 153 7 80Z M34 34H126V126H34Z" opacity=".78"/>
+     ${[0,90,180,270].map(r=>`<g transform="rotate(${r} 80 80)"><path fill="currentColor" d="M80 0 83 13 91 16 83 19 80 31 77 19 69 16 77 13Z"/><path d="M34 26 42 34 34 42 26 34Z" fill="var(--deep)"/><circle cx="34" cy="34" r="2" fill="currentColor"/></g>`).join('')}
+    </svg>${icon(spells[i].icon)}</div>`
+ }
+ function sparks(grade){
+   if(grade!=='legendary')return ''
+   return `<div class="sparks" aria-hidden="true">${Array.from({length:22},(_,n)=>
+     `<i style="left:${n%2?83+n*7%14:3+n*5%14}%;top:${8+n*39%87}%;animation-delay:${-n*.41}s"></i>`).join('')}</div>`
+ }
+ function rank(grade){
+   return `<div class="rank">${icon('star')}${s()[grade]} ${s().grimoire}${icon('star')}</div>`
+ }
+ function acquired(i){
+   const a=s(),grade=g.books[i].rarity
+   const open=()=>book(i)
+   panel('acquired modal',`<div class="prize ${grade}" role="status">
+     <div class="aura"><div class="codex">${trim}${seal(i)}</div>${sparks(grade)}</div>
+     ${rank(grade)}<h2>${a.spellsList[i]}</h2><div class="if">${powerLabel(i)}</div>
+</div>`,open)
+   view.onclick=e=>{if(view.contains(e.target))open()}
+   revealTimer=setTimeout(open,1800)
+ }
+ function book(i,from='play'){
+   const a=s(),spell=spells[i],f=g.books[i],grade=f.rarity
+   const {video,poster,vtt}=f.film(lang)
+   const subtitle=lang==='ko'&&f.filmTitle.ko
+   const done=from==='bag'?bag:play
+   const effect=a.effects[i].replace('{n}',value(g,i))
+   panel('book modal',`<div class="folio ${grade}">${close()}
+    <div class="page left">${trim}${sparks(grade)}${rank(grade)}
+     ${seal(i)}<h2>${a.spellsList[i]}</h2>
+     <div class="if">${powerLabel(i)}</div>
+     <div class="imprint"><span>${safe(f.journal)}</span> · ${f.year}</div>
+     <p>${a.descriptions[i]}</p>
+     <small class="counter">${icon('shield')}${a.blocks} · ${a.problems[i]}</small>
+     <div class="measure">${effect}</div>
+     <div class="stats"><b>${i===4?a.charge+' · ':''}MP ${spell.mp}</b><b>${a.cool} ${spell.cd}${a.sec}</b></div>
+    </div>
+    <div class="page right">
+     <div class="paper">${a.paper}</div>
+     <h3 lang="en">${safe(f.paperTitle)}</h3>
+     ${subtitle?`<p class="subtitle">${safe(subtitle)}</p>`:''}
+     <a href="https://doi.org/${f.doi}" ${link}>${f.doi} ${icon('link')}</a>
+     <button id="poster" aria-label="${a.play}"><img src="${poster}" alt=""><span>${icon('play')}</span></button>
+    </div></div>`,done)
+   on('poster',()=>{
+     panel('video modal',`<div class="screen">${close()}<video id="film" controls autoplay playsinline poster="${poster}" src="${video}"><track kind="subtitles" label="${lang==='ko'?'한국어':'English'}" src="${vtt}" srclang="${lang}" default></video>
+      <div id="coverage"></div><div id="unseal" hidden>${icon('star')} ${a.unlocked} <strong>0.0</strong> (IF)</div></div>`,()=>book(i,from))
+     const v=$('film')
+     v.onerror=()=>{if(g.mode==='video')toast(a.videoFail)}
+     stopWatching=observeFilm(g,i,lang,v,fraction=>{
+       txt('coverage',a.watch+' '+Math.floor(fraction*100)+'%')
+     },()=>{
+       const el=$('unseal'),start=performance.now()
+       el.hidden=false
+       function count(t){
+         if(!el.isConnected)return
+         const k=Math.max(0,Math.min(1,(t-start)/1300))
+         el.querySelector('strong').textContent=(f.impactFactor*(1-(1-k)**3)).toFixed(1)
+         if(k<1)requestAnimationFrame(count)
+       }
+       requestAnimationFrame(count)
+     })
+   })
+ }
+ function smith(){
+   const a=s(),i=g.p.sword
+   panel('forge modal',`<section>${close()}<h2>${icon('hammer')}${a.done}</h2>
+     <div class="weapon t${i}">${icon('sword')}<i>${icon('hammer')}</i></div>
+     <h3>${a.swords[i]} · ${a.power} +${blades[i].attack}</h3>${btn('back',a.go,'primary')}</section>`,play)
+   on('back',play)
+ }
+ function travel(){
+   const a=s(),p=g.p
+   panel('travel modal',`<section>${close()}<h2>${a.travel}</h2><div class="compass">
+    <b>${icon('star')}${a.town}</b>
+    ${regions.map((r,i)=>`<button id="zone${i}" class="${p.cleared===i?'primary':''}" style="--x:${50+33*Math.sin(r.angle)}%;--y:${50-38*Math.cos(r.angle)}%" ${i>p.cleared?'disabled':''}>
+      ${i>p.cleared?icon('lock'):i===p.cleared?icon('play'):icon('star')} ${i+1} · ${a.zones[i]}</button>`).join('')}</div>
+    ${p.finished?'':`<p>${g.mobile?'':'E · '}${a.nextLand} · ${a.zones[p.cleared]}</p>`}</section>`,play)
+   regions.forEach((_,i)=>on('zone'+i,()=>g.enter(i)))
+ }
+ function ending(){
+   const a=s(),duration=Math.floor(g.p.elapsed)
+   const clock=a.elapsed.replace('{m}',Math.floor(duration/60)).replace('{s}',duration%60)
+   panel('ending modal',`<div class="credits">
+    <h3>${icon('star')}${a.thanks}${icon('star')}</h3>
+    <div class="portraits">${helpers.map(h=>portrait(h,false)).join('')}</div>${crest}<h2>${a.end}</h2><p class="total">${icon('star')}${a.totalPower} <strong>${collectedPower(g).toFixed(1)}</strong></p>
+    <p class="reward">${clock}</p><p>${a.more}</p><footer>
+    <a class="button primary" href="${config.homeUrl}">${a.lab} ${icon('right')}</a>
+    ${btn('restart',a.restart)}${btn('explore',a.explore)}
+    ${config.contactUrl?`<a class="button" href="${config.contactUrl}">${a.contact}</a>`:''}</footer></div>`,play)
+   on('explore',play);on('restart',()=>{erase();g.start()})
+ }
+ function say(h,text){
+   const b=$('hint')
+   b.hidden=false;b.dataset.tip=h.id
+   b.innerHTML=icon('star')+'<div><b>'+safe(h.name)+'</b> '+text+'</div>'
+   clearTimeout(hintTimer);hintTimer=setTimeout(()=>b.hidden=true,2500)
+ }
+ function hint(i){
+   const b=$('hint')
+   if(!b||!b.hidden&&(b.dataset.tip===String(i)||i===4&&b.dataset.tip==='5'))return
+   b.hidden=false;b.dataset.tip=i
+   b.innerHTML=icon('star')+'<div><b>'+s().spirit+'</b> '+(i===5?s().counter[g.p.zone]:s().tips[i])+'</div>'
+   clearTimeout(hintTimer);hintTimer=setTimeout(()=>b.hidden=true,2900)
+ }
+
+ function toast(t){
+   clearTimeout(timeout);$('notice').textContent=t;$('notice').className='visible'
+   timeout=setTimeout(()=>$('notice').className='',2200)
+ }
+ function setup(){
+   labels=[];floats=[]
+   const a=s()
+   hud.className=g.mobile?'mobile':''
+   hud.innerHTML=`<div id="status"><div id="level"></div><div id="meters">${['hp','mp','xp'].map(k=>`<div class="bar ${k}"><i id="${k}"></i><small id="${k}T"></small></div>`).join('')}</div></div>
+   <div id="goods">${icon('coin')}<span id="gold"></span>${icon('sword')}<span id="blade"></span></div>
+   <div id="task">${icon('star')}<b id="goal"></b></div><div id="route"><span id="bearing">➤</span><span id="metersLeft"></span></div>
+   <div id="help" hidden></div><div id="tools">${soundButton()}${orb('bag','bag',a.bag)}${orb('menu','menu',a.menu)}</div>
+   <div id="map"><canvas width="240" height="240" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
+   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><strong id="warning"></strong></div>
+   <div id="condition" hidden></div>
+   <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
+   <div id="labels"></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
+   <div id="hint" hidden></div><div id="actions">${spells.map(({icon:k},i)=>`<button id="spell${i}" class="orb spell" aria-label="${a.spellsList[i]}">${icon(k)}<small>${i+1}</small><em>${icon('lock')}</em><b id="cd${i}"></b></button>`).join('')}
+    ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('use','talk',a.use):''}</div>
+    ${g.mobile?'<div id="stick"><i></i></div>':''}`
+   bindSound();on('bag',bag);on('menu',menu)
+   for(const [id,code] of Object.entries({spell0:'Digit1',spell1:'Digit2',spell2:'Digit3',spell3:'Digit4',spell4:'Digit5',roll:'ShiftLeft',use:'KeyE',hit:'KeyJ'})){
+     const el=$(id);if(!el)continue
+     el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);g.input.press(code)}
+     el.onlostpointercapture=()=>g.input.keys.delete(code)
+   }
+   if(g.mobile)g.input.stick($('stick'))
+   on('prompt',()=>g.input.press('KeyE'))
+   for(const h of g.locals)labels.push({o:h,key:'helper',h:2.56,el:label('tag ally')})
+   for(const [k,o] of Object.entries(points(g.p)))if(k!=='altar')labels.push({o,key:k,h:['gate','portal'].includes(k)?3.88:k==='sage'?3.09:2.81,el:label('tag')})
+   for(const e of g.foes)if(!e.boss)labels.push({o:e,key:g.p.zone===1?'memoryBat':e.kind,h:e.kind==='drone'?2.88:e.kind==='bat'?2.39:2.05,el:label('tag enemy')})
+ }
+ function label(cls){
+   const el=document.createElement('div');el.className=cls;$('labels').append(el);return el
+ }
+ function float(o,text,cls,h){
+   if(cls==='hit'){
+     const last=floats.findLast(f=>f.cls==='hit'&&g.time-f.time<.24)
+     if(last){last.el.textContent=+(Number(last.el.textContent.replace('✦ ',''))+Number(String(text).replace('✦ ',''))).toFixed(2);return}
+   }
+   if(cls==='gold'){
+     for(const f of floats)if(f.cls==='gold')f.time=-10
+   }
+   const el=label('float '+cls);el.textContent=text;floats.push({el,o:{x:o.x,z:o.z},h,time:g.time,cls})
+ }
+ const v=new T.Vector3(),occupied=[]
+ function position(el,o,h,offset=0){
+   v.set(o.x,height(o.x,o.z)+h,o.z).applyMatrix4(g.scene.matrixWorld).project(g.cam)
+   const ok=v.z<1&&v.z>0&&Math.abs(v.x)<1&&Math.abs(v.y)<.89
+   el.hidden=!ok
+   if(!ok)return
+   let x=(v.x+1)*innerWidth*.5+offset,y=(1-v.y)*innerHeight*.5
+   const edge=el.classList.contains('tag')?el.offsetWidth/2+3:27
+   if(el.classList.contains('ally'))x=Math.max(edge,Math.min(innerWidth-edge,x))
+   const heightPx=el.offsetHeight
+   if(el.classList.contains('tag')){
+     for(const box of occupied){
+       if(Math.abs(x-box.x)<edge+box.edge&&y>box.top-3&&y-heightPx<box.bottom+3)y=box.top-4
+     }
+   }
+   const blocked=g.boss?.seen&&y-heightPx<(g.mobile?innerHeight*.338:innerHeight*.17)||x<edge||x>innerWidth-edge||y<45||(y-heightPx<innerHeight*.29&&(x<innerWidth*.25||x>innerWidth*.76))
+   if(blocked||occupied.some(b=>Math.abs(x-b.x)<edge+b.edge&&y>b.top-2&&y-heightPx<b.bottom+2)){el.hidden=true;return}
+   occupied.push({x,top:y-heightPx,bottom:y,edge})
+   el.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`
+ }
+ function minimap(p){
+   const c=$('map').firstElementChild.getContext('2d')
+   const town=p.zone<0,scale=town?4:1.42
+   const pt=(x,z)=>[120+x*scale,120+(z-(town?65:0))*scale]
+   c.fillStyle=town?'#496f61':'#243852';c.fillRect(0,0,240,240)
+   function spot(x,z,r,color){
+     c.fillStyle=color;c.beginPath();c.arc(...pt(x,z),r,0,Math.PI*2);c.fill()
+   }
+   if(town){
+     for(const r of regions){
+       const x=21*Math.sin(r.angle),z=65-21*Math.cos(r.angle)
+       c.beginPath();c.moveTo(120,120);c.lineTo(...pt(x,z));c.strokeStyle='#c8b990';c.lineWidth=4;c.stroke()
+       spot(x,z,16,'#1b3644');spot(x,z,11,'#'+r.color.toString(16).padStart(6,'0'))
+     }
+     spot(0,65,43,'#ab8355')
+   }else{
+     c.fillStyle='#647275';c.fillRect(101,18,38,204)
+     c.fillStyle='#cead79';c.fillRect(113,24,14,199)
+     spot(0,-66,22,'#624755')
+     for(const e of g.foes)if(e.hp>0)spot(e.x,e.z,e.boss?10:5,'#ff6064')
+   }
+   for(const [key,o] of Object.entries(points(p))){
+     spot(o.x,o.z,9,'#202a35');spot(o.x,o.z,6,{sage:'#ffe271',smith:'#fe8c46'}[key]||'#4ef6ff')
+   }
+   c.save();c.translate(...pt(p.x,p.z));c.rotate(Math.PI-g.yaw)
+   c.beginPath();c.moveTo(0,-14);c.lineTo(10,10);c.lineTo(0,6);c.lineTo(-10,10);c.closePath()
+   c.lineWidth=4;c.strokeStyle='#16384b';c.stroke();c.fillStyle='#fff';c.fill();c.restore()
+ }
+ function txt(k,v){if($(k).textContent!==String(v))$(k).textContent=v}
+ function tick(){
+   if(hud.hidden||!$('meters'))return
+   const a=s(),p=g.p,b=g.boss,goal=target(g)
+   txt('level',p.level);txt('gold',p.gold);txt('blade',a.swords[p.sword])
+   for(const [k,n,m] of [['hp',+p.hp.toFixed(1),maxHP(p)],['mp',Math.floor(p.mp),maxMP(p)],['xp',p.xp,need(p)]]){
+     $(k).style.width=(p.level===12&&k==='xp'?100:n/m*100)+'%'
+     txt(k+'T',k==='xp'?'':k.toUpperCase()+'   '+n+' / '+m)
+   }
+   txt('goal',a.tasks[p.stage].replace('{name}',a.bosses[p.zone])+(p.stage===3?' · '+p.defeated.length+' / 5':''))
+   $('route').hidden=p.stage===6
+   $('bearing').style.transform='rotate('+(g.yaw-bearing(p,goal)-Math.PI/2)+'rad)'
+   txt('metersLeft',Math.round(dist(p,goal))+' m')
+   txt('place',p.zone<0?a.town:a.zones[p.zone])
+   if(p.zone<0||p.stage===3&&p.defeated.length>0)$('help').hidden=true
+   else if(p.stage===3||p.stage===7){
+     $('help').hidden=false
+     txt('help',(g.mobile?a.hit:'J')+' · '+a.hold)
+   }else $('help').hidden=true
+   for(let i=0;i<spells.length;i++){
+     const cd=p.cd[i],locked=!p.books.includes(i)
+     const button=$('spell'+i)
+     button.hidden=locked;button.querySelector('em').hidden=!!p.unsealed[i]
+     button.title=a.spellsList[i]+' · '+(p.unsealed[i]?a.magicPower+' '+g.books[i].impactFactor.toFixed(1):a.seal.replace('{n}',g.books[i].impactFactor.toFixed(1)))+' (IF)'
+     txt('cd'+i,locked?'':cd>0?cd.toFixed(1):'')
+   }
+   const near=nearby(g),show=(near||g.restoring)&&g.mode==='play'
+   $('prompt').hidden=!show
+   if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?a.depart:near==='portal'?a.return:a.talk))
+   $('boss').hidden=!b?.seen||b.hp<=0
+   if(!$('boss').hidden){
+     $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
+     txt('warning',a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
+     const timer=(label,n)=>label+' '+Math.ceil(n)+a.sec
+     const state=[b.kind==='king'&&(b.stripped?timer(a.stripped,b.stripped):a.armor),
+       p.oxide&&timer(a.oxidized,p.oxide),p.forgot&&a.forgot,
+       b.mist&&(p.eye?a.detected:timer(a.hidden,b.mist)),noisy(g)&&a.jammed,p.cut&&timer(a.stopped,p.cut)].filter(Boolean)
+     txt('condition',state.join(' · '))
+   }
+   $('condition').hidden=$('boss').hidden||!$('condition').textContent
+   $('generator').hidden=!p.books.includes(4)
+   if(!$('generator').hidden){
+     const n=Math.floor(100*p.charge)
+     $('fill').style.width=n+'%';txt('percent',n+'%')
+     $('spell4').classList.toggle('charging',n<100)
+   }
+   occupied.length=0
+   for(const {o,key,h,el} of labels){
+     if(g.restoring&&!o.data||dist(p,o)>15||(b?.seen&&o.level&&!o.minion)||o.hp===0||g.mode!=='play'){el.hidden=true;continue}
+     const name=o.data?o.data.name:o.level?a[key]+'  Lv '+o.level:a[key]
+     if(o.level){
+       if(el.dataset.hp!=o.hp){el.innerHTML=name+'<div><i style="width:'+100*o.hp/o.max+'%"></i></div>';el.dataset.hp=o.hp}
+     }else if(el.textContent!==name)el.textContent=name
+     position(el,o,h+(o.lift||0))
+   }
+   floats=floats.filter(f=>{
+     const t=g.time-f.time
+     if(t>1.24||dist(f.o,p)>25){f.el.remove();return false}
+     if(f.cls==='gold'){
+       // Reserve a separate row below the objective for drops.
+       f.el.style.transform='translateY('+(-t*.72)+'rem)'
+     }else position(f.el,f.o,f.h+t*1.55,(g.mobile?62:88)*(f.cls==='hurt'?-1:1))
+     f.el.style.opacity=Math.min(1,(1.24-t)*2.5);return true
+   })
+   minimap(p)
+ }
+ return {title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,advance:()=>advance?.(),back:()=>back?.()}
+}

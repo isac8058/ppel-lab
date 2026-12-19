@@ -1,0 +1,504 @@
+"""Real keyboard playthrough, touch checks, formula and playback tests. Python 3.12."""
+from pathlib import Path
+import json,math,re,os,sys,subprocess,time,urllib.request
+from playwright.sync_api import sync_playwright,Error
+ROOT=Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+tmp=ROOT/'.work'
+tmp.mkdir(exist_ok=True)
+os.environ['TEMP']=os.environ['TMP']=str(tmp)
+sys.stdout.reconfigure(encoding='utf-8',line_buffering=True)
+port=int(os.environ.get('PPEL_TEST_PORT','8765'))
+url=f'http://127.0.0.2:{port}/'
+source=ROOT/'data_spellbooks_r3.json'
+data=json.loads(source.read_text(encoding='utf8'))
+books=sorted(data['spellbooks'],key=lambda b:b['order'])
+home='../index.html?view=classic'
+def rounded(n):return math.floor(n+.5)
+def expected(i,l,active):
+    f=books[i]['impactFactor'] if active else 0
+    return [rounded((6+l*2)*(1+f/10)),rounded(f*2),min(60,f*2.5),
+            rounded((5+l*2)*(1+f/12)),rounded((10+l*3)*(1+f/10))][i]
+class Game:
+    def __init__(self,browser,tag):
+        self.tag=tag
+        self.phone=tag=='phone'
+        w,h=(390,844) if self.phone else (1280,720)
+        self.w,self.h=w,h
+        self.ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=self.phone,has_touch=self.phone,device_scale_factor=3 if self.phone else 1)
+        p=self.p=self.ctx.new_page()
+        self.errors=[];self.exceptions=[];self.requests=[];self.issues=[]
+        p.on('request',lambda r:self.requests.append(r.url))
+        def console(m):
+            if m.type=='error':self.errors.append(m.text);print('ERROR',m.text)
+        p.on('console',console)
+        p.on('pageerror',lambda e:(self.exceptions.append(e.message),print(e.message,e.stack)))
+        print(tag,f'{w}x{h} DPR {3 if self.phone else 1}')
+        p.goto(url+'?test=1&lang=ko');p.wait_for_selector('#start')
+        self.punctuation(p.evaluate(r"""async()=>Object.values((await import('./src/data/strings.js')).strings.ko).flat().join('\n')"""))
+        self.k=p.keyboard.press
+        self.helpers,self.ko=p.evaluate("async()=>[(await import('./src/data/helpers.js')).helpers,(await import('./src/data/strings.js')).strings.ko]")
+        brief=(ROOT/'brief_r4.md').read_text(encoding='utf8')
+        for key in ['spellsList','descriptions','bosses','villains','counter','threat','defeat','problems']:
+            assert all(line in brief for line in self.ko[key]),key
+        for key in ['normal','author','heal','victory','directions','refill']:
+            assert self.ko[key] in brief
+        self.punctuation('\n'.join(h['name']+' '+h['roleKo'] for h in self.helpers))
+    def s(self):return self.p.evaluate('__game.state()')
+    def wait(self,expr,timeout=12000):
+        try:self.p.wait_for_function('()=>{let s=__game.state();return '+expr+'}',timeout=timeout)
+        except Error:
+            print(expr,self.s());raise
+    def mode(self,m):self.wait('s.mode==='+json.dumps(m))
+    def click(self,id):
+        el=self.p.locator('#'+id)
+        if self.phone:el.tap(timeout=4000)
+        else:el.click(timeout=4000)
+    def punctuation(self,text):
+        for f in books:text=text.replace(f['paperTitle'],'').replace(f['doi'],'')
+        for line in text.splitlines():
+            if re.search(r"""[-'"“”‘’:—–;]""",re.sub(r'\d+:\d+','',line)):self.issues.append(line)
+    def shot(self,name,delay=0):
+        if delay:self.p.wait_for_timeout(delay)
+        if name.startswith(('helper','attack','book','ending','village','recovery','buttons','bag')) and self.tag in ('pc','phone') and 'pilot' not in sys.argv:
+            self.p.screenshot(path=str(ROOT/'shots'/f'r4_{self.tag}_{name}.png'),scale='css')
+        self.punctuation(self.p.locator('body').inner_text())
+    def visible(self,selector,expected=''):
+        el=self.p.locator(selector)
+        assert el.is_visible() and expected in el.text_content(),(selector,expected,el.text_content())
+        box=el.bounding_box()
+        assert min(box['x'],box['y'])>=-1 and box['x']+box['width']<=self.w+1 and box['y']+box['height']<=self.h+1,(selector,box)
+    def check_book(self,i,lang='ko',sealed=True):
+        self.mode('book')
+        self.p.wait_for_timeout(530)
+        f=books[i];v=self.visible
+        grade=['legendary','rare','epic','epic','epic'][i]
+        v('.folio.'+grade+' .if',format(f['impactFactor'],'.1f'))
+        v('.if','(IF)')
+        assert self.p.locator('.if svg').count()==int(sealed)
+        v('.imprint',f"{f['journal']} · {f['year']}")
+        assert self.p.locator('.left .sparks i').count()>0 if not i else self.p.locator('.left .sparks').count()==0
+        assert self.p.locator('.page a').get_attribute('href')=='https://doi.org/'+f['doi']
+        assert self.p.locator('.page a').get_attribute('target')=='_blank'
+        v('.page.right h3',f['paperTitle'])
+        if lang=='ko':
+            v('.subtitle',f['filmTitle']['ko'])
+            v('.left p',self.ko['descriptions'][i])
+            v('.counter',self.ko['problems'][i])
+            v('.left h2',self.ko['spellsList'][i])
+        assert self.p.locator('#poster img').get_attribute('src')==data['videoBase']+f['stem']+'-'+lang+'.jpg'
+        v('.folio');v('#poster')
+        v('.measure',format(expected(i,self.s()['level'],not sealed),'g'))
+    def finish(self):
+        tag=self.tag
+        print(tag,'peak draws',self.s()['peak'])
+        print(tag,'Korean punctuation',len(self.issues))
+        print(tag,'console errors',len(self.errors),'uncaught',len(self.exceptions))
+        assert not self.issues and not self.errors and not self.exceptions,(self.issues,self.errors,self.exceptions)
+        assert all(not r.startswith('http') or r.startswith(url) for r in self.requests)
+        assert url+'data_spellbooks_r3.json' in self.requests and url+'data_spellbooks.json' not in self.requests
+        assert all('energy-storage-2' not in r for r in self.requests)
+        self.ctx.close()
+    def walk(self,condition):
+        self.p.keyboard.down('w')
+        self.wait(condition,26000)
+        self.p.keyboard.up('w')
+    def first(self,photos=False):
+        self.walk('s.z<71.9')
+        self.k('e');self.mode('dialog')
+        for i in range(6):
+            if photos and i==4:self.shot('professor')
+            self.k('e')
+        self.mode('play')
+        assert self.s()['met'] and self.s()['bookCount']==0
+    def receive(self,i):
+        self.mode('dialog')
+        assert self.s()['bookCount']==i
+        self.p.wait_for_function('document.querySelector(".conversation img")?.naturalWidth>0')
+        self.visible('.conversation figcaption',self.s()['companion']['name'])
+        h=next(h for h in self.helpers if h['region'] in (books[i]['region'],books[i]['id']))
+        self.visible('.conversation figure small',h['roleKo'])
+        assert self.p.locator('.conversation img').get_attribute('src')==h['photo']
+        line='author' if h.get('authorBook')==books[i]['id'] and h['line']=='author' else 'normal'
+        assert self.p.locator('.conversation p').text_content()==self.ko[line].format(role=h['roleKo'],name=h['name'],journal=books[i]['journal'])
+        self.shot(f'helper{i+1}')
+        if self.phone:self.click('next')
+        else:self.k('e')
+        self.mode('acquired')
+        assert self.s()['books']==list(range(i+1))
+        if self.phone:self.click('veil')
+        else:self.k('e')
+        self.check_book(i)
+        self.shot(f'book{i+1}')
+        if self.phone:self.click('close')
+        else:self.k('e')
+    def measure(self,place):
+        fps,calls=self.p.evaluate("""() => new Promise(resolve=>{
+          let start,count=0,peak=0
+          function sample(t){
+            if(!start)start=t
+            else count++
+            peak=Math.max(peak,__game.state().calls)
+            if(t-start>=10000)resolve([count*1000/(t-start),peak])
+            else requestAnimationFrame(sample)
+          }
+          requestAnimationFrame(sample)
+        })""")
+        print(f'{self.tag} {place} 10s {fps:.2f} fps draws {calls}')
+        assert fps>=(30 if self.phone else 50)
+def timing(browser):
+    # Read state only. Input and portal menus are identical on the normal URL.
+    g=Game(browser,'pc')
+    p,k=g.p,g.k
+    g.shot('title',720)
+    assert p.locator('.classic').get_attribute('href')==home
+    start=time.perf_counter()
+    g.click('start');g.first(True)
+    g.shot('village',225)
+    g.walk('s.z<64.95')
+    k('e');g.mode('travel');g.shot('map')
+    last=time.perf_counter()
+    print(f'village {last-start:.2f} s')
+    for i,f in enumerate(books):
+        if i:k('e');g.mode('travel')
+        assert p.locator('.compass button:disabled').count()==4-i
+        k('e');g.wait(f's.zone==={i}&&s.mode==="play"')
+        k('e');g.receive(i)
+        assert g.s()['level']==1+2*i and g.s()['sword']==i
+        if i==4:
+            k('i');g.shot('bag');k('i')
+        g.walk('s.z<57')
+        g.shot(f'{i+1}_before')
+        for j in range(5):
+            g.walk(f"Math.hypot(s.foes[{j}].x-s.x,s.foes[{j}].z-s.z)<3.24")
+            if j==1:k('1')
+            p.keyboard.down('j')
+            g.wait(f's.defeated.length>{j}')
+            p.keyboard.up('j')
+        g.walk("s.mode==='dialog'")
+        assert g.s()['level']==2+2*i
+        begin=time.perf_counter()
+        k('e');g.mode('play')
+        def fight():
+            p.keyboard.down('j')
+        fight()
+        g.wait("s.foes.at(-1).state!=='idle'")
+        g.wait(['s.oxide','s.forgot','s.mist','s.zones','s.cut'][i])
+        assert g.s()['companion'] and g.s()['bossHP']>0
+        g.shot(f'attack{i+1}',520)
+        k(str(i+1))
+        g.wait(['!s.oxide&&s.armorDown>0','!s.forgot&&s.mp>40','s.eye>0','!s.zones','s.charge===0&&s.cut>0'][i])
+        while True:
+            st=g.s()
+            if st['mode']=='dialog':break
+            if st['dead']:
+                p.keyboard.up('j');g.wait('!s.dead')
+                g.walk("s.mode==='dialog'");k('e');fight();continue
+            if i==0 and st['mp']>=8 and not st['cd'][0] and (st['oxide'] or st['armorDown']<.5):k('1')
+            if i==1 and st['forgot'] and st['mp']>=12 and not st['cd'][1]:k('2')
+            if i==2 and st['mist'] and st['mp']>=10 and not st['cd'][2]:k('3')
+            if i>=3 and st['mp']>=14 and not st['cd'][3]:k('4')
+            if i==4 and st['charge']==1 and not st['cd'][4]:k('5')
+            assert time.perf_counter()-begin<110,st
+            p.wait_for_timeout(118)
+        p.keyboard.up('j')
+        end=time.perf_counter()
+        assert g.s()['bossHP']==0 and g.s()['cleared']==i+1
+        k('e');g.wait('s.restoring>0')
+        g.visible('#hint','해냈어요. 회로가 다시 이어졌어요.')
+        if i==4:k('e')
+        g.wait('!s.restoring')
+        g.shot('recovery' if i==0 else 'after',1330 if i==4 else 240)
+        if i<4:
+            k('e');g.mode('dialog');k('e');g.mode('forge')
+            if i==2:g.shot('mxene')
+            k('e');assert g.s()['sword']==i+1
+        k('e');g.wait('s.zone===-1')
+        now=time.perf_counter()
+        print(f"{f['id']} {now-last:.2f} s including boss {end-begin:.2f} s level {g.s()['level']}")
+        last=now
+    g.mode('dialog');k('e');k('e');g.mode('ending')
+    now=time.perf_counter()
+    st=g.s()
+    print(f"final return dialogue {now-last:.2f} s")
+    print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']}")
+    assert not any(st['unsealed']) and st['finished'] and st['kills']==30 and st['level']==11
+    assert not any(r.endswith('.mp4') for r in g.requests)
+    g.visible('.ending .total','모은 마법력 0.0')
+    assert p.locator('.ending a').count()==1 and p.locator('.ending a').get_attribute('href')==home
+    assert not p.locator('.ending a').get_attribute('target')
+    p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
+    g.shot('ending')
+    g.click('explore');g.mode('play')
+    assert abs(now-start-st['elapsed'])<1
+    g.finish()
+    assert now-start<=390
+
+def playback(browser):
+    g=Game(browser,'film')
+    p,k=g.p,g.k
+    g.click('start');g.first()
+    g.walk('s.z<64.95');k('e');g.mode('travel');k('e')
+    g.wait('s.zone===0');k('e');g.receive(0)
+    k('i');g.click('slot0');g.check_book(0)
+    g.click('poster');g.mode('video')
+    p.wait_for_function('film.currentTime>.55 && film.seekable.length && film.seekable.end(0)>film.duration-.15')
+    clock=g.s()['elapsed']
+    duration=p.evaluate('film.duration')
+    p.evaluate('film.currentTime=film.duration-1.2')
+    p.wait_for_function('film.ended',timeout=6000)
+    assert g.s()['elapsed']==clock and not any(g.s()['unsealed'])
+    print(f'film seek to {duration-1.2:.2f} s stayed sealed')
+    g.click('close');g.check_book(0);k('e');k('i');g.walk('s.z<60')
+    def arrow(active):
+        hp=g.s()['foes'][0]['hp']
+        k('k')
+        g.wait(f's.foes[0].hp<{hp}')
+        n=hp-g.s()['foes'][0]['hp']
+        assert n==expected(0,1,active)
+        return n
+    before=arrow(False)
+    k('i');g.click('slot0');g.click('poster')
+    p.wait_for_function('film.currentTime>.1')
+    clock=g.s()['elapsed']
+    assert p.evaluate("film.playbackRate===1 && film.currentTime<1")
+    g.shot('playing')
+    start=time.perf_counter()
+    p.wait_for_function('film.ended',timeout=int(1000*duration+20000))
+    elapsed=time.perf_counter()-start
+    assert elapsed>duration-1 and g.s()['elapsed']==clock and g.s()['unsealed'][0]
+    g.shot('unlocked',1460)
+    g.visible('#unseal',format(books[0]['impactFactor'],'.1f'))
+    g.click('close');g.check_book(0,sealed=False);g.click('close')
+    g.visible('.total strong',format(books[0]['impactFactor'],'.1f'))
+    g.click('close');g.wait('s.cd[0]===0')
+    # Use a fresh target for the larger hit. Finish the wounded slime with a sword.
+    g.walk('Math.hypot(s.foes[0].x-s.x,s.foes[0].z-s.z)<3.2')
+    p.keyboard.down('j');g.wait('s.defeated.length===1');p.keyboard.up('j')
+    g.walk('s.z<39')
+    hp=g.s()['foes'][1]['hp']
+    k('1');g.wait(f's.foes[1].hp<{hp}')
+    after=hp-g.s()['foes'][1]['hp']
+    assert after==expected(0,1,True)
+    p.reload();g.click('resume');g.mode('play')
+    assert g.s()['unsealed'][0] and g.s()['watched']
+    k('i');g.visible('.total strong','21.8');g.shot('saved')
+    print(f'film 1x {duration:.2f} s ended clock paused unlock saved arrow {before} to {after} expected {expected(0,1,True)}')
+    g.finish()
+
+def formulas(g):
+    # Exercise the actual spell and damage handlers with isolated combatants.
+    result=g.p.evaluate("""async()=>{
+      const {cast,projectiles}=await import('./src/magic.js')
+      const {player,stepPlayer}=await import('./src/player.js')
+      const {damage,hurt,revive}=await import('./src/combat.js')
+      const {loadSpellbooks,rarity,collectedPower}=await import('./src/items.js')
+      const {gain}=await import('./src/player.js')
+      const books=await loadSpellbooks(),noop=()=>{}
+      const test={sound:{play:noop},ui:{float:noop,toast:noop,showPower:noop,hint:noop},
+        fx:{ring:noop,lightning:noop,spark:noop,remove:noop,beam:noop},scene:{add:noop},world:{move:noop,blocks:[]},
+        books,input:{keys:new Set(),reset:noop,x:0,y:0},yaw:Math.PI,s:{},time:0,commit:noop,enter:noop}
+      const cases=[]
+      for(const active of [false,true]){
+        const vals=[],costs=[],cds=[]
+        for(let i=0;i<5;i++){
+          const p=test.p=player({level:10,books:[0,1,2,3,4],unsealed:Array(5).fill(active),hp:105,mp:94})
+          const foe={hp:999,x:0,z:71,boss:true,seen:true}
+          test.arrows=[];test.foes=[foe];test.hazards=[];p.charge=1
+          for(let j=0;j<=200;j++){test.time=j/60;if(j===92)p.hp=62;stepPlayer(test,1/60)}
+          cast(test,i)
+          const count=test.arrows.length
+          for(let j=0;j<100;j++)projectiles(test,1/60)
+          if(i===1)vals.push(p.hp-105)
+          else if(i===2){
+            vals.push(p.crit)
+            if(p.eye!==8)throw Error('Eye duration')
+            const random=Math.random
+            try{Math.random=()=>.01;damage(test,foe,10,0)}finally{Math.random=random}
+            if(999-foe.hp!==(active?20:10))throw Error('Crit multiplier')
+          }else if(i===3){
+            if(count!==3)throw Error('Bolt count')
+            vals.push((999-foe.hp)/3)
+          }else vals.push(999-foe.hp)
+          costs.push(94-p.mp);cds.push(p.cd[i])
+        }
+        cases.push({vals,costs,cds,total:collectedPower(test)})
+      }
+      const p=test.p=player({level:10,gold:73,hp:1,zone:3})
+      hurt(test,10,0);revive(test,2)
+      if(p.gold!==73||p.hp!==208||p.mp!==94||p.z!==66||p.zone!==3)throw Error('Revive')
+      gain(test,10000)
+      if(p.level!==12||[10,15,20].map(rarity).join()!=='rare,epic,legendary')throw Error('Cap or rarity')
+      return cases
+    }""")
+    for active,case in enumerate(result):
+        want=[expected(i,10,active) for i in range(5)]
+        assert case['vals']==want and case['costs']==[8,0,10,14,0] and case['cds']==[.6,15,14,4,10]
+        assert case['total']==85*active
+        print(g.tag,'Lv 10','unsealed' if active else 'sealed',case['vals'],'expected',want,'IF',format(case['total'],'.1f'))
+    print(g.tag,'MP cooldown crit x2 revive gold cap 12 OK')
+    for line in g.p.evaluate("async()=> (await import('./test/battles.js')).checks()"):
+        print(g.tag,line)
+
+def quick(browser,phone,measure=True):
+    g=Game(browser,'phone' if phone else 'fps')
+    p,k,c=g.p,g.k,g.click
+    formulas(g)
+    if phone:g.shot('title',500)
+    c('en');assert p.title()=='PPEL Quest'
+    c('ko');c('guide');c('close');c('sound');c('sound')
+    c('start');g.mode('play')
+    if measure:g.measure('village')
+    def tp(x,z):
+        p.evaluate('([x,z])=>__game.teleport(x,z)',[x,z])
+        p.wait_for_timeout(84)
+    def use():
+        if phone:c('use')
+        else:k('e')
+    def next_line():
+        if phone:c('next')
+        else:k('e')
+    if phone:
+        session=g.ctx.new_cdp_session(p)
+        def touch(id,dy=0):
+            box=p.locator('#'+id).bounding_box()
+            x,y=box['x']+box['width']/2,box['y']+box['height']/2
+            session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y+dy}]})
+        def release():session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        touch('stick',-40);g.wait('s.z<71.9');release()
+    else:g.walk('s.z<71.9')
+    use()
+    for j in range(6):next_line()
+    g.mode('play')
+    assert g.s()['met'] and not g.s()['books']
+    for x,z,key in [(-2.65,62.65,'guide'),(-1.92,74.7,'refill')]:
+        tp(x,z+.48);use();g.mode('dialog')
+        p.wait_for_function('document.querySelector(".conversation img")?.naturalWidth>0')
+        g.visible('.conversation figcaption')
+        g.visible('.conversation p','광장의 차원문' if key=='guide' else 'HP와 MP')
+        next_line();g.mode('play')
+    tp(0,64.63)
+    for i,f in enumerate(books):
+        use();g.mode('travel')
+        c('zone'+str(i));g.wait(f's.zone==={i}')
+        use();g.receive(i)
+        if measure:g.measure(f['id'])
+        assert p.locator('.spell:visible').count()==i+1
+        if not phone:
+            tp(0,56)
+            g.shot(f'{i+1}_before',160)
+        if i==4 and phone:
+            tp(0,56)
+            g.wait('Math.hypot(s.x-s.companion.x,s.z-s.companion.z)<3');g.shot('buttons',250)
+            boxes=p.locator('#actions button:visible,#stick,#generator').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
+            assert len(boxes)==10
+            for j,a in enumerate(boxes):
+                assert a['left']>=0 and a['top']>=0 and a['right']<=390 and a['bottom']<=844
+                for other in boxes[:j]:
+                    assert a['left']>=other['right'] or a['right']<=other['left'] or a['bottom']<=other['top'] or a['top']>=other['bottom'],(a,other)
+        for j in range(5):
+            e=g.s()['foes'][j]
+            tp(e['x'],e['z']+2.51)
+            if j==1 and phone:c('spell0')
+            if phone:touch('hit')
+            else:p.keyboard.down('j')
+            g.wait(f's.defeated.length>{j}')
+            if phone:release()
+            else:p.keyboard.up('j')
+        if i==4 and phone:
+            tp(0,-20)
+            touch('stick',-53);g.wait('s.charge===1');release()
+        tp(0,-62.2);g.mode('dialog')
+        g.visible('.motive',g.ko['villains'][i])
+        g.visible('.dialog p',g.ko['threat'][i])
+        next_line();g.mode('play')
+        g.wait(['s.oxide','s.forgot','s.mist','s.zones','s.cut'][i])
+        g.visible('#hint',g.ko['counter'][i])
+        g.shot(f'attack{i+1}',640)
+        if phone and i==4:
+            c('spell4');g.wait('s.charge===0&&s.cut>0')
+        assert g.s()['bossHP']<p.evaluate("async i=>(await import('./src/data/regions.js')).regions[i].hp",i)
+        g.wait('!s.slash')
+        p.evaluate('__game.setBossHP(1)')
+        if phone:c('hit')
+        else:k('j')
+        g.mode('dialog');g.visible('.dialog p',g.ko['defeat'][i]);next_line()
+        g.wait('s.restoring>0')
+        if i==0 and phone:
+            g.shot('recovery',2750);g.wait('!s.restoring')
+        else:use()
+        if i<4:
+            use();g.mode('dialog');next_line();g.mode('forge');c('back')
+        use();g.wait('s.zone===-1')
+    next_line();next_line();g.mode('ending')
+    p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
+    assert p.locator('.portraits figcaption').count()==7
+    assert p.locator('.portraits img').evaluate_all("els=>new Set(els.map(e=>e.offsetTop)).size")==(2 if phone else 1)
+    g.visible('.credits')
+    g.shot('ending')
+    c('explore');g.mode('play');c('bag')
+    assert p.locator('.slots button.known').count()==5
+    g.visible('.total strong','0.0')
+    for i,f in enumerate(books):g.visible(f'#slot{i} small',format(f['impactFactor'],'.1f'))
+    if phone:g.shot('bag')
+    c('close')
+    p.goto(url+'?test=1&lang=en')
+    c('resume');g.mode('play')
+    assert g.s()['sword']==4 and g.s()['finished']
+    c('bag')
+    for i,f in enumerate(books):
+        c('slot'+str(i));g.check_book(i,'en')
+        c('poster');g.mode('video')
+        assert p.locator('video').get_attribute('src')==data['videoBase']+f['stem']+'-en.mp4'
+        assert p.locator('track').get_attribute('src')==data['videoBase']+f['stem']+'.en.vtt'
+        clock=g.s()['elapsed']
+        p.wait_for_function('film.currentTime>.1')
+        assert g.s()['elapsed']==clock
+        c('close');g.mode('book');c('close')
+    c('close');k('Shift');g.wait('s.roll>0 && s.immune>0')
+    k('Escape');g.mode('modal');k('Escape');g.mode('play')
+    print(g.tag,'5 portraits roles lines gifts boss dialogue tips and 7 credits OK')
+    if phone:print('phone 10 controls and meter bounds no overlaps full charge cast during cut OK')
+    print(g.tag,'five books KO EN posters DOI tracks resume OK')
+    g.finish()
+
+def main():
+    server=subprocess.Popen([sys.executable,'test/serve.py',str(port)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(140):
+            if server.poll() is not None:raise RuntimeError('HTTP 8765 unavailable')
+            try:
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url,timeout=.3) as r:
+                    if r.status==200 and r.read()==(ROOT/'index.html').read_bytes():break
+            except OSError:time.sleep(.1)
+        else:raise RuntimeError('Game server did not return index.html')
+        with sync_playwright() as p:
+            opts=dict(args=['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--enable-webgl'])
+            try:b=p.chromium.launch(**opts)
+            except Error as e:
+                print(e)
+                b=p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',**opts)
+            print('Chromium',b.version)
+            if len(sys.argv)==1 or 'timing' in sys.argv:timing(b)
+            if len(sys.argv)==1 or 'film' in sys.argv:playback(b)
+            for mode in ('fps','phone'):
+                if len(sys.argv)==1 or mode in sys.argv:quick(b,mode=='phone','fast' not in sys.argv)
+            t=b.new_page();t.goto(url);t.wait_for_selector('#start')
+            gpu=t.evaluate("""()=>{const g=document.querySelector('canvas').getContext('webgl2')
+              return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")
+            print(gpu)
+            assert t.evaluate('typeof window.__game')=='undefined'
+            print('normal URL test API absent')
+            b.close()
+            size=source.stat().st_size+(ROOT/'index.html').stat().st_size+sum(f.stat().st_size for d in ['vendor','src','assets/models','assets/sfx'] for f in (ROOT/d).rglob('*') if f.is_file())
+            print('initial bytes',size);assert size<=5000000
+            media=sum((ROOT/data['videoBase']/(f['stem']+suffix)).stat().st_size
+                      for f in books for lang in ('ko','en') for suffix in ('-'+lang+'.jpg','.'+lang+'.vtt'))
+            media+=sum(f.stat().st_size for f in (ROOT/'assets/helpers').glob('*.jpg'))
+            print('total bytes without MP4',size+media)
+            assert size+media<=10000000
+            print('PASS')
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+if __name__=='__main__':main()
