@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {hurt,bearing} from './combat.js'
+import {hurt,bearing,impact} from './combat.js'
 
 // The warning footprint doubles as the collision mask and the persistent noise field.
 export function signature(g,e,type){
@@ -32,6 +32,7 @@ export function strike(g,h){
    if(wave)for(const t of [.68,1.05,1.45])g.fx.ring(h,h.radius,0x9edcff,t)
  }else if(h.type==='veil')b.mist=h.duration
  else if(h.type==='cut'){p.cut=6;g.fx.ring(p,5,color,.81)}
+ if(h.test(p)&&!p.immune)impact(g,bearing(b,p),true)
  g.ui.hint(5)
 }
 export function decay(g,dt){

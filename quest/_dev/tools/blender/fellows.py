@@ -27,6 +27,10 @@ for i,(hair,trim) in enumerate([
     box(0,.878,-.255,.175,.726,.053,trim)
     box(0,.855,-.288,.032,.627,.021,gold)
     box(0,.884,-.309,.125,.125,.032,ice,.785)
+    for sign in [-1,1]:
+        spike(.232*sign,1.216,-.181,.153,-.628,.089,trim,sign*.173,-.132)
+        box(.198*sign,.544,.225,.033,.132,.039,gold,sign*.255)
+        disk(.301*sign,1.193,.163,.064,.065,.056,gold,6)
     skin=['df9263','ffc99b','c97c51','f2ae7e','d68a55','eda16e','cd8053'][i]
     disk(0,1.563,0,.408,.379,.363,skin,12)
     disk(0,1.737,-.069,.444,.305,.392,hair,12)
@@ -109,4 +113,4 @@ if '--check' in sys.argv:
     for i,group in enumerate(cast):
         for o in group:o.location.x+=(i%4-1.5)*1.7;o.location.z+=2.6*(i//4)
     for mode in ('random','wire'):
-        review_shots.run(objects=[o.name for group in cast for o in group],out=str(work/('fellows_'+mode+'.png')),views=['front','three_quarter'],res=900,mode=mode)
+        review_shots.run(objects=[o.name for group in cast for o in group],out=str(work/('fellows5_'+mode+'.png')),views=['front','three_quarter'],res=900,mode=mode)

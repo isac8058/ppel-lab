@@ -21,7 +21,7 @@ export function station(g){
  for(const h of g.locals){
    const town=h.data.line==='guide'?[-2.65,62.65]:[-1.92,74.7]
    const site=restored(p)?destination(p):null
-   const pos=site?{x:site.x-2.55,z:site.z+.6}:at(member?[1.47,65.3]:town)
+   const pos=site?{x:site.x-2.55,z:site.z+.6}:at(member?[1.09,65.65]:town)
    Object.assign(h,pos,{walk:0,swing:0,cast:0,wait:0,angle:0})
    h.actor.root.visible=true
  }
@@ -49,8 +49,7 @@ export function accompany(g,dt){
  if(d>.06){
    h.angle=bearing(h,goal)
    const step=Math.min(d,dt*(won?6.4:7.6))
-   if(d>15)Object.assign(h,goal)
-   else g.world.move(h,Math.sin(h.angle)*step,Math.cos(h.angle)*step)
+   g.world.move(h,Math.sin(h.angle)*(d>15?d:step),Math.cos(h.angle)*(d>15?d:step))
    h.walk+=dt*10
  }else h.walk=0
  if(won){h.cast=g.restoring>1?1:0;return}

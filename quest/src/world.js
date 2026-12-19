@@ -1,3 +1,4 @@
+import {perimeter,rectangle} from './boundaries.js'
 import * as T from 'three'
 import {village,regions,clamp,at,dist,altar,arena,restored,destination} from './data/regions.js'
 const {sin,cos,PI,hypot}=Math, C=c=>new T.Color(c)
@@ -7,7 +8,7 @@ export function height(x,z){
  if(active>=0){
    const k=fade(hypot(x,z+66),17,24)*(1-fade(z,55,61))
    if(active===2)return -1.6*fade(Math.abs(x),3.9,6.4)*k
-   return k*(active===4?2.13:.65)*sin(z*.093)*cos(x*.079)+fade(Math.abs(x),7,21)*5
+   return k*(active===4?2.13:.65)*sin(z*.093)*cos(x*.079)+fade(Math.abs(x),7,21)*5*fade(hypot(x,z+66),17,24)
  }
  const plains=fade(hypot(x*.8,z-65),19,37)*(1-fade(z,83,95))
  const low=1.55*sin(x*.094)*cos(z*.081)+.68*cos(z*.18+x*.092)
@@ -33,15 +34,16 @@ export function buildWorld(mobile,zone=-1){
  sun.shadow.normalBias=.035;sun.shadow.bias=-.00032;sun.shadow.radius=2.1
  scene.add(sun,sun.target,hemi)
  const sky=new T.Mesh(new T.SphereGeometry(380,32,18),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{night:{value:0}},
+  side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},skyHue:{value:C([0xf4885c,0x4e4eb1,0x44b9ba,0x4761df,0xf398c5][zone]||0x5baaf2)}},
   vertexShader:'varying vec3 d;void main(){ d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader:`varying vec3 d;uniform float night;
+  fragmentShader:`varying vec3 d;uniform float night;uniform vec3 skyHue;
    void main(){vec3 v=normalize(d);float h=smoothstep(-.06,.46,v.y);
    vec3 c=mix(vec3(1.,.76,.43),vec3(.107,.56,.95),pow(h,.66));
    c=mix(c,vec3(.025,.17,.5),smoothstep(.38,1.,v.y));
    float s=length(v-normalize(vec3(.56,.23,-1.)));
    c+=vec3(1.,.7,.25)*(.08/(s+.027)+1.-smoothstep(.053,.055,s));
    c=mix(c,mix(vec3(.35,.14,.39),vec3(.026,.008,.067),h),night);
+   c=mix(c,skyHue,.28+.22*h);
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
    }`
@@ -58,7 +60,7 @@ export function buildWorld(mobile,zone=-1){
    mat.onBeforeCompile=shader=>{
      shader.uniforms.life=life
      shader.fragmentShader='uniform float life;\n'+shader.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n float gray=dot(diffuseColor.rgb,vec3(.299,.587,.114)); diffuseColor.rgb=mix(gray*vec3(.55,.63,.77),diffuseColor.rgb,.12+.88*life);')
+      '#include <color_fragment>\n float gray=dot(diffuseColor.rgb,vec3(.299,.587,.114)); diffuseColor.rgb=mix(gray*vec3(.55,.63,.77),diffuseColor.rgb,.48+.52*life);')
    }
    return mat
  }
@@ -142,7 +144,7 @@ export function buildWorld(mobile,zone=-1){
  tower(...village.tower,0,1);tower(10.8,59,0,.6);tower(4,57,0,.53)
  function house(x,z,roof,forge=false){
    const y=height(x,z)
-   block(x,z,3.8)
+   rectangle(blocks,x,z+.1,7.26,6.32)
    const wall=forge?0x99574a:cream
    box(x,y+1.84,z,7,4.12,5.9,wall)
    for(const s of [-1,1]){
@@ -192,7 +194,7 @@ export function buildWorld(mobile,zone=-1){
  }
  }
  function pillar(x,z,scale=1){
-   const k=scale,y=height(x,z);block(x,z,.71*k)
+   const k=scale,y=height(x,z);block(x,z,1.12*k)
    for(let j=0;j<3;j++)pole(x,y+(.23+j*.38)*k,z,(1.16-.192*j)*k,.464*k,0x626483)
    box(x,y+2.29*k,z,1.034*k,2.71*k,1.034*k,0x2e4565)
    for(const h of [1.46,3.56])box(x,y+h*k,z,1.32*k,.216*k,1.32*k,gold)
@@ -212,7 +214,7 @@ export function buildWorld(mobile,zone=-1){
    box(0,6.18,61,11,.42,.81,0x2f4969)
    trace(0,6.19,61.43,10,.071,.046)
    for(let j=0;j<4;j++)pole(ax,.18+j*.34,az,1.06-j*.174,.353,j%2?gold:0x3b486b)
-   block(ax,az,.83,1.5)
+   block(ax,az,1.04,1.5)
    for(const s of [-1,1]){
      for(const layer of [0,1]){
        const page=new T.Mesh(new T.BoxGeometry(.61,.114,.76),new T.MeshBasicMaterial({color:layer?0xffefb3:0xad623b}))
@@ -226,7 +228,7 @@ export function buildWorld(mobile,zone=-1){
    }
    for(const r of [5.6,12.1,12.54,15.3])ring(r,.112)
    for(let j=1;j<24;j++){
-     const a=j*PI/12,x=sin(a)*16.6,z=bz+cos(a)*16.6
+     const a=j*PI/12,x=sin(a)*17.6,z=bz+cos(a)*17.6
      if(j===1||j===23)continue
      const h=(j%2?2.4:4.5)+rand()*2
      if(j%3===0&&zone!==1&&zone!==3){tree(x,z,7+rand()*4,false);continue}
@@ -249,7 +251,7 @@ export function buildWorld(mobile,zone=-1){
      add('gem',dx,y+k*.34,z,.94,k*.71,.87,[0x4a70ff,0xa071ef,0x4ddaff][i],0,i,a)
      add('gem',dx,y+k*.34,z,.23,k*.76,.97,neon,0,0,a,'lit')
    }
-   block(x,z,1.2,h)
+   rectangle(blocks,x,z,3.7,1.69,h)
  }
  function spire(x,z,h){
    const y=height(x,z)
@@ -266,7 +268,7 @@ export function buildWorld(mobile,zone=-1){
        trace(x+.62*s,dy+.15,z+w*.51,.17,.17,.052)
      }
    }
-   block(x,z,1.4,h);signals.push([x,y+h+.92,z])
+   rectangle(blocks,x,z,2.78,2.78,h);signals.push([x,y+h+.92,z])
  }
  if(!town){
    for(const s of [-1,1]){
@@ -274,7 +276,7 @@ export function buildWorld(mobile,zone=-1){
        const z=55-j*7,y=height(s*3.25,z)
        if(zone===0&&j%3===1)pillar(5.4*s,z,1.1)
        if(zone===1){
-         for(let k=0;k<4;k++)crystal((6+6*k)*s,z,3+rand()*4.3)
+         for(let k=0;k<4;k++)crystal((7+6*k)*s,z,3+rand()*4.3)
          for(let k=0;k<3;k++)add('pine',s*(6+k*7),12+rand()*6,z,3,8+rand()*9,3,0x281e42,PI)
        }
        if(zone===3&&j%2===0)spire(6*s,z,4+rand()*4)
@@ -286,7 +288,7 @@ export function buildWorld(mobile,zone=-1){
      }
      for(let j=0;j<115;j++){
        const x=s*(zone===2?13+rand()*19:6+rand()*31),z=73-rand()*168
-       if(hypot(x,z-bz)<18||blocks.some(b=>dist(b,{x,z})<b.r+1.5))continue
+       if(Math.abs(x)<10.5||hypot(x,z-bz)<22||blocks.some(b=>dist(b,{x,z})<b.r+1.5))continue
        if(zone===1||zone===3||j%5===0)add('rock',x,height(x,z),z,3,2+rand()*10,4,zone===1?0x2a2140:0x4d556a,.15,rand(),rand()*.58)
        else tree(x,z,5+rand()*8,false)
      }
@@ -308,9 +310,9 @@ export function buildWorld(mobile,zone=-1){
 
  function tree(x,z,h,pine){
    const y=height(x,z),w=h*.26
-   block(x,z,.51+h*.027,h)
+   block(x,z,h*.061,h)
    blocks.at(-1).tree=true
-   crown={x,z,r:w*(pine?1.06:1.89),pieces:[],hidden:false}
+   const trunk={x,z,r:w*(pine?1.06:1.89),pieces:[],hidden:false}
    add('taper',x,y+h*.24,z,h*.061,h*.64,h*.062,zone===2?0x252737:0x654137)
    for(const side of [-1,1]){
      if(!pine&&(!town||Math.abs(x)<16)){
@@ -326,7 +328,7 @@ export function buildWorld(mobile,zone=-1){
      trace(x+side*h*.134,y+.573*h,z+.189*h,.05,.32*h,.05,0xe8ffff,.2,0,-side*.86)
      add('gem',x+q,y+.24*h,z,.1,.115,.1,0xd2ffff,0,0,0,'energy')
    }
-   trees.push(crown)
+   crown=trunk;trees.push(crown)
    if(pine){
      const cols=pick([[0x145350,0x197366,0x409050],[0x17535d,0x137172,0x218477],[0x366137,0x60933a,0x8ab83a]])
      for(let i=0;i<3;i++)add('pine',x,y+h*(.49+i*.219),z,w*(1-i*.19),h*.591,w*(1-i*.19),cols[i],0,i)
@@ -371,6 +373,31 @@ export function buildWorld(mobile,zone=-1){
      if(i<2&&j%2===0)add('gem',u,t+.446*k,v,.117*k,.116*k,.123*k,col,0,0,0,'small')
    }
  }
+ // Low rails and branching contacts are drawn from the same local path.
+ for(const side of [-1,1])for(let j=0;j<(town?6:22);j++){
+   const z=(town?78:58)-j*4.9,x=(town?1.4:2.86)*side,y=height(x,z)+.074
+   trace(x,y,z,.82,.046,.049)
+   trace(x-.61*side,y,z-.2,.061,.05,.58,neon,0,.785*side)
+   pole(x-.84*side,y,z-.43,.115,.046,neon,'lit')
+ }
+ const shafts=new T.Group(),chest=new T.Group()
+ scene.add(shafts,chest)
+ const shaftMat=new T.MeshBasicMaterial({color:new T.Color(neon).multiplyScalar(2),transparent:true,opacity:.085,depthWrite:false,blending:T.AdditiveBlending})
+ for(const w of [.18,.43,.78]){
+   const m=new T.Mesh(new T.CylinderGeometry(w*1.6,w,9,12,1,true),shaftMat)
+   m.position.set(ax,4.6,az);shafts.add(m)
+ }
+ chest.position.set(.63,height(.63,13),13)
+ function plank(x,y,w,h,d,c){
+   const m=new T.Mesh(primitives.box,new T.MeshStandardMaterial({color:c,metalness:c===gold?.49:0,roughness:c===gold?.32:.75}))
+   m.position.set(x,y,0);m.scale.set(w,h,d);chest.add(m)
+ }
+ plank(0,.45,1.28,.88,.79,0x82331d)
+ for(const x of [-.52,0,.52])plank(x,.46,.112,.937,.84,gold)
+ for(const y of [.11,.596,.893])plank(0,y,1.33,.068,.881,gold)
+ const beacon=new T.Mesh(primitives.gem,new T.MeshBasicMaterial({color:C(0xffbd41).multiplyScalar(4)}))
+ beacon.scale.set(.16,.255,.16);chest.add(beacon)
+ const boundary=perimeter({town,zone,blocks,box,pole,height,scene,neon})
  const clouds=new T.Group();scene.add(clouds)
  for(let j=0;j<32;j++){
    const a=j*2.4,h=20+rand()*50
@@ -401,7 +428,12 @@ export function buildWorld(mobile,zone=-1){
    sun.target.position.set(x,height(x,z),z-6);sun.position.copy(sun.target.position).add(new T.Vector3(32,40,19))
    sun.color.set(0xffe0af).lerp(C(0xffa6c3),night);hemi.color.set(0xfff8ef).lerp(C(0xabc7ff),night)
    hemi.intensity=1.76-night*.3;sun.intensity=2.15-night*.56
-   energy.color.setScalar(.085+k*(1.24+.16*sin(time*3)))
+   energy.color.setScalar(.54+k*(2.08+.31*sin(time*3)))
+   motes.material.color.multiplyScalar(zone===4?1.45:1)
+   if(zone!==4)motes.material.color.setHex(0xffdc89).multiplyScalar(3.3)
+   shafts.visible=!town&&!player.books.includes(zone)
+   chest.visible=!town&&!player.chests?.[zone]
+   if(chest.visible){beacon.rotation.y=time*2;beacon.position.y=1.32+.12*sin(time*3)}
    book.visible=!player.books.includes(zone);book.position.set(.96,1.06+.04*sin(time*2),65.68);book.rotation.y=-.46;book.scale.setScalar(.57)
    if(orbs)signals.forEach(([x,y,z],i)=>{
      tmp.position.set(x,y+.37*sin(time*2+i),z);tmp.scale.setScalar(.56+.088*cos(i+time*3));tmp.updateMatrix();orbs.setMatrixAt(i,tmp.matrix)
@@ -418,19 +450,6 @@ export function buildWorld(mobile,zone=-1){
      tmp.updateMatrix();motes.setMatrixAt(i,tmp.matrix)
    }
    motes.instanceMatrix.needsUpdate=true
- }
- function move(o,dx,dz,radius=.37){
-   let x=o.x+dx,z=o.z+dz
-   for(const b of blocks){
-     if(Math.abs(x-b.x)>b.r+radius||Math.abs(z-b.z)>b.r+radius)continue
-     const d=hypot(x-b.x,z-b.z)||.001
-     if(d<b.r+radius){x=b.x+(x-b.x)*(b.r+radius)/d;z=b.z+(z-b.z)*(b.r+radius)/d}
-   }
-   if(town){o.x=clamp(x,-21,21);o.z=clamp(z,50,80)}
-   else{
-     const width=4.18+9.65*(1-fade(z,-55,-49))
-     o.x=clamp(x,-width,width);o.z=clamp(z,-79,69)
-   }
  }
  // Hide only foliage between the camera and hero. Keep each trunk collidable.
  const below=new T.Matrix4().makeTranslation(0,-200,0)
@@ -461,7 +480,7 @@ export function buildWorld(mobile,zone=-1){
      const y=height(o.x,o.z)+1.47
      for(const b of blocks){
        const u=o.x-b.x,v=o.z-b.z,t=u*dx+v*dz
-       if(b.tree||t<0||t>reach+b.r||Math.abs(u*dz-v*dx)>b.r+.38||b.h<1.18)continue
+       if(b.disabled||b.hw||b.tree||t<0||t>reach+b.r||Math.abs(u*dz-v*dx)>b.r+.38||b.h<1.18)continue
        l=Math.min(l,Math.max(.96,t-b.r-.46))
      }
      cam.position.set(o.x-dx*l,y+Math.tan(pitch)*l+(reach-l)*.73,o.z-dz*l)
@@ -476,5 +495,5 @@ export function buildWorld(mobile,zone=-1){
    }
    occlusion(cam,o,title)
  }
- return {move,lightScene,camera,blocks,scene,fog,activate(){active=zone}}
+ return {...boundary,lightScene,camera,blocks,scene,fog,activate(){active=zone}}
 }

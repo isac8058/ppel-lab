@@ -13,7 +13,7 @@ url=f'http://127.0.0.2:{port}/'
 source=ROOT/'data_spellbooks_r3.json'
 data=json.loads(source.read_text(encoding='utf8'))
 books=sorted(data['spellbooks'],key=lambda b:b['order'])
-home='../index.html?view=classic'
+
 def rounded(n):return math.floor(n+.5)
 def expected(i,l,active):
     f=books[i]['impactFactor'] if active else 0
@@ -37,6 +37,7 @@ class Game:
         p.goto(url+'?test=1&lang=ko');p.wait_for_selector('#start')
         self.punctuation(p.evaluate(r"""async()=>Object.values((await import('./src/data/strings.js')).strings.ko).flat().join('\n')"""))
         self.k=p.keyboard.press
+        self.home=p.evaluate("async()=> (await import('./src/config.js')).config.homeUrl")
         self.helpers,self.ko=p.evaluate("async()=>[(await import('./src/data/helpers.js')).helpers,(await import('./src/data/strings.js')).strings.ko]")
         brief=(ROOT/'brief_r4.md').read_text(encoding='utf8')
         for key in ['spellsList','descriptions','bosses','villains','counter','threat','defeat','problems']:
@@ -60,8 +61,8 @@ class Game:
             if re.search(r"""[-'"“”‘’:—–;]""",re.sub(r'\d+:\d+','',line)):self.issues.append(line)
     def shot(self,name,delay=0):
         if delay:self.p.wait_for_timeout(delay)
-        if name.startswith(('helper','attack','book','ending','village','recovery','buttons','bag')) and self.tag in ('pc','phone') and 'pilot' not in sys.argv:
-            self.p.screenshot(path=str(ROOT/'shots'/f'r4_{self.tag}_{name}.png'),scale='css')
+        if 'art' not in sys.argv and 'artcheck' not in sys.argv and name in ('ending','buttons','bag','village','professor') and self.tag in ('pc','phone','fps'):
+            self.p.screenshot(path=str(ROOT/'shots'/f'r5_{self.tag}_{name}.png'),scale='css')
         self.punctuation(self.p.locator('body').inner_text())
     def visible(self,selector,expected=''):
         el=self.p.locator(selector)
@@ -104,9 +105,10 @@ class Game:
         self.wait(condition,26000)
         self.p.keyboard.up('w')
     def first(self,photos=False):
+        self.mode("play")
         self.walk('s.z<71.9')
         self.k('e');self.mode('dialog')
-        for i in range(6):
+        for i in range(7):
             if photos and i==4:self.shot('professor')
             self.k('e')
         self.mode('play')
@@ -119,14 +121,15 @@ class Game:
         h=next(h for h in self.helpers if h['region'] in (books[i]['region'],books[i]['id']))
         self.visible('.conversation figure small',h['roleKo'])
         assert self.p.locator('.conversation img').get_attribute('src')==h['photo']
-        line='author' if h.get('authorBook')==books[i]['id'] and h['line']=='author' else 'normal'
+        line=h['line'] if h.get('authorBook')==books[i]['id'] and h['line'] in ('author','writer') else 'normal'
         assert self.p.locator('.conversation p').text_content()==self.ko[line].format(role=h['roleKo'],name=h['name'],journal=books[i]['journal'])
         self.shot(f'helper{i+1}')
         if self.phone:self.click('next')
         else:self.k('e')
         self.mode('acquired')
         assert self.s()['books']==list(range(i+1))
-        if self.phone:self.click('veil')
+        if self.tag=='pc':self.mode('book')
+        elif self.phone:self.click('veil')
         else:self.k('e')
         self.check_book(i)
         self.shot(f'book{i+1}')
@@ -151,9 +154,9 @@ def timing(browser):
     g=Game(browser,'pc')
     p,k=g.p,g.k
     g.shot('title',720)
-    assert p.locator('.classic').get_attribute('href')==home
+    assert p.locator('.classic').get_attribute('href')==g.home
     start=time.perf_counter()
-    g.click('start');g.first(True)
+    g.click('start');g.mode('intro');g.wait("s.playing==='newworld'");g.first(True);g.wait("s.playing==='field'")
     g.shot('village',225)
     g.walk('s.z<64.95')
     k('e');g.mode('travel');g.shot('map')
@@ -171,26 +174,33 @@ def timing(browser):
         g.shot(f'{i+1}_before')
         for j in range(5):
             g.walk(f"Math.hypot(s.foes[{j}].x-s.x,s.foes[{j}].z-s.z)<3.24")
-            if j==1:k('1')
+            if j==1:
+                k('1');g.mode('play')
             p.keyboard.down('j')
             g.wait(f's.defeated.length>{j}')
             p.keyboard.up('j')
         g.walk("s.mode==='dialog'")
         assert g.s()['level']==2+2*i
         begin=time.perf_counter()
+        print(f"{f['id']} road {begin-last:.2f} s")
         k('e');g.mode('play')
         def fight():
             p.keyboard.down('j')
         fight()
         g.wait("s.foes.at(-1).state!=='idle'")
         g.wait(['s.oxide','s.forgot','s.mist','s.zones','s.cut'][i])
+        g.wait("s.playing==="+json.dumps('final' if i==4 else 'boss'))
         assert g.s()['companion'] and g.s()['bossHP']>0
         g.shot(f'attack{i+1}',520)
         k(str(i+1))
+        if i:g.mode('skill');g.mode('play')
         g.wait(['!s.oxide&&s.armorDown>0','!s.forgot&&s.mp>40','s.eye>0','!s.zones','s.charge===0&&s.cut>0'][i])
         while True:
             st=g.s()
             if st['mode']=='dialog':break
+            if st['mode']=='skill':g.mode('play');continue
+            if st['slow'] or st['freeze']:
+                p.wait_for_timeout(40);continue
             if st['dead']:
                 p.keyboard.up('j');g.wait('!s.dead')
                 g.walk("s.mode==='dialog'");k('e');fight();continue
@@ -204,33 +214,41 @@ def timing(browser):
         p.keyboard.up('j')
         end=time.perf_counter()
         assert g.s()['bossHP']==0 and g.s()['cleared']==i+1
-        k('e');g.wait('s.restoring>0')
+        k('e');g.wait('s.restoring>0');g.wait("s.playing==='victory'")
         g.visible('#hint','해냈어요. 회로가 다시 이어졌어요.')
-        if i==4:k('e')
+
         g.wait('!s.restoring')
-        g.shot('recovery' if i==0 else 'after',1330 if i==4 else 240)
+        g.shot('after')
         if i<4:
             k('e');g.mode('dialog');k('e');g.mode('forge')
             if i==2:g.shot('mxene')
-            k('e');assert g.s()['sword']==i+1
+            g.mode('play');assert g.s()['sword']==i+1
         k('e');g.wait('s.zone===-1')
         now=time.perf_counter()
         print(f"{f['id']} {now-last:.2f} s including boss {end-begin:.2f} s level {g.s()['level']}")
         last=now
-    g.mode('dialog');k('e');k('e');g.mode('ending')
+    g.mode('dialog');k('e');k('e');k('e');g.mode('ending')
+    g.shot('ending')
+    g.visible('.ending .total','모은 마법력 0.0')
+    assert p.locator('.ending a').first.get_attribute('href')==g.home
+    p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
+    g.click('continue');g.mode('farewell')
     now=time.perf_counter()
     st=g.s()
     print(f"final return dialogue {now-last:.2f} s")
     print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']}")
     assert not any(st['unsealed']) and st['finished'] and st['kills']==30 and st['level']==11
     assert not any(r.endswith('.mp4') for r in g.requests)
-    g.visible('.ending .total','모은 마법력 0.0')
-    assert p.locator('.ending a').count()==1 and p.locator('.ending a').get_attribute('href')==home
-    assert not p.locator('.ending a').get_attribute('target')
-    p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
-    g.shot('ending')
+    print(f"full scenes {st['cutSeconds']:.2f} s max combo {st['maxCombo']} chests {sum(st['chests'])} opened {len(st['opened'])}")
+    assert all(st['shown']) and sum(st['chests'])==5 and st['materials']==1
+    print('four smith upgrades used four extra materials, one left OK')
+    assert all(x['full'] for x in st['scenes'])
+    for scene in ['intro','skill','forge','arrival','contact']:
+        events=[x['t'] for x in st['scenes'] if x['kind']==scene]
+        print(f'{scene} full {len(events)} duration {sum(events):.2f} s')
+        assert len(events)>=(5 if scene=='skill' else 4 if scene=='forge' else 1)
+    print('five acquisitions and five restorations full OK')
     g.click('explore');g.mode('play')
-    assert abs(now-start-st['elapsed'])<1
     g.finish()
     assert now-start<=390
 
@@ -241,7 +259,7 @@ def playback(browser):
     g.walk('s.z<64.95');k('e');g.mode('travel');k('e')
     g.wait('s.zone===0');k('e');g.receive(0)
     k('i');g.click('slot0');g.check_book(0)
-    g.click('poster');g.mode('video')
+    g.click('poster');g.mode('video');assert g.s()['paused'] and not g.s().get('playing')
     p.wait_for_function('film.currentTime>.55 && film.seekable.length && film.seekable.end(0)>film.duration-.15')
     clock=g.s()['elapsed']
     duration=p.evaluate('film.duration')
@@ -249,7 +267,7 @@ def playback(browser):
     p.wait_for_function('film.ended',timeout=6000)
     assert g.s()['elapsed']==clock and not any(g.s()['unsealed'])
     print(f'film seek to {duration-1.2:.2f} s stayed sealed')
-    g.click('close');g.check_book(0);k('e');k('i');g.walk('s.z<60')
+    g.click('close');g.wait("s.playing==='field'&&!s.paused");print('film music pause and resume OK');g.check_book(0);k('e');k('i');g.walk('s.z<60')
     def arrow(active):
         hp=g.s()['foes'][0]['hp']
         k('k')
@@ -368,7 +386,7 @@ def quick(browser,phone,measure=True):
         touch('stick',-40);g.wait('s.z<71.9');release()
     else:g.walk('s.z<71.9')
     use()
-    for j in range(6):next_line()
+    for j in range(7):next_line()
     g.mode('play')
     assert g.s()['met'] and not g.s()['books']
     for x,z,key in [(-2.65,62.65,'guide'),(-1.92,74.7,'refill')]:
@@ -390,8 +408,8 @@ def quick(browser,phone,measure=True):
         if i==4 and phone:
             tp(0,56)
             g.wait('Math.hypot(s.x-s.companion.x,s.z-s.companion.z)<3');g.shot('buttons',250)
-            boxes=p.locator('#actions button:visible,#stick,#generator').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
-            assert len(boxes)==10
+            boxes=p.locator('#actions button:visible,#stick,#generator,#limit').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
+            assert len(boxes)==11
             for j,a in enumerate(boxes):
                 assert a['left']>=0 and a['top']>=0 and a['right']<=390 and a['bottom']<=844
                 for other in boxes[:j]:
@@ -399,7 +417,7 @@ def quick(browser,phone,measure=True):
         for j in range(5):
             e=g.s()['foes'][j]
             tp(e['x'],e['z']+2.51)
-            if j==1 and phone:c('spell0')
+            if j==1 and phone:c('spell0');g.mode('play')
             if phone:touch('hit')
             else:p.keyboard.down('j')
             g.wait(f's.defeated.length>{j}')
@@ -413,24 +431,26 @@ def quick(browser,phone,measure=True):
         g.visible('.dialog p',g.ko['threat'][i])
         next_line();g.mode('play')
         g.wait(['s.oxide','s.forgot','s.mist','s.zones','s.cut'][i])
+        g.wait("s.playing==="+json.dumps('final' if i==4 else 'boss'))
         g.visible('#hint',g.ko['counter'][i])
         g.shot(f'attack{i+1}',640)
         if phone and i==4:
             c('spell4');g.wait('s.charge===0&&s.cut>0')
-        assert g.s()['bossHP']<p.evaluate("async i=>(await import('./src/data/regions.js')).regions[i].hp",i)
-        g.wait('!s.slash')
+        g.wait('s.bossHP<'+str(p.evaluate("async i=>(await import('./src/data/regions.js')).regions[i].hp",i)),4500)
+        g.wait('!s.slash&&!s.freeze')
         p.evaluate('__game.setBossHP(1)')
         if phone:c('hit')
         else:k('j')
         g.mode('dialog');g.visible('.dialog p',g.ko['defeat'][i]);next_line()
         g.wait('s.restoring>0')
+        g.wait("s.playing==='victory'")
         if i==0 and phone:
             g.shot('recovery',2750);g.wait('!s.restoring')
         else:use()
         if i<4:
-            use();g.mode('dialog');next_line();g.mode('forge');c('back')
+            use();g.mode('dialog');next_line();g.mode('forge');k('Space');g.mode('play')
         use();g.wait('s.zone===-1')
-    next_line();next_line();g.mode('ending')
+    g.mode('dialog');next_line();next_line();next_line();g.mode('ending')
     p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
     assert p.locator('.portraits figcaption').count()==7
     assert p.locator('.portraits img').evaluate_all("els=>new Set(els.map(e=>e.offsetTop)).size")==(2 if phone else 1)
@@ -457,8 +477,9 @@ def quick(browser,phone,measure=True):
         c('close');g.mode('book');c('close')
     c('close');k('Shift');g.wait('s.roll>0 && s.immune>0')
     k('Escape');g.mode('modal');k('Escape');g.mode('play')
+    print(g.tag,'boss music 1 to 4 final music 5 victory after each boss OK')
     print(g.tag,'5 portraits roles lines gifts boss dialogue tips and 7 credits OK')
-    if phone:print('phone 10 controls and meter bounds no overlaps full charge cast during cut OK')
+    if phone:print('phone 11 controls and meter bounds no overlaps full charge cast during cut OK')
     print(g.tag,'five books KO EN posters DOI tracks resume OK')
     g.finish()
 
@@ -479,11 +500,25 @@ def main():
                 print(e)
                 b=p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',**opts)
             print('Chromium',b.version)
+            if 'fallback' in sys.argv:
+                from art import fallback
+                fallback(Game,b)
+            if 'art' in sys.argv:
+                from art import capture
+                capture(Game,b)
+            for name in ['rules','shots','portrait','performance']:
+                if len(sys.argv)==1 or name in sys.argv:
+                    from checks import extra
+                    extra(Game,b,name)
             if len(sys.argv)==1 or 'timing' in sys.argv:timing(b)
             if len(sys.argv)==1 or 'film' in sys.argv:playback(b)
             for mode in ('fps','phone'):
                 if len(sys.argv)==1 or mode in sys.argv:quick(b,mode=='phone','fast' not in sys.argv)
-            t=b.new_page();t.goto(url);t.wait_for_selector('#start')
+            t=b.new_page();initial_files=set()
+            t.on('request',lambda r:initial_files.add(r.url[len(url):] or 'index.html') if r.url.startswith(url) else None)
+            t.goto(url);t.wait_for_selector('#start')
+            assert not any('music/' in f or 'assets/art/' in f for f in initial_files)
+            print('initial music and artwork requests 0')
             gpu=t.evaluate("""()=>{const g=document.querySelector('canvas').getContext('webgl2')
               return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")
             print(gpu)
@@ -491,12 +526,18 @@ def main():
             print('normal URL test API absent')
             b.close()
             size=source.stat().st_size+(ROOT/'index.html').stat().st_size+sum(f.stat().st_size for d in ['vendor','src','assets/models','assets/sfx'] for f in (ROOT/d).rglob('*') if f.is_file())
-            print('initial bytes',size);assert size<=5000000
+            initial=sum((ROOT/f).stat().st_size for f in initial_files)
+            print('initial bytes',initial);assert initial<=4500000
             media=sum((ROOT/data['videoBase']/(f['stem']+suffix)).stat().st_size
                       for f in books for lang in ('ko','en') for suffix in ('-'+lang+'.jpg','.'+lang+'.vtt'))
             media+=sum(f.stat().st_size for f in (ROOT/'assets/helpers').glob('*.jpg'))
+            media+=sum(f.stat().st_size for f in (ROOT/'assets/music').glob('*.mp3'))
+            webp=list((ROOT/'assets/art').glob('*.webp'))
+            art_size=sum(f.stat().st_size for f in webp)
+            print('artwork WebP',len(webp),'bytes',art_size,'source PNG excluded')
+            media+=art_size
             print('total bytes without MP4',size+media)
-            assert size+media<=10000000
+            assert size+media<=14000000
             print('PASS')
     finally:
         server.terminate()

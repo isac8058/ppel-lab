@@ -1,3 +1,6 @@
+import {display} from './display.js'
+import {director} from './scenes.js'
+import {roll,treasure} from './combat.js'
 import {station,accompany,poseHelpers} from './companions.js'
 import * as T from 'three'
 import {buildWorld} from './world.js'
@@ -20,10 +23,7 @@ const g={universe:new T.Scene(),scene:new T.Group(),restoring:0,cam:new T.Perspe
  mobile:Math.min(innerWidth,innerHeight)<600||navigator.maxTouchPoints>0}
 let renderer,last=0,since=0,frames=0,saveTimer=0
 function resize(){
- renderer.setPixelRatio(Math.min(devicePixelRatio,g.mobile?1.5:2))
- renderer.setSize(innerWidth,innerHeight,false)
- g.cam.aspect=innerWidth/innerHeight
- g.cam.updateProjectionMatrix()
+ g.display.resize()
 }
 function controls(){
  const keys=new Set(),input={x:0,y:0,keys,press,stick,reset}
@@ -33,6 +33,10 @@ function controls(){
    const thumb=document.querySelector('#stick i');if(thumb)thumb.style.transform=''
  }
  function press(c){
+   if(g.director.skip())return
+   if(g.mode==='acquired')return g.ui.back()
+   if(g.finishing)return
+   if(g.freeze&&/^(Digit|KeyK|KeyL|Shift)/.test(c)){g.pending=c;return}
    if(g.mode==='dialog'&&['KeyE','Enter','Space'].includes(c)){interact(g);return}
    if(c==='Escape'){if(g.mode==='play')g.ui.menu();else g.ui.back();return}
    if(g.mode==='bag'&&(c==='Tab'||c==='KeyI')){g.ui.play();return}
@@ -47,7 +51,7 @@ function controls(){
      case 'Digit1':case 'KeyK':cast(g,0);break
      case 'Digit2':case 'KeyL':cast(g,1);break
      case 'ShiftLeft':case 'ShiftRight':
-       if(!g.p.roll&&!g.p.immune){g.sound.play('roll');g.p.roll=.45;g.p.immune=.69;g.p.slash=0}break
+       roll(g);break
      case 'Tab':case 'KeyI':g.ui.bag();break
      case 'KeyE':interact(g)
    }
@@ -64,11 +68,15 @@ function controls(){
  }
  addEventListener('keydown',e=>{
    g.sound.unlock()
+   if(g.director.active)e.preventDefault()
    if(e.code==='Tab'&&g.started)e.preventDefault()
    if(!e.repeat)press(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
- addEventListener('pointerdown',()=>g.sound.unlock(),{capture:true})
+ addEventListener('pointerdown',e=>{
+   g.sound.unlock()
+   if(!e.target.closest('.email')&&g.director.skip()){e.stopImmediatePropagation();e.preventDefault()}
+ },{capture:true})
  addEventListener('blur',reset);addEventListener('pagehide',()=>save(g))
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save(g);reset();if(g.mode==='play')g.ui.menu();document.getElementById('film')?.pause()}})
  view.oncontextmenu=e=>e.preventDefault()
@@ -101,21 +109,43 @@ function switchWorld(zone){
  g.scene.rotation.y=-a;g.scene.position.set(r*Math.sin(a),0,zone<0?-67:-r*Math.cos(a))
  g.scene.updateMatrixWorld(true)
 }
-function start(data){
+async function start(data){
+ if(g.mode==='loading')return
+ g.mode='loading'
+ g.sound.unlock()
+ if(!data){
+   g.director.art('intro_lab')
+   g.director.art('newworld_sky')
+   g.sound.song('newworld')
+ }
+ try{await g.actor.prepare()}catch(e){g.ui.title();g.ui.toast(g.s.fail);return}
  g.p=player(data);g.started=true;saveTimer=0
+ g.freeze=g.slow=g.trauma=g.red=g.shock=g.trail=g.cutSeconds=0
+ g.finishing=g.pending=null;g.sceneLog=[];g.display.reset()
  enter(g.p.zone,true)
- if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)finish(g)
+ if(!data){
+   g.director.run('intro',5.25,()=>{g.sound.song('field');g.ui.play()})
+ }else{
+   g.sound.song('field')
+   if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)finish(g)
+ }
 }
 function enter(zone,resume=false){
  const p=g.p
  if(zone>p.cleared||zone>=regions.length)return
+ if(zone>=0||p.books.length)g.director.art('grimoire_page')
+ if(zone>=0)g.director.art('manga_hero')
+ if(zone===regions.length-1||p.cleared===regions.length){
+   g.director.art('cert_paper')
+   g.director.art('newworld_sky')
+ }
  if(!resume){
    Object.assign(p,at(zone<0?[0,64.5]:entrance),{angle:Math.PI,zone,defeated:[],portal:p.portals[zone]||null})
    g.sound.play('get')
  }
  Object.assign(p,{history:[],oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
  g.restoring=0;g.manual=-9
- switchWorld(zone)
+ switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
  g.hazards=[];g.arrows=[];g.fx.step(99)
@@ -124,10 +154,40 @@ function enter(zone,resume=false){
  if(zone>=0&&!p.books.includes(zone))g.ui.hint(1)
 }
 function frame(ms){
- const real=Math.max(0,(ms-last)*.001),dt=Math.min(.06,real);last=ms
- if(g.started&&!g.p.finished&&!document.hidden&&!['video','modal'].includes(g.mode))g.p.elapsed+=real
- if(!g.started||g.mode==='play')g.time+=dt
- if(g.mode==='play'){
+ const real=last?Math.max(0,(ms-last)*.001):0;last=ms
+ if(document.hidden)return
+ const active=g.mode==='play',dt=Math.min(.06,real),p=g.p
+ const stopped=g.freeze>0,slow=!stopped&&g.slow>0
+ const delta=stopped?0:slow?dt*.25:dt
+ if(g.started&&!p.finished&&!['video','modal'].includes(g.mode)&&!stopped&&!slow&&!g.director.active)p.elapsed+=real
+ if(g.director.active){
+   g.director.step(real)
+   return
+ }
+ if(!g.started||active)g.time+=delta
+ if(g.mode==='acquired')g.cutSeconds+=real
+ if(active){
+   if(g.restoring)g.cutSeconds+=Math.min(g.restoring,dt)
+   if(stopped)g.freeze=Math.max(0,g.freeze-real)
+   else if(slow){
+     g.slow=Math.max(0,g.slow-real)
+     if(!g.slow&&g.finishing){const fn=g.finishing;g.finishing=null;fn();return}
+   }
+   g.shock=Math.max(0,g.shock-real);g.red=Math.max(0,g.red-real)
+   for(const e of g.foes){
+     if(e.flash>0){e.flash=Math.max(0,e.flash-real);e.actor.pose(e,g.time)}
+   }
+   if(delta){
+     if(g.pending){const code=g.pending;g.pending=null;g.input.press(code);if(g.director.active)return}
+     simulate(delta)
+   }
+   g.fx.step(dt);g.director.effects(dt)
+ }
+ render(dt,real)
+ frames++
+ if(ms-since>=750){g.fps=Math.round(1000*frames/(ms-since));since=ms;frames=0}
+}
+function simulate(dt){
    if(g.restoring){
      g.restoring=Math.max(0,g.restoring-dt)
      if(g.restoring<=2&&g.restoring+dt>2)g.ui.hint(3)
@@ -135,14 +195,17 @@ function frame(ms){
    }else if(g.p.dead)revive(g,dt)
    else{
      stepPlayer(g,dt)
-     if(g.p.stage===2&&g.p.z<62){g.p.z=62;g.ui.hint(1)}
+     if(g.freeze)return
+     treasure(g)
+     if(g.p.stage===2&&g.p.z<62)g.ui.hint(1)
      if(g.mode==='play'&&!g.p.dead)projectiles(g,dt)
      if(g.mode==='play'&&!g.p.dead)updateEnemies(g,dt)
      if(g.mode==='play')accompany(g,dt)
    }
-   g.fx.step(dt);saveTimer+=dt
+   saveTimer+=dt
    if(saveTimer>=30){save(g);saveTimer=0}
- }
+}
+function render(dt,real){
  if(g.mode==='play'||!g.started||g.mode==='dialog'){
    const p=g.started?g.p:g.preview
    // Reacquire the boss after a charge unless the player is aiming manually.
@@ -155,16 +218,22 @@ function frame(ms){
    const k=restored(p)?1-g.restoring/4:p.zone<0?1:0
    g.hero.pose(p,g.time);poseHelpers(g);g.life(p,g.time,k,!g.started)
    g.world.lightScene(p,g.cam,g.time,!g.started,k)
-   renderer.render(g.universe,g.cam);g.calls=renderer.info.render.calls;g.peak=Math.max(g.peak||0,g.calls)
+   if(g.trauma>0&&g.mode==='play'){
+     const amp=.027*g.trauma**2
+     if(g.sound.settings.shake){g.cam.rotateZ(amp*Math.sin(last*.085));g.cam.rotateX(amp*Math.cos(last*.124));g.cam.rotateY(amp*Math.sin(last*.157))}
+     g.trauma=Math.max(0,g.trauma-dt*1.95)
+   }
+   g.display.draw(real)
    g.ui.tick()
  }
- frames++
- if(ms-since>=750){g.fps=Math.round(1000*frames/(ms-since));since=ms;frames=0}
 }
 function expose(){
  if(new URLSearchParams(location.search).get('test')!=='1')return
  window.__game={
-  state:()=>({...g.p,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
+  inspect:()=>g,
+  state:()=>({...g.p,freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
+   music:g.sound.name,playing:g.sound.active?.name,paused:g.sound.paused,settings:g.sound.settings,
+   quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
    armorDown:g.boss?.stripped,mist:g.boss?.mist,zones:g.hazards.filter(h=>h.type==='noise'&&h.delay<=0).length,
    bossHP:g.boss?.hp??0,time:g.time,peak:g.peak||0,foes:g.foes.map(({kind,x,z,hp,state,boss,seen})=>({kind,x,z,hp,state,boss,seen}))}),
@@ -175,14 +244,14 @@ function expose(){
  }
 }
 async function init(){
- renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
+ renderer=new T.WebGLRenderer({canvas:view,antialias:false,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
- resize();addEventListener('resize',resize)
+ g.display=display(g,renderer);addEventListener('resize',resize)
  g.universe.add(g.scene);g.scene.add(g.cam);switchWorld(-1)
  ;[g.actor,g.books]=await Promise.all([models(),loadSpellbooks()])
  for(const name of ['hero','sage','smith']){g[name]=g.actor(name);g.scene.add(g[name].root)}
- g.life=inhabitants(g);g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.preview=player()
- g.attack=()=>attack(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);save(g)}
+ g.life=inhabitants(g);g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
+ g.attack=()=>attack(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);g.world.sync(g.p);save(g)}
  g.ui.title();expose()
  renderer.setAnimationLoop(frame)
 }

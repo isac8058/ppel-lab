@@ -129,7 +129,7 @@ footer{justify-content:center;gap:1rem;margin-top:1.54rem}
 #spellPower svg{margin-right:.44em;color:var(--rim)}
 #spellPower strong{font-size:1.14em;color:white}
 .mobile #spellPower{bottom:.16rem;right:50%;transform:translateX(50%);padding:.2em .8em}
-@media(prefers-reduced-motion:reduce){.prize,.page.left,.sparks i{animation:none}}
+
 #poster{width:100%;margin-top:.44rem;display:block;padding:0;overflow:hidden;position:relative;background:#123;border-color:#915c23;box-shadow:0 5px 12px #49221140}
 #poster img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}#poster span{position:absolute;inset:0;display:grid;place-items:center;background:#0d203528}
 #poster svg{background:#132639ce;color:#ffe59f;fill:currentColor;border:1px solid;padding:.85rem;width:3.68rem;height:3.68rem;border-radius:50%}
@@ -421,3 +421,103 @@ body:has(.dialog) #generator,body:has(.dialog) #help{display:none}
 .motive{line-height:1.48}
 #boss>b{text-shadow:0 2px 5px #020716,0 1px 2px #020716}
 #condition{pointer-events:none}
+/* Fifth journey */
+.menu{gap:.73rem}
+.menu label{display:flex;align-items:center;gap:.6em;justify-content:space-between}
+.menu input{width:52%;accent-color:var(--gold)}
+.menu select,#shake{font:inherit;min-width:6em;color:var(--gold);background:var(--ink);padding:.45em;border:1px solid var(--line);border-radius:.35em;min-height:2.3em}
+.menu output{min-width:3em;text-align:right}
+#wound{inset:0;box-shadow:inset 0 0 8vw 1vw #db0026;background:radial-gradient(ellipse,transparent 50%,#ca082475)}
+#chain{top:41%;right:4%;font:italic 800 1.21rem Georgia,"Malgun Gothic";color:#fff2c0;text-shadow:0 2px 2px #491518,0 0 6px #461617;text-align:right;transform-origin:right}
+#chain b{font-size:2.6em;color:#ffda6c}
+#chain small{font-size:1.13em}
+#limit{bottom:5.2rem;left:var(--gap);display:flex;align-items:center;gap:.46rem;background:var(--glass);color:var(--gold);padding:.38em .74em;border-radius:6px;font-size:.9em}
+#limit .bar{width:8rem;height:.7rem}#limit i{background:linear-gradient(90deg,#ea6941,#ffed86)}
+#actions.full .spell{box-shadow:0 0 17px 3px #ffe15c,inset 0 0 12px #ffd744;border-color:#ffffae;filter:brightness(1.18)}
+#boss .poise{height:.44rem;margin:.29rem auto .65rem}#poise{background:#f4b453}
+.float{font-size:1.74rem;font-weight:900;text-shadow:2px 2px #411726,-1px -1px #411726,1px -1px #411726,-1px 1px #411726;transform-origin:0 0}
+.float.critical{color:#ffea4f;font-size:2.32rem}
+#veil.ending{background:linear-gradient(#09203366,#081e30dd);backdrop-filter:blur(1px);padding:.4rem}
+.credits{display:grid;justify-items:center;gap:.56rem}
+#certificate{width:min(82vw,79vh);display:block;box-shadow:0 8px 21px #051a29a3}
+.certActions{display:flex;gap:1rem;margin-bottom:.33rem}
+.credits h3{margin:0;font-size:1rem;text-shadow:0 1px 4px #142535}
+.credits .portraits{width:min(93vw,61rem)}
+.credits .portraits img{width:min(5.8vh,6vw);margin-bottom:.39rem}
+.credits figure{font-size:.8rem}
+.credits footer,.credits .total{margin:0;font-size:.88rem}
+.credits .total strong{font-size:1.35em}
+.credits small,.farewell>small{color:#ffebc8;font-size:.76rem}
+.credits button:not(.orb),.credits a{min-height:2.39em;padding:.43rem 1rem}
+#veil.cinema,#veil.farewell{display:block;overflow:hidden;padding:0;background:none}
+.farewell canvas,.cinema canvas,#vfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#vfx{position:fixed}
+.cinema .skip{position:absolute;right:3vw;bottom:3vh;font-size:.91em;color:#fff3cd;border-radius:2em;background:#08163299;padding:.6em 1.5em}
+.skyText{position:absolute;top:50%;transform:translateY(-50%);width:100%;text-align:center;text-shadow:0 .09em .16em #011026;display:grid;justify-items:center;gap:2rem;padding:1rem;background:linear-gradient(transparent,#0923498c 24%,#092349b0 74%,transparent)}
+.skyText h2{color:#fff5cb;font-size:clamp(1.45rem,3vw,3.1rem);max-width:90vw}
+.skyText p{font-size:1.28rem}
+.email{position:relative;display:grid;justify-items:center;gap:.7rem}
+.email a{font:700 clamp(1.67rem,5vw,4rem) Georgia;color:#ffefb3;text-underline-offset:.12em;text-decoration-thickness:1px;text-shadow:0 0 14px #ffcc44,0 3px 7px #190e36;user-select:text}
+.email button{font-size:.9rem;white-space:nowrap}
+@media(min-width:760px){
+ .email button{position:absolute;left:calc(100% + 1.35rem);top:50%;transform:translateY(-50%)}
+}
+@media(max-width:759px){
+ .skyText .email{display:flex;align-items:center;gap:2.25vw}
+ .skyText .email a{font-size:6.23vw}
+ .skyText .email button{font-size:3.04vw;padding:.68em .85em}
+}
+.farewell footer{position:absolute;bottom:9vh;width:100%;margin:0}.farewell>small{position:absolute;bottom:1.6vh;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;text-shadow:0 2px 2px #081632;background:#071d36bd;border-radius:.36rem;padding:.26rem .8rem}
+@media(max-aspect-ratio:1/1){
+ #hud.mobile #limit{bottom:18.12rem;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #hud.mobile #generator{bottom:16rem;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #hud.mobile #actions .spell{bottom:9.46rem}
+ #hud.mobile #actions #use{bottom:5.56rem;width:3.53rem}
+ #hud.mobile #hint{bottom:21.2rem}
+ #hud.mobile #prompt{bottom:20.7rem}
+ #hud.mobile:has(#prompt:not([hidden])) #hint{bottom:24.3rem}
+ #chain{top:39%;font-size:.88rem}
+ #condition{top:19.36rem;font-size:.86em}
+ #certificate{width:min(95vw,49.6vh)}
+ .credits{gap:.86rem;width:96vw}
+ .credits .portraits img{width:min(12.4vw,6.04vh)}
+ .credits .portraits{gap:.72rem 0}
+ .credits footer{display:flex;gap:.5rem}
+ .credits #close{top:.38rem}
+ .credits footer>*{padding:.54rem .65rem}
+ .skyText{gap:1rem}
+ .email a{font-size:8vw}
+ .farewell footer{gap:.63rem;font-size:.91em;padding:.5rem}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .credits{gap:.32rem}
+ .credits footer{gap:.3rem}
+ #certificate{width:54vh}
+ .credits .portraits img{width:6vh}
+ .skyText{gap:.8rem;top:42%}
+ #hud.mobile #limit{bottom:15rem}
+}
+
+/* The illustration is a single open book. Keep its seam between the pages. */
+.folio.illustrated .page{
+ background:#f6dfb2 var(--parchment) left center/200% 100% no-repeat;
+ color:#311c12;text-shadow:none;border-radius:0;box-shadow:none
+}
+.folio.illustrated .page.right{background-position:right center}
+.illustrated .trim,.illustrated .right:after{display:none}
+.illustrated :is(.rank,.if,.imprint,.counter,.stats,.paper,.subtitle){
+ color:#582907;text-shadow:none
+}
+.illustrated .imprint span,.illustrated .if strong{color:#6b3008;background:none;filter:none}
+.illustrated .page h2,.illustrated .page h3{color:#281810;text-shadow:none}
+.illustrated .page a{color:#0d4164}
+.illustrated .seal{color:var(--deep)}
+.illustrated .seal svg:last-child{color:var(--shine)}
+.illustrated :is(.measure,.imprint){border-color:#8644187a}
+.illustrated .page.left{padding-left:11.5%;padding-right:5.8%}
+.illustrated .page.right{padding-right:11.5%;padding-left:5.8%}
+.illustrated .imprint{font-size:1.025rem}
+@media(max-aspect-ratio:1/1){
+ .illustrated .imprint{font-size:.96rem}
+ .folio.illustrated .page{padding-block:max(1.38rem,6.5%)}
+}

@@ -1,3 +1,4 @@
+import {certificate} from './certificate.js'
 import {helpers} from './data/helpers.js'
 import * as T from 'three'
 import {strings} from './data/strings.js'
@@ -27,10 +28,11 @@ export function makeUI(g){
  }
  language(lang)
  function panel(mode,html,onBack){
+   if(mode!=='play')$('vfx').hidden=true
    if(stopWatching){stopWatching();stopWatching=null}
    clearTimeout(revealTimer);view.onclick=null
    if($('spellPower'))$('spellPower').hidden=true
-   g.mode=mode.split(' ')[0];g.input.reset();back=onBack
+   g.mode=mode.split(' ')[0];g.sound.panel(g.mode);if(g.mode!=='skill')g.input.reset();back=onBack
    const video=$('film')
    if(video){video.pause();video.removeAttribute('src');video.load()}
    view.className=mode;view.hidden=mode==='play';view.innerHTML=html;view.scrollTop=0
@@ -45,7 +47,7 @@ export function makeUI(g){
  const langs=()=>`<div class="langs">${icon('globe')}${btn('ko','한국어',lang==='ko'?'chosen':'')}${btn('en','English',lang==='en'?'chosen':'')}</div>`
  function bindLang(fn){for(const l of ['ko','en'])on(l,()=>{language(l);fn()})}
  function title(){
-   if(g.started)g.town();g.started=false;hud.innerHTML='';floats=[];labels=[]
+   g.sound.song('');g.director.clear();if(g.started)g.town();g.started=false;hud.innerHTML='';floats=[];labels=[]
    const a=s(),has=load()
    panel('title',`<div class="top">${langs()}${soundButton()}</div>
     <div class="brand">${crest}<h1><span>PPEL</span> ${a.title.slice(5)}</h1><p>${a.sub}</p><small>${a.introTime}</small></div>
@@ -70,7 +72,18 @@ export function makeUI(g){
  }
  function menu(){
    const a=s()
-   panel('modal',`<section class="menu">${close()}<h2>${a.menu}</h2>${langs()}${btn('go',a.go,'primary')}${btn('guide',a.guide)}${btn('home',a.home)}</section>`,play)
+   const opts=g.sound.settings
+   const range=(k,name)=>`<label>${name}<input id="${k}" type="range" min="0" max="1" step=".01" value="${opts[k]}"><output>${Math.round(opts[k]*100)}%</output></label>`
+   panel('modal',`<section class="menu">${close()}<h2>${a.menu}</h2>${langs()}
+     ${range('music',a.volume)}${range('sfx',a.soundFX)}
+     <label>${a.quality}<select id="quality">${a.options.map((n,i)=>`<option value="${i}" ${opts.quality===i?'selected':''}>${n}</option>`).join('')}</select></label>
+     <label>${a.shake}${btn('shake',opts.shake?a.on:a.off)}</label>
+     ${btn('go',a.go,'primary')}${btn('guide',a.guide)}${btn('home',a.home)}</section>`,play)
+   for(const k of ['music','sfx'])$(k).oninput=e=>{
+     g.sound.change(k,+e.target.value);e.target.nextSibling.value=Math.round(e.target.value*100)+'%'
+   }
+   $('quality').onchange=e=>{g.sound.change('quality',+e.target.value);g.display.reset()}
+   on('shake',()=>{g.sound.change('shake',!opts.shake);menu()})
    bindLang(()=>{setup();menu()});on('go',play);on('home',()=>{g.commit();title()});on('guide',()=>guide(menu))
  }
  function portrait(h,role=true){
@@ -115,7 +128,7 @@ export function makeUI(g){
      return btn('slot'+i,`${icon(spells[i].icon)}<b>${a.spellsList[i]}</b><small>${powerLabel(i)}</small>`,'known '+grade)
    })
    panel('bag modal',`<section>${close()}<h2>${icon('bag')}${a.bag}</h2><div class="gear">${icon('sword')}<b>${a.swords[p.sword]}</b><span>${a.power} ${power(p)}</span></div>
-    <div class="materials"><span>${icon('coin')}${a.gold} ${p.gold}</span><span>${icon('gem')}${a.ore} ${p.ores.filter(Boolean).length}</span></div>
+    <div class="materials"><span>${icon('coin')}${a.gold} ${p.gold}</span><span>${icon('gem')}${a.ore} ${p.ores.filter(Boolean).length+p.materials}</span></div>
     <div class="collection"><h3>${a.books} <small>${p.books.length} / ${regions.length}</small></h3>
     <div class="total">${icon('star')}${a.totalPower} <strong>${collectedPower(g).toFixed(1)}</strong></div></div>
     <div class="slots">${slots.join('')}</div></section>`,play)
@@ -152,6 +165,7 @@ export function makeUI(g){
    revealTimer=setTimeout(open,1800)
  }
  function book(i,from='play'){
+   if(!g.p.opened.includes(i)){g.p.opened.push(i);g.commit()}
    const a=s(),spell=spells[i],f=g.books[i],grade=f.rarity
    const {video,poster,vtt}=f.film(lang)
    const subtitle=lang==='ko'&&f.filmTitle.ko
@@ -174,6 +188,14 @@ export function makeUI(g){
      <a href="https://doi.org/${f.doi}" ${link}>${f.doi} ${icon('link')}</a>
      <button id="poster" aria-label="${a.play}"><img src="${poster}" alt=""><span>${icon('play')}</span></button>
     </div></div>`,done)
+   const paper=g.director.art('grimoire_page'),spread=view.querySelector('.folio')
+   function decorate(){
+     if(!paper.naturalWidth||!spread.isConnected)return
+     spread.style.setProperty('--parchment','url("'+paper.src+'")')
+     spread.classList.add('illustrated')
+   }
+   if(paper?.complete)decorate()
+   else paper?.addEventListener('load',decorate,{once:true})
    on('poster',()=>{
      panel('video modal',`<div class="screen">${close()}<video id="film" controls autoplay playsinline poster="${poster}" src="${video}"><track kind="subtitles" label="${lang==='ko'?'한국어':'English'}" src="${vtt}" srclang="${lang}" default></video>
       <div id="coverage"></div><div id="unseal" hidden>${icon('star')} ${a.unlocked} <strong>0.0</strong> (IF)</div></div>`,()=>book(i,from))
@@ -195,11 +217,7 @@ export function makeUI(g){
    })
  }
  function smith(){
-   const a=s(),i=g.p.sword
-   panel('forge modal',`<section>${close()}<h2>${icon('hammer')}${a.done}</h2>
-     <div class="weapon t${i}">${icon('sword')}<i>${icon('hammer')}</i></div>
-     <h3>${a.swords[i]} · ${a.power} +${blades[i].attack}</h3>${btn('back',a.go,'primary')}</section>`,play)
-   on('back',play)
+   g.director.run('forge',2.68,play,g.p.sword)
  }
  function travel(){
    const a=s(),p=g.p
@@ -210,17 +228,48 @@ export function makeUI(g){
     ${p.finished?'':`<p>${g.mobile?'':'E · '}${a.nextLand} · ${a.zones[p.cleared]}</p>`}</section>`,play)
    regions.forEach((_,i)=>on('zone'+i,()=>g.enter(i)))
  }
+ function endButtons(){
+   return `<footer><a class="button primary" href="${config.homeUrl}">${s().lab} ${icon('right')}</a>
+    ${btn('restart',s().restart)}${btn('explore',s().explore)}
+    ${config.contactUrl?`<a class="button" href="${config.contactUrl}">${s().contact}</a>`:''}</footer>`
+ }
+ function bindEnd(){
+   on('explore',()=>{g.sound.song('field');play()});on('restart',()=>{erase();g.start()})
+ }
+ function contact(){
+   const {address}=config.contactEmail,lines=config.contactEmail[lang]
+   const markup=`<div class="skyText"><h2>${lines[0]}</h2>
+     <div class="email"><a href="mailto:${address}">${safe(address)}</a>${btn('copy',s().copy)}</div>
+     <p>${lines[1]}</p></div>`
+   function bind(){
+     on('copy',async()=>{
+       try{await navigator.clipboard.writeText(address);txt('copy',s().copied)}
+       catch{
+         const input=document.createElement('textarea');input.value=address
+         document.body.append(input);input.select()
+         if(document.execCommand('copy'))txt('copy',s().copied)
+         input.remove()
+       }
+     })
+   }
+   g.director.run('contact',3.72,()=>{
+     const canvas=$('stage')
+     panel('farewell',markup+endButtons()+'<small>'+s().credit+'</small>',()=>{g.sound.song('field');play()})
+     view.prepend(canvas);bind();bindEnd()
+   },0,markup)
+   bind()
+ }
  function ending(){
-   const a=s(),duration=Math.floor(g.p.elapsed)
-   const clock=a.elapsed.replace('{m}',Math.floor(duration/60)).replace('{s}',duration%60)
-   panel('ending modal',`<div class="credits">
+   const a=s()
+   panel('ending modal',`<div class="credits">${close()}
+    <canvas id="certificate" role="img"></canvas>
+    <div class="certActions">${btn('download',a.download)}${btn('continue',a.continue+icon('right'),'primary')}</div>
     <h3>${icon('star')}${a.thanks}${icon('star')}</h3>
-    <div class="portraits">${helpers.map(h=>portrait(h,false)).join('')}</div>${crest}<h2>${a.end}</h2><p class="total">${icon('star')}${a.totalPower} <strong>${collectedPower(g).toFixed(1)}</strong></p>
-    <p class="reward">${clock}</p><p>${a.more}</p><footer>
-    <a class="button primary" href="${config.homeUrl}">${a.lab} ${icon('right')}</a>
-    ${btn('restart',a.restart)}${btn('explore',a.explore)}
-    ${config.contactUrl?`<a class="button" href="${config.contactUrl}">${a.contact}</a>`:''}</footer></div>`,play)
-   on('explore',play);on('restart',()=>{erase();g.start()})
+    <div class="portraits">${helpers.map(h=>portrait(h,false)).join('')}</div>
+    <p class="total">${icon('star')}${a.totalPower} <strong>${collectedPower(g).toFixed(1)}</strong></p>
+    ${endButtons()}<small>${a.credit}</small></div>`,contact)
+   on('download',certificate(g,$('certificate')))
+   on('continue',contact);bindEnd()
  }
  function say(h,text){
    const b=$('hint')
@@ -244,12 +293,14 @@ export function makeUI(g){
    labels=[];floats=[]
    const a=s()
    hud.className=g.mobile?'mobile':''
-   hud.innerHTML=`<div id="status"><div id="level"></div><div id="meters">${['hp','mp','xp'].map(k=>`<div class="bar ${k}"><i id="${k}"></i><small id="${k}T"></small></div>`).join('')}</div></div>
+   hud.innerHTML=`<div id="wound"></div><div id="chain" hidden></div>
+   <div id="limit" hidden>${a.special}<div class="bar"><i></i></div><span></span></div>
+   <div id="status"><div id="level"></div><div id="meters">${['hp','mp','xp'].map(k=>`<div class="bar ${k}"><i id="${k}"></i><small id="${k}T"></small></div>`).join('')}</div></div>
    <div id="goods">${icon('coin')}<span id="gold"></span>${icon('sword')}<span id="blade"></span></div>
    <div id="task">${icon('star')}<b id="goal"></b></div><div id="route"><span id="bearing">➤</span><span id="metersLeft"></span></div>
    <div id="help" hidden></div><div id="tools">${soundButton()}${orb('bag','bag',a.bag)}${orb('menu','menu',a.menu)}</div>
    <div id="map"><canvas width="240" height="240" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
-   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><strong id="warning"></strong></div>
+   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
    <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
    <div id="labels"></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
@@ -273,7 +324,7 @@ export function makeUI(g){
  }
  function float(o,text,cls,h){
    if(cls==='hit'){
-     const last=floats.findLast(f=>f.cls==='hit'&&g.time-f.time<.24)
+     const last=floats.findLast(f=>f.o.x===o.x&&f.cls==='hit'&&g.time-f.time<.24)
      if(last){last.el.textContent=+(Number(last.el.textContent.replace('✦ ',''))+Number(String(text).replace('✦ ',''))).toFixed(2);return}
    }
    if(cls==='gold'){
@@ -333,6 +384,34 @@ export function makeUI(g){
  function tick(){
    if(hud.hidden||!$('meters'))return
    const a=s(),p=g.p,b=g.boss,goal=target(g)
+   const trauma=$('wound')
+   trauma.style.opacity=Math.max(g.red*2.6,p.hp<maxHP(p)*.25?.48+.36*Math.sin(g.time*4.4):0)
+   const combo=$('chain')
+   combo.hidden=!p.streak||g.time-p.lastHit>2
+   if(!combo.hidden&&+combo.dataset.count!==p.streak){
+     combo.dataset.count=p.streak
+     const praise=a.praise[p.streak/10-1]||''
+     if(praise)combo.dataset.word=praise
+     if(p.streak%10===3)combo.dataset.word=''
+     combo.innerHTML='<b>'+p.streak+'</b> '+a.combo+'<br><small>'+(combo.dataset.word||'')+'</small>'
+     combo.animate([{transform:'scale(1.32)'},{transform:'scale(1)'}],{duration:205})
+   }
+   const meter=$('limit')
+   meter.hidden=!p.books.length
+   meter.querySelector('i').style.width=p.special*100+'%'
+   meter.querySelector('span').textContent=Math.floor(p.special*100)+'%'
+   $('actions').classList.toggle('full',p.special>=1)
+   const weapon=$('goods').querySelectorAll('svg')[1]
+   if(+weapon.dataset.tier!==p.sword){
+     weapon.dataset.tier=p.sword;weapon.style.color='#'+blades[p.sword].color.toString(16).padStart(6,'0')
+     weapon.querySelector('path').setAttribute('d',[
+       'M3 21 9 15M5 12 12 19M8 14 19 3 22 5 10 16Z',
+       'M3 21 9 15M4 10 14 20M7 13 16 4 22 2 20 9 11 17Z',
+       'M3 21 9 15M3 10 8 13 14 20M8 12 22 2 12 16M9 15 17 7',
+       'M3 21 9 15M3 10 14 21M7 12 19 2H22V6L12 17M5 8 14 17M9 7 17 15',
+       'M3 21 9 15M2 7 6 13 11 18 17 22M7 12 14 4 22 2 20 10 12 17M12 9 15 12M18 8 16 6'
+     ][p.sword])
+   }
    txt('level',p.level);txt('gold',p.gold);txt('blade',a.swords[p.sword])
    for(const [k,n,m] of [['hp',+p.hp.toFixed(1),maxHP(p)],['mp',Math.floor(p.mp),maxMP(p)],['xp',p.xp,need(p)]]){
      $(k).style.width=(p.level===12&&k==='xp'?100:n/m*100)+'%'
@@ -361,7 +440,9 @@ export function makeUI(g){
    $('boss').hidden=!b?.seen||b.hp<=0
    if(!$('boss').hidden){
      $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
-     txt('warning',a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
+     $('poise').style.width=b.poise+'%'
+     $('poise').parentElement.hidden=b.breaks>=2&&!b.stagger
+     txt('warning',b.stagger?a.stun+' '+Math.ceil(b.stagger)+a.sec:a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
      const timer=(label,n)=>label+' '+Math.ceil(n)+a.sec
      const state=[b.kind==='king'&&(b.stripped?timer(a.stripped,b.stripped):a.armor),
        p.oxide&&timer(a.oxidized,p.oxide),p.forgot&&a.forgot,
@@ -390,10 +471,13 @@ export function makeUI(g){
      if(f.cls==='gold'){
        // Reserve a separate row below the objective for drops.
        f.el.style.transform='translateY('+(-t*.72)+'rem)'
-     }else position(f.el,f.o,f.h+t*1.55,(g.mobile?62:88)*(f.cls==='hurt'?-1:1))
+     }else{
+       position(f.el,f.o,f.h+.54*Math.sin(Math.min(1,t*2.2)*Math.PI)+t*1.4,(g.mobile?60:94)*(f.cls==='hurt'?-1:1))
+       f.el.style.transform+=' scale('+(.87+.42*Math.sin(Math.PI*Math.min(1,t*3.4)))+')'
+     }
      f.el.style.opacity=Math.min(1,(1.24-t)*2.5);return true
    })
    minimap(p)
  }
- return {title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,advance:()=>advance?.(),back:()=>back?.()}
+ return {panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,advance:()=>advance?.(),back:()=>back?.()}
 }

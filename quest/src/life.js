@@ -32,6 +32,9 @@ export function inhabitants(g){
  const ring=mesh(gateway,new T.TorusGeometry(1.275,.058,6,32),aqua,0,1.91,0)
  const mist=mesh(gateway,new T.CircleGeometry(1.28,32),0x3fe7ff,0,1.91,0)
  Object.assign(mist.material,{transparent:true,opacity:.31,side:T.DoubleSide,depthWrite:false})
+ ring.material.color.multiplyScalar(3.5)
+ const beam=mesh(gateway,new T.CylinderGeometry(.64,1.08,12,16,1,true),aqua,0,6,0)
+ Object.assign(beam.material,{transparent:true,depthWrite:false,opacity:.14,blending:T.AdditiveBlending})
  const stone=mesh(gateway,new T.OctahedronGeometry(.54),aqua,0,1.96,0);stone.scale.y=1.51
  for(const j of [-1,1])box(gateway,1.13*j,.47,0,.62,1,.81,ink)
  mesh(gateway,new T.CylinderGeometry(1.77,1.95,.24,12),0x345c6f,0,.12,0,false)
@@ -96,7 +99,7 @@ export function inhabitants(g){
  return (p,t,k,title)=>{
    const town=p.zone<0,healed=restored(p)&&k>.46
    const goal=title?null:target(g)
-   sprite.visible=!title&&p.met&&g.mode!=='dialog'
+   sprite.visible=!g.ceremony&&!title&&p.met&&g.mode!=='dialog'
    sprite.position.set(p.x-(town?-1.02:.93)*cos(g.yaw),height(p.x,p.z)+2.136+.108*sin(t*3),p.z+(town?-1.02:.93)*sin(g.yaw))
    sprite.rotation.set(0,g.yaw-PI,.103*sin(t*2));halo.rotation.y=t
    path.count=0
@@ -111,18 +114,18 @@ export function inhabitants(g){
      path.instanceMatrix.needsUpdate=true
    }
    const o=town?at(village.gate):destination(p)
-   gateway.visible=town||healed
+   gateway.visible=(town||healed)&&!g.ceremony
    gateway.position.set(o.x,height(o.x,o.z),o.z)
    gate.rotation.z=t*.32;ring.rotation.z=-t*.69;stone.rotation.y=t*1.42
    stone.position.y=1.91+.144*sin(t*2);mist.material.opacity=.27+.12*sin(t*3)
    farm.visible=town;arm.rotation.z=.45+.814*sin(t*4.19)
    drops.forEach((m,j)=>{const a=(t*1.47+j/6)%1;m.position.set(4+.32*sin(j),.96+a*.72-1.3*a*a,69.95+1.12*a)})
    residents.forEach((actor,i)=>{
-     actor.root.visible=town
+     actor.root.visible=town&&!g.ceremony
      if(town)actor.pose({x:i?7.9:-6.9,z:(i?72:63.4)+1.92*cos(t*.84),walk:t*4.7,angle:sin(t*.84)>0?PI:0,sword:0},t)
    })
    bots.forEach((b,i)=>{
-     b.root.visible=town||healed
+     b.root.visible=!g.ceremony&&(town||healed)
      if(!b.root.visible)return
      const a=t*.73+i*2.1,d=4.66+i*.77
      const pos=town?[{x:-1.94+.78*sin(a),z:69.5+2.12*cos(a),angle:.33*cos(a)},{x:4,z:69.56,angle:.16*sin(t)},{x:-8.65,z:66+sin(a),angle:.4}][i]:

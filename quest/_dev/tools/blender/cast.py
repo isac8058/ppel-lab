@@ -58,6 +58,10 @@ def export(name):
     assert bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',use_selection=True,
         export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_animations=False,
         export_yup=True,export_texcoords=False)=={'FINISHED'}
+    assert 0<out.stat().st_size<=1000000
+    bounds=[o.matrix_world@Vector(c) for o in objs for c in o.bound_box]
+    dims=[round(max(b[j] for b in bounds)-min(b[j] for b in bounds),3) for j in range(3)]
+    print('MODEL',name,dims)
     print(name,out.stat().st_size,[(o.name,len(o.data.polygons)) for o in objs])
     if '--check' in sys.argv:
         sys.path.insert(0,r'C:\Users\USER\.agents\skills\blender-asset-qa\scripts')
@@ -97,6 +101,17 @@ if __name__=='__main__':
                     box(s*.146+.124*cos(t),1.53+.124*sin(t),.385+.003*(j%2),.023,.084,.026,'422539',t)
                 box(s*.327,1.53,.205,.029,.023,.372,black)
             spike(s*.32,1.786,.164,.14,-.315,.154,hair,s*.057,.04)
+        if hero or sage:
+            for side in (-1,1):
+                box(.167*side,1.028,.245,.044,.391,.065,gold,side*.33)
+                box(.268*side,.821,.164,.106,.159,.125,navy,.17*side)
+                box(.269*side,.865,.225,.114,.029,.044,gold)
+                if hero:
+                    box(.26*side,.677,-.474,.042,.506,.045,gold,-.43*side,.24)
+                    spike(.268*side,.462,-.412,.182,-.24,.09,'ae2136',side*.133,-.068)
+                else:
+                    spike(.32*side,1.203,-.056,.145,-.86,.183,'283763',.142*side,-.055)
+                    box(.34*side,1.158,.146,.109,.109,.074,ice,.785)
         if sage:
             box(0,1.54,.396,.074,.02,.021,black)
             disk(0,1.304,.161,.348,.148,.189,white)
@@ -152,18 +167,50 @@ if __name__=='__main__':
                 box(-.435,1.217,.316,.25,.24,.55,'384052',0,.426)
             end()
         export(who)
-    for i,col in enumerate(('aa6031','ed762b','e0faff','152343')):
+    for i,col in enumerate(('aa6031','ed762b','ceebff','084552','172347')):
         start('sword'+str(i))
-        box(0,.018,0,.078,.492,.079,leather)
-        disk(0,-.212,0,.083,.081,.081,gold)
-        box(0,.248,0,.44+i*.048,.08,.128,gold)
-        box(0,.256,.057,.117,.118,.06,ice,.785)
-        w=.115+i*.017
-        loft((0,.272,0),[(0,w,.053),(.77+i*.104,w*1.19,.055),(1+i*.117,.013,.009)],col,6)
-        if i>0:
-            for s in (-1,1):spike(s*.186,.235,0,.068,.12+i*.035,.061,gold,.116*s)
-        if i>1:
-            for s in (-1,1):box(0,.767,s*.057,.042,.934,.018,ice)
+        rim=['e4a75d','ffdb86','f8ffff','4dffce','49caff'][i]
+        handle=[leather,'451d22','203974','055869','191530'][i]
+        loft((0,0,0),[(-.235,.061,.054),(.241,.053,.056)],handle,8)
+        for j in range(2+i):
+            y=-.174+.344*j/(1+i)
+            loft((0,y,0),[(0,.068,.062),(.029,.064,.061)],rim,8)
+        disk(0,-.213,0,.085+.01*i,.083+.013*i,.084,rim if i%2 else gold,7)
+        box(0,.242,0,.45+i*.081,.092,.152,gold if i!=2 else navy)
+        w=.109+i*.026
+        length=1.08+.237*i
+        profiles=[
+         [(0,1),(.8,1),(.97,.58),(1,.12)],
+         [(0,1),(.24,1.26),(.75,.92),(.84,1.45),(1,.04,.16)],
+         [(0,1),(.15,1.27),(.23,.87),(.71,.63),(1,.055)],
+         [(0,1),(.18,1.43),(.38,1),(.78,.88),(.93,.74,.06),(1,.056,.19)],
+         [(0,.84),(.13,1.47),(.29,.76),(.71,1.05),(.8,1.39),(1,.04)]]
+        loft((0,.258,0),[(y*length,w*wid,.073 if y<1 else .012,(off or [0])[0],0) for y,wid,*off in profiles[i]],col,6)
+        for sign in [-1,1]:
+            if i:
+                spike(sign*(.157+.031*i),.231,0,.079+i*.011,.063+.096*i,.082,gold if i<3 else col,sign*(.135+.012*i))
+                spike(sign*(.152+.031*i),.261,.018,.047,.089+.097*i,.079,rim,sign*(.108+.013*i))
+            if i==2:
+                spike(.112*sign,.353,0,.075,.958,.044,'66cef2',.043*sign)
+            if i>=3:
+                for j in range(3):
+                    box(sign*(.144+.012*j),.55+.147*j,0,.161,.105,.105,col,-sign*.58)
+                    box(sign*(.161+.012*j),.594+.147*j,.033,.15,.029,.057,rim,-sign*.58)
+            if i==4:
+                spike(.26*sign,.352,0,.112,-.315,.077,gold,.188*sign)
+            box(0,.244,.096*sign,.132+i*.028,.132+i*.028,.075,handle,.785)
+            box(0,.244,.136*sign,.064+i*.019,.064+i*.019,.031,rim,.785)
+            if i==1:box(0,.883,.068*sign,.03,.868,.024,rim)
+            if i==2:
+                for u in (-1,0,1):box(u*.044,.89,.065*sign,.021,1.078-.169*abs(u),.026,ice if u else rim)
+            if i==3:
+                for j in range(6):box(0,.561+j*.212,.071*sign,.194-j*.01,.049,.024,rim,.52)
+            if i==4:
+                for j in range(5):
+                    for k in range(6):
+                        a=k*pi/3
+                        box(.086*sin(a),.638+.279*j+.086*cos(a),(.068+.008*(k%2))*sign,.103,.027,.041,rim,-a)
+                spike(0,1.841,.064*sign,.086,.398,.029,rim)
         end()
         export('sword'+str(i))
     start('slime')
@@ -188,6 +235,9 @@ if __name__=='__main__':
         end()
     export('bat')
     start('king')
+    for s in (-1,1):
+        for j in range(4):
+            spike(s*.63,2.711+j*.09,-.379,.283,.739+j*.255,.291,'ab3c25',s*(1.153-j*.21),-.39)
     loft((0,0,0),[(.261,1.02,.754),(1.6,.67,.601),(2.986,1.269,.832),(3.297,.65,.6)],'302340',9)
     for j in range(9):
         a=j*2*pi/9
@@ -221,7 +271,7 @@ if __name__=='__main__':
         import review_shots
         for i,group in enumerate(cast):
             for o in group:
-                o.location.x+=[-5.5,-3.8,-2.3,-1.4,-.8,-.2,.4,1.4,1.9,5.75][i]
-                if i==8:o.location.z+=1.45
+                o.location.x+=[-6.6,-4.9,-3.2,-2.3,-1.5,-.54,.67,2,3.65,3.55,7.26][i]
+                if i==9:o.location.z+=1.45
         for mode in ['random','wire']:
-            review_shots.run(objects=[o.name for g in cast for o in g],out=str(work/(mode+'.png')),views=['front','three_quarter'],res=600,mode=mode)
+            review_shots.run(objects=[o.name for g in cast for o in g],out=str(work/("cast5_"+mode+'.png')),views=['front','three_quarter'],res=1080,mode=mode)

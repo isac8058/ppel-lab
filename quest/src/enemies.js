@@ -10,7 +10,7 @@ export function populate(g){
  function spawn(data,index,boss=false){
    const actor=g.actor(data.kind);g.scene.add(actor.root);actor.root.visible=false
    const e={...data,index,actor,boss,memory:p.zone===1,max:data.hp,home:{x:data.x,z:data.z},
-     angle:0,walk:0,flash:0,swing:0,timer:.65,state:'idle',phase:0,seen:false,stripped:0,mist:0,showFor:0}
+     poise:100,stagger:0,breaks:boss?p.staggerCounts[p.zone]||0:0,angle:0,walk:0,flash:0,swing:0,timer:.65,state:'idle',phase:0,seen:false,stripped:0,mist:0,showFor:0}
    g.foes.push(e);return e
  }
  r.mobs.forEach((m,i)=>{if(!p.defeated.includes(i))spawn(m,i)})
@@ -51,7 +51,8 @@ function bossAI(g,e,d,dt){
  const p=g.p
  if(p.stage!==7||dist(p,e.home)>16){
    if(e.seen){
-     Object.assign(e,e.home,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0})
+     g.sound.song?.('field');g.world.move(e,e.home.x-e.x,e.home.z-e.z,1.18)
+     Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0})
      for(const h of g.hazards)g.fx.remove(h.mesh)
      g.hazards=[]
    }
@@ -59,7 +60,7 @@ function bossAI(g,e,d,dt){
  }
  if(!e.seen){
    if(d>10)return
-   e.seen=true;e.timer=1.1;g.sound.play('boss')
+   e.seen=true;g.sound.song?.(p.zone===4?'final':'boss');e.timer=1.1;g.sound.play('boss')
    g.ui.dialog('bossName',[g.s.threat[p.zone]],()=>{g.ui.play();g.ui.hint(2)})
    return
  }
@@ -86,7 +87,7 @@ function smallAI(g,e,d,dt){
    if(d<1.58&&!e.touched){hurt(g,4+e.level,e.angle);e.touched=true}
    if(e.timer<=0){e.state='idle';e.timer=1.6;e.lift=0}
  }else if(e.state==='ready'){
-   e.lift=-.106
+   e.lift=-.106;e.touched=false
    if(e.timer<=0){e.state='leap';e.timer=.415;e.touched=false}
  }else if(d<10&&dist(e,e.home)<16){
    e.angle=bearing(e,p)
@@ -118,8 +119,12 @@ export function updateEnemies(g,dt){
  })
  for(const e of g.foes){
    const d=dist(p,e)
-   e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.flash=Math.max(0,e.flash-dt)
+   e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.squash=Math.max(0,(e.squash||0)-dt)
    if(e.hp<=0)e.fall=Math.min(1,e.fall+dt*2.33)
+   else if(e.stagger){
+     e.stagger=Math.max(0,e.stagger-dt)
+     if(e.stagger<1e-8){e.stagger=0;e.poise=100;e.state='idle';e.timer=1.1}
+   }
    else if(e.boss)bossAI(g,e,d,dt)
    else if(d<36||dist(e,e.home)>.25)smallAI(g,e,d,dt)
    e.actor.root.visible=d<38&&e.fall!==1

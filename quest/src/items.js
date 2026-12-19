@@ -24,7 +24,10 @@ export function forge(g){
  const p=g.p
  if(!canForge(p))return
  p.ores[p.sword++]=false
- g.sound.play('forge');g.commit();g.fx.spark(p);g.ui.forge()
+ // Extra ore brings a second spray of sparks. It is never required to progress.
+ g.bonusOre=p.materials>0
+ if(g.bonusOre)p.materials--
+ g.commit();g.hero.pose(p,g.time);g.ui.forge()
 }
 export function loot(g,e){
  const p=g.p,n=3+Math.floor(Math.random()*10)
