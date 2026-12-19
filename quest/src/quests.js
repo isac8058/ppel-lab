@@ -29,9 +29,10 @@ export function nearby(g){
 }
 export function finish(g){
  const {p,ui,s}=g
- ui.dialog('sage',s.final,()=>{
-   p.finished=true;g.sound.play('level');g.commit();ui.ending()
- })
+ g.sound.song('newworld')
+ g.director.run('arrival',4.32,()=>ui.dialog('sage',[...s.final,s.entry],()=>{
+   p.finished=true;g.sound.play('level');ui.ending();g.commit()
+ }))
 }
 export function interact(g){
  const {p,ui,s}=g
@@ -51,7 +52,7 @@ export function interact(g){
  if(who==='smith')ui.dialog(who,[canForge(p)?s.trade:s.visit],()=>canForge(p)?forge(g):ui.play())
  if(who?.data){
    const h=who.data,book=g.books[p.zone]
-   const line=book?(h.line==='author'&&h.authorBook===book.id?s.author:s.normal):h.line==='guide'?s.directions:s.refill
+   const line=book?(['author','writer'].includes(h.line)&&h.authorBook===book.id?s[h.line]:s.normal):h.line==='guide'?s.directions:s.refill
    const role=document.documentElement.lang==='ko'?h.roleKo:h.roleEn
    const text=line.replace('{name}',h.name).replace('{role}',role).replace('{journal}',book?.journal||'')
    ui.dialog(h,[text],()=>{

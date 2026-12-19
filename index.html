@@ -1428,6 +1428,10 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
 [data-theme="dark"] .entry-card .ec-art-light{display:none}
 [data-theme="dark"] .entry-card .ec-tag{color:#00E6C6}
 .entry-note{margin:16px 2px 0;font-size:13px;opacity:.7;word-break:keep-all}
+.entry-tools{display:flex;gap:8px;flex:none}
+.entry-music[aria-pressed="true"]{background:#1E3AFF;border-color:#1E3AFF;color:#fff}
+[data-theme="dark"] .entry-music[aria-pressed="true"]{background:#00E6C6;border-color:#00E6C6;color:#0b1020}
+@media (max-width:720px){.entry-top{flex-wrap:wrap}.entry-tools{width:100%;justify-content:flex-end}}
 @media (max-width:720px){.entry-cards{grid-template-columns:1fr;gap:12px}.entry-card img{aspect-ratio:2/1}.entry-top h2{font-size:21px}.entry-box{padding:20px}.entry-card .ec-body{padding:12px 14px 14px}}
 </style>
 </head>
@@ -1438,7 +1442,7 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
   <div class="entry-box">
     <div class="entry-top">
       <h2 id="entryTitle" data-en="How would you like to explore PPEL+?" data-ko="PPEL+를 어떻게 둘러보시겠어요?">How would you like to explore PPEL+?</h2>
-      <button type="button" class="entry-lang" id="entryLang" aria-label="Toggle language">한국어</button>
+      <span class="entry-tools"><button type="button" class="entry-lang entry-music" id="entryMusic" aria-pressed="false" data-en="♪ Music on" data-ko="♪ 음악 켜기">♪ Music on</button><button type="button" class="entry-lang" id="entryLang" aria-label="Toggle language">한국어</button></span>
     </div>
     <div class="entry-cards">
       <a class="entry-card" id="entryGame" href="quest/">
@@ -2759,7 +2763,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <a href="?choose=1" class="entry-reopen" data-en="Game or homepage" data-ko="게임형과 홈페이지형 고르기">Game or homepage</a> <span class="build-stamp">· v2026.12.19-3</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <a href="?choose=1" class="entry-reopen" data-en="Game or homepage" data-ko="게임형과 홈페이지형 고르기">Game or homepage</a> <span class="build-stamp">· v2026.12.19-4</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3376,14 +3380,44 @@ applyLang();
   if(force || (!get() && !location.hash && q.get('view')!=='classic')) open();
   game.addEventListener('click',()=>set('game'));
   classic.addEventListener('click',()=>{ set('classic'); close(); });
+  /* Theme music (v2026.12.19-4): grand for the game card, soft for the homepage card.
+     Made with ACE Music V1 Flash. Starts on open when the browser allows it, otherwise with the music button.
+     Turning it off is remembered under ppel-music. */
+  const mb=document.getElementById('entryMusic'), MKEY='ppel-music';
+  const tracks={game:{src:'assets/quest/theme-game.mp3',vol:.55},classic:{src:'assets/quest/theme-classic.mp3',vol:.4}};
+  let want='game', on=false, timer=0;
+  const mget=()=>{try{return localStorage.getItem(MKEY);}catch{return null;}};
+  const mset=v=>{try{localStorage.setItem(MKEY,v);}catch{}};
+  const el=k=>{ const t=tracks[k]; if(!t.a){ t.a=new Audio(t.src); t.a.loop=true; t.a.preload='auto'; t.a.volume=0; } return t.a; };
+  const label=()=>{ mb.setAttribute('aria-pressed',on?'true':'false');
+    mb.dataset.en=on?'♪ Music off':'♪ Music on'; mb.dataset.ko=on?'♪ 음악 끄기':'♪ 음악 켜기';
+    mb.textContent=curLang()==='ko'?mb.dataset.ko:mb.dataset.en; };
+  const fade=(ms=900)=>{ clearInterval(timer); const t0=performance.now();
+    const from={}; for(const k in tracks) from[k]=tracks[k].a?tracks[k].a.volume:0;
+    timer=setInterval(()=>{ const f=Math.min(1,(performance.now()-t0)/ms);
+      for(const k in tracks){ const t=tracks[k]; if(!t.a) continue; const to=on&&!box.hidden&&k===want?t.vol:0;
+        t.a.volume=Math.max(0,Math.min(1,from[k]+(to-from[k])*f)); if(f===1&&to===0) t.a.pause(); }
+      if(f===1) clearInterval(timer); },40); };
+  const play=k=>{ want=k; if(!on) return; const a=el(k);
+    const p=a.paused?a.play():null; if(p&&p.catch) p.catch(()=>{ on=false; label(); }); fade(); };
+  const start=()=>{ on=true; label(); play(want); };
+  const stop=()=>{ on=false; label(); fade(500); };
+  mb.addEventListener('click',()=>{ if(on){ stop(); mset('off'); } else { mset('on'); start(); } });
+  game.addEventListener('pointerenter',()=>play('game')); game.addEventListener('focus',()=>play('game'));
+  classic.addEventListener('pointerenter',()=>play('classic')); classic.addEventListener('focus',()=>play('classic'));
+  classic.addEventListener('click',()=>{ on=false; fade(1800); });
+  box.addEventListener('pointerdown',e=>{ if(!on&&mget()!=='off'&&!e.target.closest('#entryMusic,.entry-card')) start(); });
+  document.addEventListener('ppel:language',label);
+  const mopen=()=>{ label(); if(mget()!=='off') start(); };
+  if(!box.hidden) mopen();
   lb.addEventListener('click',()=>{ const b=document.getElementById('langBtn'); if(b) b.click(); sync(); });
   document.addEventListener('ppel:language',sync);
   box.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){ set('classic'); close(); }
-    if(e.key==='Tab'){ const f=[lb,game,classic]; const i=f.indexOf(document.activeElement);
+    if(e.key==='Escape'){ set('classic'); on=false; close(); fade(1800); }
+    if(e.key==='Tab'){ const f=[mb,lb,game,classic]; const i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();} else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();} }
   });
-  document.querySelectorAll('.entry-reopen').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();open();}));
+  document.querySelectorAll('.entry-reopen').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();open();if(mget()!=='off')start();}));
 })();
 </script>
 </body>

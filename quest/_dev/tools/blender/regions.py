@@ -7,16 +7,6 @@ teal='147576'
 steel='465975'
 mint='78ffcf'
 hot='ff241c'
-start('mxene')
-box(0,0,0,.095,.51,.09,navy)
-disk(0,-.22,0,.1,.1,.1,teal)
-box(0,.23,0,.63,.091,.16,gold)
-loft((0,.25,0),[(0,.18,.075),(.21,.22,.085),(1.27,.162,.077),(1.48,.014,.01,.074,0)],'074348',6)
-for s in (-1,1):
-    spike(s*.242,.21,0,.09,.31,.07,gold,s*.117)
-    box(0,.88,s*.079,.034,1.14,.02,mint)
-    for i in range(3):box(0,.49+i*.142,s*.089,.265,.039,.019,teal,.42)
-end();export('mxene')
 for name in ['helper','drone']:
     good=name=='helper'
     shell=white if good else steel
@@ -85,6 +75,14 @@ for i,name in enumerate(['golem','mist','wraith','tyrant']):
     dark=['343267','284557','232749','290e34'][i]
     edge=['796dce','369b89','3566a1','8b254b'][i]
     start(name)
+    for side in (-1,1):
+        for j in range(3):
+            if i==0:
+                box(side*(.8+.116*j),2.675+.184*j,-.225+j*.052,.334,.8,.762,edge,-side*.53)
+                box(side*(.8+.116*j),2.678+.184*j,.17+j*.052,.071,.628,.046,core,-side*.53)
+            else:
+                spike(side*.637,2.541+j*.15,-.36,.281,.73+j*.413,.233,edge,side*(1.633-j*.243),-.614)
+                box(side*(.411+j*.155),2.966-j*.14,.581,.181,.181,.273,core,.785)
     if i==0:
         for j in range(3):
             box(0,1.426+j*.606,0,1.668+j*.43,.666,1.446+j*.061,[dark,edge,dark][j])
@@ -142,7 +140,7 @@ if '--check' in sys.argv:
     import review_shots
     for i,group in enumerate(cast):
         for o in group:
-            o.location.x+=[-5,-3.7,-1.6,.6,2.8,-7,-2.6,2.6,7][i]
-            if i<5:o.location.z+=6
+            o.location.x+=[-3.7,-1.6,.6,2.8,-7,-2.6,2.6,7][i]
+            if i<4:o.location.z+=6
     for mode in ['random','wire']:
-        review_shots.run(objects=[o.name for group in cast for o in group],out=str(work/('r3_'+mode+'.png')),views=['front','three_quarter'],res=860,mode=mode)
+        review_shots.run(objects=[o.name for group in cast for o in group],out=str(work/('boss5_'+mode+'.png')),views=['front','three_quarter'],res=860,mode=mode)

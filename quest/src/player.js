@@ -8,7 +8,7 @@ export const maxHP=p=>100+12*(p.level-1),maxMP=p=>40+6*(p.level-1)
 export const need=p=>100
 export const power=p=>4+2*(p.level-1)+blades[p.sword].attack
 export function player(data={}){
- return {...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
+ return {shown:[],chests:[],special:0,materials:0,maxCombo:0,opened:data.books?.slice()||[],staggerCounts:[],streak:0,lastHit:-10,...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
   roll:0,immune:0,slash:0,chain:0,combo:0,cd:regions.map(()=>0),eye:0,crit:0,history:[],dead:0,flash:0,walk:0,cast:0}
 }
 export function gain(g,n){
@@ -24,13 +24,26 @@ export function gain(g,n){
 }
 export async function models(){
  const loader=new GLTFLoader()
- const files=['hero','sage','smith','king','slime','bat','sword0','sword1','sword2','mxene','sword3','helper','drone','wolf','mushroom','golem','mist','wraith','tyrant',...helpers.map(h=>h.model)]
- const lib={}
- await Promise.all(files.map(async key=>{
-   lib[key]=(await loader.loadAsync('./assets/models/'+key+'.glb')).scene
- }))
- return function actor(name){
-   const root=new T.Group(),body=lib[name].clone(),joint={},mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
+ const lib={},requests={}
+ const load=keys=>Promise.all(keys.map(key=>requests[key]??=loader.loadAsync('./assets/models/'+key+'.glb').then(g=>lib[key]=g.scene)))
+ await load(['hero','sage','smith','sword0','helper'])
+ actor.prepare=()=>load(['king','slime','bat','sword1','sword2','sword3','sword4','drone','wolf','mushroom','golem','mist','wraith','tyrant',...helpers.map(h=>h.model)])
+ actor.sword=i=>{
+   const b=lib['sword'+i].clone()
+   b.traverse(v=>{if(v.isMesh){
+     v.material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:[.84,.34,.26,.37,.2][i],metalness:[.03,.41,.55,.46,.5][i]})
+     v.material.onBeforeCompile=shader=>{
+       shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*smoothstep(.48,.9,max(diffuseColor.g,diffuseColor.r))*'+(i?1.42+i*.29:0).toFixed(2)+';')
+     }
+     v.material.customProgramCacheKey=()=>'blade'+i
+     v.castShadow=true
+   }})
+   return b
+ }
+ return actor
+ function actor(name){
+   const root=new T.Group(),body=lib[name].clone(),joint={},mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.73})
    root.add(body)
    body.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.receiveShadow=true;joint[o.name.slice(name.length)]=o}})
    if(joint.Tool)joint.ArmR.attach(joint.Tool)
@@ -41,8 +54,11 @@ export async function models(){
    const hero=name==='hero',bat=name==='bat',hover=name==='drone'
    const spot=new T.Mesh(new T.OctahedronGeometry(boss?.42:.19),new T.MeshBasicMaterial({color:0xfff769}))
    spot.visible=false;root.add(spot)
-   if(boss||machine){
+   {
+     if(boss||machine){mat.metalness=.28;mat.roughness=.44}
      mat.onBeforeCompile=shader=>{
+       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+        'outgoingLight+=vec3(.34,.76,1.)*.75*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>')
        shader.uniforms.pulse={value:1}
        mat.userData.pulse=shader.uniforms.pulse
        shader.fragmentShader='uniform float pulse;\n'+shader.fragmentShader.replace('#include <color_fragment>',
@@ -69,11 +85,16 @@ export async function models(){
        body.position.x=hidden?.39*Math.sin(t*5):0
        shadow.material.opacity=hidden?.04:.21
      }
-     const step=o.walk?Math.sin(o.walk)*.685:0,sw=o.slash?Math.sin(Math.PI*o.slash/.34):0
+     const step=o.walk?Math.sin(o.walk)*.685:0,sw=o.slash?Math.sin(Math.PI*o.slash/.25):0
      const action=o.swing?Math.sin(o.swing/.5*Math.PI):0
      root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=o.angle||0
-     mat.emissive.setHex(o.flash>0?(boss?0x752e19:0xffb18f):boss?0x10091a:0)
-     if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):.76
+     if(o.flash>0)mat.emissive.setScalar(2.14)
+     else mat.emissive.setHex(boss?0x10091a:0)
+     const squash=Math.sin(Math.PI*Math.min(1,(o.squash||0)/.23))
+     body.scale.set(1+.19*squash,1-.32*squash,1+.19*squash)
+     if(hero)body.visible=!o.immune||o.flash>0||o.roll>0||Math.floor(o.immune*15)%2===0
+     if(o.stagger>0)body.rotation.z=.19
+     if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.12
      if(machine)mat.userData.diode.scale.setScalar(.9+.39*Math.sin(t*12))
      if(o.memory)mat.color.set(0x8ed5ff)
      spot.visible=!!o.weak;spot.rotation.y=t*4
@@ -85,31 +106,42 @@ export async function models(){
      body.position.y=(bat||hover?1+.182*Math.sin(6*t):.018+.035*sin2(t)+Math.abs(step)*.103)+(o.lift||0)
      body.rotation.x=(o.flash?.19:0)+(o.fall||0)*1.57
      if(o.roll){const a=(1-o.roll/.45)*Math.PI*2;body.rotation.x=a;body.position.y+=1-Math.cos(a)}
-     if(name==='slime')body.scale.y=1+.075*Math.sin(4*t)+(o.lift||0)*.21
+     if(name==='slime')body.scale.y+=.075*Math.sin(4*t)+(o.lift||0)*.21
      if(joint.LegL){
        joint.LegL.rotation.x=step;joint.LegR.rotation.x=-step
        joint.ArmL.rotation.x=-step*.71-(o.cast?1.47:0)-action*.88
-       joint.ArmR.rotation.x=step*.71-sw*1.67-action*1.94
+       joint.ArmR.rotation.x=step*.71-sw*(o.combo===3?2.24:1.67)-action*1.94
        joint.ArmR.rotation.z=-.103-sw*(o.combo===2?-.69:.84)-action*.88
-       body.rotation.y=sw*(o.combo===2?-1.01:1.01)+action*.81
+       body.rotation.y=sw*(o.combo===2?-1.01:o.combo===3?2.2:1.01)+action*.81
      }
      if(bat){joint.ArmL.rotation.z=.66*Math.sin(14*t);joint.ArmR.rotation.z=-joint.ArmL.rotation.z}
      if(hero){
        if(o.sword!==tier){
-         if(blade)joint.ArmR.remove(blade)
-         tier=o.sword;blade=lib[['sword0','sword1','sword2','mxene','sword3'][tier]].clone()
-         blade.traverse(v=>{if(v.isMesh){
-           v.material=new T.MeshPhongMaterial({vertexColors:true,shininess:tier?65:1,specular:tier?0xffca90:0x111111,emissive:[0,0x140500,0x204048,0x002f29,0x00225c][tier]})
-           v.castShadow=true
-         }})
+         if(blade){joint.ArmR.remove(blade);blade.dust.geometry.dispose();blade.dust.dispose();blade.traverse(v=>{if(v.isMesh)v.material.dispose()})}
+         tier=o.sword;blade=actor.sword(tier)
+         const geo=[new T.OctahedronGeometry(),new T.OctahedronGeometry(),new T.BoxGeometry(),new T.BoxGeometry(),new T.RingGeometry(.68,1,6)][tier]
+         const dust=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:new T.Color(blades[tier].color).multiplyScalar(3.7)}),4+tier*3)
+         dust.frustumCulled=false;blade.add(dust);blade.dust=dust
          joint.ArmR.add(blade);blade.position.set(0,-.482,.09)
        }
-       blade.rotation.set(1.32+sw*1.43,0,.86-sw*.26)
+       blade.rotation.set(.73+sw*1.56,0,.83-sw*.26)
+       const d=blade.dust,temp=new T.Object3D()
+       for(let j=0;j<d.count;j++){
+         const u=(t*.89+j*.618)%1,r=.12+.04*tier
+         temp.position.set(r*Math.sin(j*3+t),.32+u*(1+tier*.22),r*Math.cos(j*4+t))
+         temp.rotation.set(0,t+j,tier===2?0:j*.83)
+         temp.scale.set(...[[.022,.022,.022],[.031,.078,.03],[.012,.32,.012],[.104,.022,.062],[.062,.062,.062]][tier]).multiplyScalar(Math.sin(u*Math.PI))
+         temp.updateMatrix();d.setMatrixAt(j,temp.matrix)
+       }
+       d.instanceMatrix.needsUpdate=true
 
      }
-     if(boss)body.rotation.z=.033*Math.sin(3*t)
+     if(boss){
+       body.rotation.z=o.stagger?.32:.033*Math.sin(3*t)
+       if(o.stagger>0){body.rotation.x=1.16;body.position.y=.45}
+     }
    }
-   return {root,pose}
+   return {root,pose,joint,get tier(){return tier}}
  }
 }
 const sin2=t=>Math.sin(t*2.55)

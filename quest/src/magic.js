@@ -1,3 +1,4 @@
+import {overlaps} from './boundaries.js'
 import * as T from 'three'
 import {height} from './world.js'
 import {maxHP} from './player.js'
@@ -15,14 +16,34 @@ export function value(g,i){
 const nearest=(g,b)=>g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)).sort((x,y)=>dist(x,b)-dist(y,b))[0]
 export function cast(g,i){
  const p=g.p,s=spells[i]
+ if(g.finishing)return
  if(!p.books.includes(i))return g.ui.toast(g.s.wait)
  g.ui.showPower(i)
  if(p.cd[i]||p.roll||p.dead)return
  if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
  if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
+ const strong=p.special>=1,cut=strong||!p.shown[i]
+ const release=()=>perform(g,i,strong,cut)
+ if(cut&&g.director)return g.director.run('skill',1.38,release,i)
+ release()
+}
+function perform(g,i,strong,cut){
+ const p=g.p,s=spells[i]
+ const first=!p.shown[i]
+ p.shown[i]=true
+ if(strong)p.special=0
+ if(cut){
+   g.director?.burst(i,strong)
+   g.sound.play('boss',.43,1.2)
+ }
  p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.28;g.sound.play('spell')
  if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
+ if(first||strong)g.commit()
  const n=value(g,i)
+ if(strong&&(i===1||i===2)){
+   if(i===2)p.eye=8
+   for(const e of g.foes)if(dist(p,e)<=8)damage(g,e,value(g,0),bearing(p,e),'magic',true)
+ }
  if(i===1){
    // MP is paid to cast. The stored state then replaces current resources and buffs.
    const prior=p.history[0]
@@ -35,10 +56,11 @@ export function cast(g,i){
    p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
  }else if(i===4){
    p.charge=0;g.fx.lightning(p)
-   for(const e of g.foes)if(dist(p,e)<=6)damage(g,e,n,bearing(p,e),'magic')
+   for(const e of g.foes)if(dist(p,e)<=6)damage(g,e,n,bearing(p,e),'magic',strong)
  }else{
    const homing=i===3
    if(!homing){p.oxide=0;aim(g,23)}
+   const impacted=new Set()
    for(const side of homing?[-1,0,1]:[0]){
      const m=new T.Group()
      for(let j=0;j<3;j++){
@@ -47,7 +69,7 @@ export function cast(g,i){
        b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
      }
      g.scene.add(m)
-     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,homing,side,target:nearest(g,p)})
+     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,strong,impacted,homing,side,target:nearest(g,p)})
    }
  }
 }
@@ -68,9 +90,9 @@ export function projectiles(g,dt){
        if(h.type!=='noise'||h.delay>0||(!h.test(b)&&!h.test(hit)))return true
        g.fx.remove(h.mesh);g.fx.ring(hit,5,0xffdb78,.6);return false
      })
-     damage(g,hit,b.power,b.angle,b.homing?'bolt':'magic');b.time=0
+     damage(g,hit,b.power,b.angle,b.homing?'bolt':'magic',b.strong,false,!b.strong||!b.impacted.has(hit));b.impacted.add(hit);b.time=0
    }
-   if(b.time>0&&!g.world.blocks.some(v=>v.h>1.1&&dist(v,b)<v.r))return true
+   if(b.time>0&&!g.world.blocks.some(v=>v.h>1.1&&overlaps(v,b.x,b.z,.06)))return true
    g.fx.remove(b.m);return false
  })
 }
