@@ -1915,7 +1915,6 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
             <div class="tl-item">
               <div class="tl-year">2006</div>
               <div class="tl-title" data-en="B.S. in Printing & Information Engineering" data-ko="인쇄정보공학 학사">B.S. in Printing & Information Engineering</div>
-              <div class="tl-sub" data-en="Graduated with Honors" data-ko="우등 졸업">Graduated with Honors</div>
               <div class="tl-org">Pukyong National University, Korea</div>
             </div>
           </div>
@@ -2707,7 +2706,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.19-1</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.19-2</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3232,7 +3231,7 @@ applyLang();
   var dots=[].slice.call(stage.querySelectorAll('.wp-dot'));
   var whens=[].slice.call(stage.querySelectorAll('.wp-when'));
   var wave=stage.querySelector('.wp-wave');
-  var i=0,fade=null,zoom=null,timer=0,visible=false,held=false,greeted=false,DWELL=6500;
+  var i=0,fade=null,zooms=[],timer=0,visible=false,held=false,greeted=false,busy=false,DWELL=6500,FADE=1600;
   function ko(){return document.documentElement.lang==='ko';}
   function labels(){
     var k=ko();
@@ -3244,29 +3243,46 @@ applyLang();
   function hello(){
     wave.animate([{transform:'rotate(0)'},{transform:'rotate(18deg)'},{transform:'rotate(-8deg)'},{transform:'rotate(16deg)'},{transform:'rotate(-4deg)'},{transform:'rotate(10deg)'},{transform:'rotate(0)'}],{duration:1700,easing:'ease-in-out'});
   }
-  function kenburns(s,n){
-    if(zoom)zoom.cancel();
-    var to=n%2?'scale(1.07) translate(1.2%,-1%)':'scale(1.07) translate(-1.2%,-1.4%)';
-    zoom=s.animate([{transform:'scale(1)'},{transform:to}],{duration:DWELL+1800,easing:'linear',fill:'forwards'});
+  /* Each slide keeps its own zoom. The outgoing photo keeps drifting under the incoming one
+     and is only reset once it is fully covered, so nothing jumps during the cross-fade. */
+  function kenburns(n){
+    if(zooms[n])zooms[n].cancel();
+    var to=n%2?'scale(1.06) translate(1%,-.8%)':'scale(1.06) translate(-1%,-1.2%)';
+    zooms[n]=slides[n].animate([{transform:'scale(1)'},{transform:to}],{duration:DWELL+FADE*2,easing:'linear',fill:'forwards'});
   }
   function caption(n){
-    whens.forEach(function(w){w.hidden=+w.getAttribute('data-slide')!==n;});
-    var w=whens[n];
-    if(w)w.animate([{opacity:0,transform:'translateY(6px)'},{opacity:.9,transform:'none'}],{duration:700,easing:'ease-out'});
+    var old=whens.filter(function(w){return !w.hidden;})[0],next=whens[n];
+    if(!next||old===next){if(next)next.animate([{opacity:0},{opacity:.9}],{duration:700,easing:'ease-out'});return;}
+    var out=old?old.animate([{opacity:.9},{opacity:0}],{duration:450,easing:'ease-in',fill:'forwards'}):null;
+    function swap(){
+      if(out)out.cancel();
+      whens.forEach(function(w){w.hidden=w!==next;});
+      next.animate([{opacity:0,transform:'translateY(5px)'},{opacity:.9,transform:'none'}],{duration:800,easing:'ease-out'});
+    }
+    if(out)out.onfinish=swap;else swap();
   }
   function show(n){
     n=(n+slides.length)%slides.length;
-    if(n===i)return;
+    if(n===i||busy)return;
     if(fade)fade.finish();
-    var a=slides[i],b=slides[n];
-    a.style.opacity='1';b.style.opacity='0';
-    a.classList.remove('is-on');b.classList.add('is-on');
-    a.setAttribute('aria-hidden','true');b.removeAttribute('aria-hidden');
-    kenburns(b,n);
-    fade=b.animate([{opacity:0},{opacity:1}],{duration:1500,easing:'ease-in-out'});
-    fade.onfinish=fade.oncancel=function(){a.style.opacity='';b.style.opacity='';fade=null;};
-    dots.forEach(function(d,k){if(k===n)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current');});
-    i=n;caption(n);hello();
+    var a=slides[i],b=slides[n],from=i;
+    busy=true;
+    /* Wait until the next photo is decoded so the fade never starts on a blank frame. */
+    var ready=b.decode?b.decode().catch(function(){}):Promise.resolve();
+    ready.then(function(){
+      busy=false;
+      a.style.opacity='1';b.style.opacity='0';
+      a.classList.remove('is-on');b.classList.add('is-on');
+      a.setAttribute('aria-hidden','true');b.removeAttribute('aria-hidden');
+      kenburns(n);
+      fade=b.animate([{opacity:0},{opacity:1}],{duration:FADE,easing:'ease-in-out'});
+      fade.onfinish=fade.oncancel=function(){
+        a.style.opacity='';b.style.opacity='';fade=null;
+        if(zooms[from]&&from!==i){zooms[from].cancel();zooms[from]=null;}
+      };
+      dots.forEach(function(d,k){if(k===n)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current');});
+      i=n;caption(n);hello();
+    });
   }
   function run(){
     clearInterval(timer);timer=0;
@@ -3281,7 +3297,7 @@ applyLang();
   document.addEventListener('ppel:language',labels);
   new IntersectionObserver(function(es){
     visible=es[0].isIntersecting;
-    if(visible&&!greeted){greeted=true;kenburns(slides[i],i);caption(i);setTimeout(hello,350);}
+    if(visible&&!greeted){greeted=true;kenburns(i);caption(i);setTimeout(hello,350);}
     run();
   },{threshold:.35}).observe(stage);
   labels();
