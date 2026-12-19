@@ -1405,9 +1405,62 @@ footer::after{content:"PPEL";content:"PPEL"/"";display:block;margin:32px 0 0;tex
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){animation:nx-theme .6s var(--ease) both}
 @keyframes nx-theme{from{clip-path:circle(0 at var(--nx-x,100%) var(--nx-y,0))}to{clip-path:circle(150vmax at var(--nx-x,100%) var(--nx-y,0))}}
+
+/* ---------- Entry choice on first load: game or classic homepage (v2026.12.19-3) ---------- */
+.entry-choice{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(7,11,22,.72);backdrop-filter:blur(6px)}
+.entry-choice[hidden]{display:none}
+.entry-box{width:min(920px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg,#fff);color:var(--ink,#0b1020);border-radius:22px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.entry-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.entry-top h2{margin:0;font-size:clamp(22px,3vw,30px);word-break:keep-all}
+.entry-lang{flex:none;white-space:nowrap;border:1px solid currentColor;background:none;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+.entry-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.entry-card{display:flex;flex-direction:column;text-align:left;border:1px solid rgba(127,140,170,.35);border-radius:18px;overflow:hidden;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.entry-card:hover,.entry-card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px rgba(30,58,255,.22);outline:none}
+.entry-card img{width:100%;height:auto;max-height:none;aspect-ratio:16/9;object-fit:cover;display:block;flex:none}
+.entry-classic-art{flex:none;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1E3AFF,#00E6C6);color:#fff;font-weight:800;font-size:34px;letter-spacing:.02em}
+.entry-card .ec-body{padding:16px 18px 18px}
+.entry-card h3{margin:0 0 6px;font-size:20px;word-break:keep-all}
+.entry-card p{margin:0;font-size:15px;line-height:1.55;opacity:.82;word-break:keep-all}
+.entry-card .ec-tag{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:#1E3AFF}
+[data-theme="dark"] .entry-box{background:#0f1526;color:#e8ecf5}
+.entry-card .ec-art-dark{display:none}
+[data-theme="dark"] .entry-card .ec-art-dark{display:block}
+[data-theme="dark"] .entry-card .ec-art-light{display:none}
+[data-theme="dark"] .entry-card .ec-tag{color:#00E6C6}
+.entry-note{margin:16px 2px 0;font-size:13px;opacity:.7;word-break:keep-all}
+@media (max-width:720px){.entry-cards{grid-template-columns:1fr;gap:12px}.entry-card img{aspect-ratio:2/1}.entry-top h2{font-size:21px}.entry-box{padding:20px}.entry-card .ec-body{padding:12px 14px 14px}}
 </style>
 </head>
 <body>
+
+<!-- ============ ENTRY CHOICE (first load: game or classic homepage) ============ -->
+<div class="entry-choice" id="entryChoice" role="dialog" aria-modal="true" aria-labelledby="entryTitle" hidden>
+  <div class="entry-box">
+    <div class="entry-top">
+      <h2 id="entryTitle" data-en="How would you like to explore PPEL+?" data-ko="PPEL+를 어떻게 둘러보시겠어요?">How would you like to explore PPEL+?</h2>
+      <button type="button" class="entry-lang" id="entryLang" aria-label="Toggle language">한국어</button>
+    </div>
+    <div class="entry-cards">
+      <a class="entry-card" id="entryGame" href="quest/">
+        <img src="assets/quest/poster.jpg" alt="" width="960" height="540" loading="eager">
+        <span class="ec-body">
+          <h3 data-en="Play the PPEL Quest" data-ko="게임으로 둘러보기">Play the PPEL Quest</h3>
+          <p data-en="Travel as a hero through five research lands where printed electronics joins nature, robots and AI. Our papers are your spellbooks." data-ko="인쇄전자로 자연과 로봇과 AI가 이어진 다섯 연구의 땅을 용사가 되어 여행합니다. 우리 논문이 마법서가 됩니다.">Travel as a hero through five research lands where printed electronics joins nature, robots and AI. Our papers are your spellbooks.</p>
+          <span class="ec-tag" data-en="3D game · about 10 minutes" data-ko="3D 게임 · 약 10분">3D game · about 10 minutes</span>
+        </span>
+      </a>
+      <button type="button" class="entry-card" id="entryClassic">
+        <img class="ec-art-light" src="image/hero-human-robot-v2-768.webp" alt="" width="768" height="512" loading="eager"><img class="ec-art-dark" src="image/hero-human-robot-dark-v1-768.webp" alt="" width="768" height="512" loading="eager">
+        <span class="ec-body">
+          <h3 data-en="View the homepage" data-ko="홈페이지로 보기">View the homepage</h3>
+          <p data-en="Research, publications, members and equipment on one page." data-ko="연구, 논문, 구성원, 장비를 한 페이지에서 봅니다.">Research, publications, members and equipment on one page.</p>
+          <span class="ec-tag" data-en="Classic view" data-ko="일반 홈페이지">Classic view</span>
+        </span>
+      </button>
+    </div>
+    <p class="entry-note" data-en="Your choice is saved in this browser. You can change it at the bottom of the page." data-ko="선택은 이 브라우저에 저장됩니다. 페이지 맨 아래에서 다시 고를 수 있습니다.">Your choice is saved in this browser. You can change it at the bottom of the page.</p>
+  </div>
+</div>
 
 <!-- ============ NAV ============ -->
 <header id="hdr">
@@ -2706,7 +2759,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <span class="build-stamp">· v2026.12.19-2</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <a href="?choose=1" class="entry-reopen" data-en="Game or homepage" data-ko="게임형과 홈페이지형 고르기">Game or homepage</a> <span class="build-stamp">· v2026.12.19-3</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3301,6 +3354,36 @@ applyLang();
     run();
   },{threshold:.35}).observe(stage);
   labels();
+})();
+</script>
+<script id="entry-js">
+/* First-load entry choice (v2026.12.19-3). Shown once per browser unless ?choose=1.
+   Skipped for ?view=classic, deep links (#section) and the embedded game. Stored key: ppel-entry. */
+(()=>{
+  const box=document.getElementById('entryChoice'); if(!box) return;
+  const q=new URLSearchParams(location.search);
+  const KEY='ppel-entry';
+  const get=()=>{try{return localStorage.getItem(KEY);}catch{return null;}};
+  const set=v=>{try{localStorage.setItem(KEY,v);}catch{}};
+  const game=document.getElementById('entryGame'), classic=document.getElementById('entryClassic'), lb=document.getElementById('entryLang');
+  const curLang=()=>document.documentElement.lang==='ko'?'ko':'en';
+  const sync=()=>{ game.href='quest/?lang='+curLang(); lb.textContent=curLang()==='ko'?'English':'한국어'; };
+  let lastFocus=null;
+  const open=()=>{ lastFocus=document.activeElement; sync(); box.hidden=false; document.documentElement.style.overflow='hidden'; game.focus(); };
+  const close=()=>{ box.hidden=true; document.documentElement.style.overflow=''; if(lastFocus&&lastFocus.focus) lastFocus.focus(); };
+  if(q.get('view')==='classic') set('classic');
+  const force=q.get('choose')==='1';
+  if(force || (!get() && !location.hash && q.get('view')!=='classic')) open();
+  game.addEventListener('click',()=>set('game'));
+  classic.addEventListener('click',()=>{ set('classic'); close(); });
+  lb.addEventListener('click',()=>{ const b=document.getElementById('langBtn'); if(b) b.click(); sync(); });
+  document.addEventListener('ppel:language',sync);
+  box.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ set('classic'); close(); }
+    if(e.key==='Tab'){ const f=[lb,game,classic]; const i=f.indexOf(document.activeElement);
+      if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();} else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();} }
+  });
+  document.querySelectorAll('.entry-reopen').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();open();}));
 })();
 </script>
 </body>
