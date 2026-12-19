@@ -1,0 +1,96 @@
+{
+  "source": "PPEL homepage index.html (isac8058/ppel-lab, local worktree D:/Code/Claude/ppel-lab-v8, 2026-12-19). Journal, year, IF and paper title are the values printed in the homepage paper lists. Region grouping follows the homepage research film cards (Video/research/v8/films.json card field).",
+  "videoBase": "assets/research/",
+  "spellbooks": [
+    {
+      "id": "energy",
+      "region": "energy-storage",
+      "order": 1,
+      "required": true,
+      "where": "professor",
+      "spell": "charge_arrow",
+      "journal": "Adv. Composites and Hybrid Materials",
+      "year": 2026,
+      "impactFactor": 21.8,
+      "paperTitle": "Oxygen-scavenging MnO₂ nanoparticles enabled thermally stable, oxidation-resistant MXene inks for 3D-printed flexible asymmetric supercapacitors",
+      "doi": "10.1007/s42114-026-01862-z",
+      "filmTitle": {
+        "ko": "잉크 속 두 재료, 산소는 어디로?",
+        "en": "What grabs oxygen first?"
+      },
+      "stem": "energy-storage"
+    },
+    {
+      "id": "memory",
+      "region": "memory",
+      "order": 2,
+      "required": true,
+      "where": "shrine",
+      "spell": "memory_rewind",
+      "journal": "Carbon",
+      "year": 2024,
+      "impactFactor": 11.6,
+      "paperTitle": "Recent advancements in carbon-based materials for resistive switching applications",
+      "doi": "10.1016/j.carbon.2024.119320",
+      "filmTitle": {
+        "ko": "전원을 꺼도 1이 남을까?",
+        "en": "Will the 1 stay stored?"
+      },
+      "stem": "memory"
+    },
+    {
+      "id": "biosensor",
+      "region": "biosensor",
+      "order": 3,
+      "required": true,
+      "where": "shrine",
+      "spell": "sensing_eye",
+      "journal": "ACS Nano",
+      "year": 2025,
+      "impactFactor": 15.8,
+      "paperTitle": "Portable, Wireless Potentiostat Sensor for Ultra-Sensitive Real-Time Detection of 5hmC in Genomic DNA Using Tree-Like Graphene",
+      "doi": "10.1021/acsnano.4c18646",
+      "filmTitle": {
+        "ko": "연필심에서 찾은 암의 단서",
+        "en": "A cancer clue from a pencil"
+      },
+      "stem": "biosensor"
+    },
+    {
+      "id": "ai",
+      "region": "ai-paper",
+      "order": 4,
+      "required": true,
+      "where": "shrine",
+      "spell": "predict_bolt",
+      "journal": "Adv. Funct. Mater.",
+      "year": 2025,
+      "impactFactor": 19.0,
+      "paperTitle": "Highly Efficient 3D-Printed PVDF-Based Triboelectric Nanogenerators Featuring Polymorphic Perovskite Nanofillers",
+      "doi": "10.1002/adfm.202424271",
+      "filmTitle": {
+        "ko": "필름을 바꾸면 전압은 몇 배일까?",
+        "en": "How much can voltage rise?"
+      },
+      "stem": "ai-paper-2"
+    },
+    {
+      "id": "harvest",
+      "region": "cherry-blossom",
+      "order": 5,
+      "required": true,
+      "where": "shrine",
+      "spell": "friction_storm",
+      "journal": "Nano Energy",
+      "year": 2025,
+      "impactFactor": 16.8,
+      "paperTitle": "Self-Powered Gesture Recognition Using a Sustainable Cherry Blossom Triboelectric Nanogenerator",
+      "doi": "10.1016/j.nanoen.2025.111687",
+      "filmTitle": {
+        "ko": "벚꽃잎으로 LED 몇 개를 켰을까?",
+        "en": "How many LEDs lit up?"
+      },
+      "stem": "cherry-blossom"
+    }
+  ]
+}

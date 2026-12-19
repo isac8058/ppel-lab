@@ -1,0 +1,76 @@
+import * as T from 'three'
+import {height} from './world.js'
+import {maxHP} from './player.js'
+import {dist} from './data/regions.js'
+import {aim,damage,bearing} from './combat.js'
+import {activePower} from './items.js'
+export const spells=[
+ {mp:8,cd:.6,icon:'arrow'},{mp:12,cd:15,icon:'rewind'},{mp:10,cd:14,icon:'eye'},
+ {mp:14,cd:4,icon:'bolts'},{mp:0,cd:10,icon:'storm'}]
+export function value(g,i){
+ const f=activePower(g,i),l=g.p.level
+ return [Math.round((6+l*2)*(1+f/10)),Math.round(f*2),Math.min(60,f*2.5),
+  Math.round((5+l*2)*(1+f/12)),Math.round((10+l*3)*(1+f/10))][i]
+}
+const nearest=(g,b)=>g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)).sort((x,y)=>dist(x,b)-dist(y,b))[0]
+export function cast(g,i){
+ const p=g.p,s=spells[i]
+ if(!p.books.includes(i))return g.ui.toast(g.s.wait)
+ g.ui.showPower(i)
+ if(p.cd[i]||p.roll||p.dead)return
+ if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
+ if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
+ p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.28;g.sound.play('spell')
+ if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
+ const n=value(g,i)
+ if(i===1){
+   // MP is paid to cast. The stored state then replaces current resources and buffs.
+   const prior=p.history[0]
+   if(prior){
+     for(const key of ['hp','mp','eye','crit','immune','combo','chain'])p[key]=prior[key]
+   }
+   p.forgot=0;p.hp=Math.min(maxHP(p),p.hp+n)
+   g.fx.ring(p,2.5,0x75ffbf,.7)
+ }else if(i===2){
+   p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
+ }else if(i===4){
+   p.charge=0;g.fx.lightning(p)
+   for(const e of g.foes)if(dist(p,e)<=6)damage(g,e,n,bearing(p,e),'magic')
+ }else{
+   const homing=i===3
+   if(!homing){p.oxide=0;aim(g,23)}
+   for(const side of homing?[-1,0,1]:[0]){
+     const m=new T.Group()
+     for(let j=0;j<3;j++){
+       const c=(homing?[0xffe590,0xf39734,0xe15562]:[0xffffe3,0x39fdff,0x2aaaff])[j]
+       const b=new T.Mesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial({color:c,transparent:true,opacity:1-j*.33}))
+       b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
+     }
+     g.scene.add(m)
+     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,homing,side,target:nearest(g,p)})
+   }
+ }
+}
+export function projectiles(g,dt){
+ g.arrows=g.arrows.filter(b=>{
+   b.time-=dt
+   if(b.homing){
+     if(!b.target?.hp)b.target=nearest(g,b)
+     if(b.target)b.angle=bearing(b,b.target)+b.side*Math.max(0,(b.time-1.36)*3.4)
+   }
+   b.x+=Math.sin(b.angle)*dt*20;b.z+=Math.cos(b.angle)*dt*20
+   b.m.rotation.y=b.angle
+   b.m.position.set(b.x,height(b.x,b.z)+1.16+b.side*.34,b.z)
+   const hit=g.foes.find(e=>e.hp>0&&(!e.boss||e.seen)&&dist(b,e)<(e.boss?1.84:1.16))
+   if(hit){
+     if(!b.homing&&hit.kind==='king')hit.stripped=6
+     if(b.homing)g.hazards=g.hazards.filter(h=>{
+       if(h.type!=='noise'||h.delay>0||(!h.test(b)&&!h.test(hit)))return true
+       g.fx.remove(h.mesh);g.fx.ring(hit,5,0xffdb78,.6);return false
+     })
+     damage(g,hit,b.power,b.angle,b.homing?'bolt':'magic');b.time=0
+   }
+   if(b.time>0&&!g.world.blocks.some(v=>v.h>1.1&&dist(v,b)<v.r))return true
+   g.fx.remove(b.m);return false
+ })
+}
