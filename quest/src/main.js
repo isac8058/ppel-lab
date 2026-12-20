@@ -1,3 +1,4 @@
+import {beginMotion} from './bodies.js'
 import {drawOrder,introduction} from './seals.js'
 import {maxHP,maxMP} from './player.js'
 import {display} from './display.js'
@@ -183,14 +184,14 @@ function enter(zone,resume=false){
    if(zone<0&&p.cleared===5&&!p.finished)p.z=69
    if(!g.sound.ending)g.sound.play('get')
  }
- Object.assign(p,{history:[],perfect:false,contactPhase:null,recovery:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
+ Object.assign(p,{history:[],kicks:[],bump:null,perfect:false,contactPhase:null,recovery:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
  g.stroke=null;g.restoring=0;g.manual=-9;g.red=g.shock=g.trauma=0
  switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
  g.hazards=[];g.arrows=[];g.hits=[];g.fx.step(99)
  g.yaw=Math.PI;g.pitch=.41
- populate(g);station(g);g.commit();g.ui.setup();g.ui.play()
+ g.people=[];g.locals=[];populate(g);station(g);g.settleTown();g.commit();g.ui.setup();g.ui.play()
  if(zone>=0&&!p.books.includes(zone))g.ui.hint(1)
 }
 function frame(ms){
@@ -237,6 +238,8 @@ function frame(ms){
  if(ms-since>=750){g.fps=Math.round(1000*frames/(ms-since));since=ms;frames=0}
 }
 function simulate(dt){
+   beginMotion(g,dt)
+   if(!g.p.dead&&g.people.length)g.walkTown(dt)
    if(g.restoring){
      g.restoring=Math.max(0,g.restoring-dt)
      if(g.restoring<=2&&g.restoring+dt>2)g.ui.hint(3)
@@ -266,7 +269,8 @@ function render(dt,real){
    g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2,dt)
    const k=restored(p)?1-g.restoring/3.2:p.zone<0?1:0
    if(g.hero){
-     p.guard=g.foes.some(e=>e.hp>0&&(e.x-p.x)**2+(e.z-p.z)**2<64)
+     p.guard=g.mode==='play'&&p.zone>=0&&g.foes.some(e=>e.hp>0&&
+       (e.boss&&e.seen||(e.x-p.x)**2+(e.z-p.z)**2<64))
      p.strikeYaw=g.stroke?.angle
      p.talking=g.mode==='dialog'
      g.talkClock=(g.talkClock||0)+(p.talking?dt:0)

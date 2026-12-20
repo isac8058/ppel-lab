@@ -134,7 +134,7 @@ async function steps(g,name,speed){
  let angle=0
  const yaw=PI,ux=sin(yaw),uz=cos(yaw)
  cam.rotation.set(-.16,yaw-PI/2,0,'YXZ')
- for(let i=0;i<475;i++){
+ for(let i=0;i<840;i++){
    const t=i*dt,x=ux*speed*t,z=37+uz*speed*t
    a.pose({x,z,angle:yaw,sword:0},t);a.root.billboard(cam);a.root.updateMatrixWorld()
    if(i<60)continue
@@ -144,6 +144,9 @@ async function steps(g,name,speed){
        const n=a.parts.legs[1]/2
        const pts=data.soles[j].map(([x,y])=>sample(a.paper,[j*n,n],(U+cx+x-X)/size[0],1-(V+cy+y-Y)/size[1]))
        pts.sort((a,b)=>a().y-b().y)
+       // Select the UV markers on a flat landing. A fixed half second
+       // can now catch the boot in the air with its toe pointing down.
+       if(pts[0]().y-height(pts[0]().x,pts[0]().z)>.022)continue
        const base=pts.filter(q=>q().y<=pts[0]().y+.063)
        base.sort((a,b)=>(a().x-b().x)*ux+(a().z-b().z)*uz)
        markers[j]=[pts[0],base[0],base.at(-1)]

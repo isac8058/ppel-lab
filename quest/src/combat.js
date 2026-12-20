@@ -1,3 +1,4 @@
+import {impulse,inReach,arc as flight} from './bodies.js'
 import {segment,nextSeal,victory,repel,clearCopies} from './seals.js'
 import {charge,beats,scatter,endWave,finishRelease,colors} from './special.js'
 import {reach,halfArc,atAngle,cut,wrap,progress} from './motion.js'
@@ -49,7 +50,7 @@ export function resolveSwing(g){
  for(const e of g.foes){
    if(!e.hp||e.boss&&!e.seen||hits.has(e))continue
    const a=bearing(p,e),relative=wrap(a-angle),d=dist(p,e)
-   if(d>=reach(combo,e.boss)+1.84*((e.size||1)-1)||Math.abs(relative)>=halfArc(combo))continue
+   if(!inReach(p,e,reach(combo,e.boss)+1.84*((e.size||1)-1))||Math.abs(relative)>=halfArc(combo))continue
    const u=atAngle(combo,relative)
    if(u>end||u<stroke.cursor)continue
    hits.add(e)
@@ -98,7 +99,7 @@ export function roll(g){
  if(p.roll||p.immune||p.dead||g.freeze||g.finishing)return
  const danger=threats(g).filter(h=>h.delay<=(g.mobile?.25:.2)+1e-8)
  p.angle=moveAngle(g)??p.angle
- g.sound.play('roll');p.roll=.45;p.immune=.69;p.recovery=0;p.slash=0;p.winding=false;g.stroke=null
+ p.bump=null;g.sound.play('roll');p.roll=.45;p.immune=.69;p.recovery=0;p.slash=0;p.winding=false;g.stroke=null
  if(!danger.length)return
  for(const h of danger)h.attack.dodged=true
  const b=g.boss
@@ -237,7 +238,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  }
  g.fx.spark(contact||e,hit?0x86ebff:blades[p.sword].color,last||!hit&&(crit||strong))
  const push=hit?(last?.28:.055)*(e.boss?.26:1):e.boss?.046:helper?.08:last?.61:.27
- if(!e.final&&e.kind!=='king')g.world.move(e,push*Math.sin(a),push*Math.cos(a),e.boss?1.18:.42)
+ if(!e.final&&e.kind!=='king')impulse(e,a,push)
  e.actor?.pose(e,g.time)
  if(e.final&&e.hp===floor)return nextSeal(g,e)
  if(e.hp)return
@@ -266,7 +267,7 @@ export function impact(g,a,large=false,push=.46){
  g.red=.38;shake(g,large?.85:.61)
  if(large){g.shock=.4;g.sound.dull?.()}
  g.sound.play('heavy',.76,.74)
- g.world.move(p,(large?.73:push)*Math.sin(a),(large?.73:push)*Math.cos(a))
+ impulse(p,a,large?.73:push)
 }
 export function hurt(g,n,a,push=.46,tick=false,large=false){
  const p=g.p
@@ -420,6 +421,7 @@ export function effects(scene){
      const k=u*u*(3-2*u)
      model.rotation.x=x+1.52*k*Math.cos(dir)
      model.rotation.z=z-1.52*k*Math.sin(dir)
+     parent.position.y=height(e.x,e.z)+flight(u*.32,.32)
      parent.position.x=e.x+.55*k*Math.sin(angle)
      parent.position.z=e.z+.55*k*Math.cos(angle)
      parent.scale.setScalar(scale*(1-k*k))

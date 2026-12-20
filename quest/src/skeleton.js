@@ -1,3 +1,4 @@
+import {swordClock,weaponPose} from './scabbard.js'
 import * as T from 'three'
 import {walker,mix,limit,ease,progress,cut,radians as rad,bladeRotation,point,wrap} from './motion.js'
 import {height} from './world.js'
@@ -104,13 +105,15 @@ function spring(state,key,target,dt,frequency,damping){
 
 export function skeleton(name,views,H){
  const hero=name==='hero',sage=name==='sage',smith=name==='smith',s=H/2.15
- const b=proportions(name,views,H),walk=walker(H,b.leg)
+ const b=proportions(name,views,H),walk=walker(H,b.leg,b.hip),carry=swordClock()
  const soften=transitions()
- let delayed={},hitAge=1,lastFlash=0,tail=1,wasSlash=false
+ const soles=[{},{}]
+ let delayed={},armReturn=1,hitAge=1,lastFlash=0,tail=1,wasSlash=false
  return function solve(o,time,scale){
    const g=walk(o,time,scale),{dt,cycle:u,reset,still}=g
    const preview=reset||still||(!dt&&o.previewStep!==undefined)
    if(preview){delayed={};hitAge=1;wasSlash=false;tail=1;lastFlash=0}
+   armReturn=preview?1:o.roll?0:Math.min(1,armReturn+dt/.12)
    const t=time+(o.blinkOffset??0),flash=o.flash||0
    if(flash>lastFlash)hitAge=preview?.05:0
    lastFlash=flash;hitAge+=dt
@@ -133,6 +136,7 @@ export function skeleton(name,views,H){
    const talk=g.talk*(.5-.5*cos(5.7*t))
    const smithing=smith&&o.swing?sin(PI*o.swing/.5)**2:0
    const stand=(1-g.weight)*(1-attack)*(1-spell)
+   const draw=hero?carry(o,g,hit):0
    const combat=g.guard*(1-kneel)
    const breath=sin(tau*t/mix(3.2,1.89,combat))*(1-.38*combat)
    const shift=sin(PI*t/6)*stand*(1-.72*combat)
@@ -144,7 +148,7 @@ export function skeleton(name,views,H){
    const vertical=1+Math.max(-.03,Math.min(.03,bob*.65/s-.027*g.stop-.03*hit-.125*a.down*attack+.03*a.burst*attack))
    const jitter=shout*sin(t*108)*.009
    const roll=rad*((3+2*run/pace)*stride+6*g.turn*gait+2.2*shift+attack*a.side+20*hit*sin(shove))
-   const gaitPitch=3*motion+9*run+5*g.launch
+   const gaitPitch=o.pedestrian?Math.min(12,3*motion+7*run+Math.max(0,g.acceleration)*10):3*motion+9*run+5*g.launch
    const incline=mix(gaitPitch,14+.95*g.weight+.61*guardPulse*(1-g.weight),combat)
    const casting=mix(7-15*raise+20*thrust,18-7*raise+12*thrust,combat)
    const restPitch=mix(incline,casting,cast)-6*shout*(1-combat)
@@ -154,8 +158,8 @@ export function skeleton(name,views,H){
    const pelvisYaw=rad*((5+3*run/pace)*stride+mix(-11*combat*(1-g.weight),a.hip,attack))
    const drop=mix(combat*mix(.131-.008*guardPulse,.041,g.weight),a.down,attack)
      +.043*g.stop*gait+.072*hit+cast*(.067*gather-.04*raise+.03*thrust)-.035*shout
-   const hipY=mix(b.hip+bob-s*drop+jitter,b.hip*.53-.105*prone,kneel)
-   const pelvis=v(s*(.046*shift-.021*stride+.021*brace+a.shift*attack+.06*hit*sin(shove)),
+   const hipY=mix(b.hip+bob-s*drop+jitter-b.hip*(.052*motion+.042*run),b.hip*.53-.105*prone,kneel)
+   const pelvis=v(s*(.046*shift-.009*stride+.021*brace+a.shift*attack+.06*hit*sin(shove)),
      hipY,s*(-.052*(o.guard?1-combat:0)*(1-attack)+brace*(.051+.019*guardPulse)+a.push*attack+.102*hit*cos(shove)+.052*kneel+
        (.099*thrust-.035*liftHand)*cast*(1-attack)))
    const offset=Math.hypot(pelvis.x,pelvis.z)
@@ -173,13 +177,7 @@ export function skeleton(name,views,H){
    const shoulderLine=v(cos(twist),-sin(roll),-sin(twist)).normalize()
    const hipLine=v(cos(pelvisYaw),sin(rad*(2.6+1.4*run/pace))*stride,-sin(pelvisYaw)).normalize()
    const bladeLag=spring(delayed,'blade',stride,dt,32,.78)
-   const tier=o.sword||0,L=point(tier).length()
-   // In profile the blade falls by slope per unit of rear travel. Its
-   // lateral component also gives a diagonal seen from above and behind.
-   const slope=.439+.019*bladeLag
-   const wide=1.345*slope
-   const trailing=Math.atan2(-wide,-1)
-   const down=Math.atan2(slope,Math.hypot(1,wide))
+   const tier=o.sword||0
    let air=1
    for(const i of [0,1]){
      const sign=i?1:-1,side=i?'L':'R'
@@ -201,11 +199,11 @@ export function skeleton(name,views,H){
      z=mix(z,-.27,kneel);lift+=.045*kneel
      const c=cos(g.heading),d=sin(g.heading)
      const ground=(height(o.x+scale*(x*c+z*d),o.z+scale*(z*c-x*d))-height(o.x,o.z))/scale
-     const rake=foot.pitch*w*ease((lift-.028)/.132)
+     const rake=foot.pitch*w*ease((lift-.028)/.16)*Math.min(1,b.hip/.71)
      const sole=v(x,.012+lift+ground,z)
      const ankle=J[limb('ankle')]=along(sole,0,b.heel,-.018*s)
      const toe=J[limb('toe')]=along(sole,-.18*s*sin(foot.out),.022*s+.18*s*sin(rake),.18*s*cos(rake)*cos(foot.out))
-     foot.sole=sole;foot.rake=rake
+     foot.sole=sole;foot.rake=rake;foot.heel=b.heel
      const pole=v(sign*(.084+.22*combat+.45*shout),0,1)
      let len=mix(b.leg,ankle.distanceTo(hip)/Math.max(.54,cos(foot.bend*.5)),w*(foot.support?.37:.68))
      const target=mix(i?31:26,i?a.bendL:a.bendR,attack)
@@ -216,16 +214,16 @@ export function skeleton(name,views,H){
      shoulder.z+=.032*s*ready
      const weapon=hero&&!i&&!o.unarmed,tool=!i&&(sage||smith)
      const wave=sign*stride,held=tool?.23:1
-     const swing=rad*held*(mix(20,weapon?20:43,run/pace)*wave+(2*motion-7*run)+2*breath)
-     const flex=rad*(mix(12+3*breath,25+10*wave,motion)+run*(weapon?45-10*wave:62+3*wave))
+     const swing=rad*held*(mix(20,43,run/pace)*wave+(2*motion-7*run)+2*breath)
+     const flex=rad*(mix(12+3*breath,25+10*wave,motion)+run*(62+3*wave))
      const span=b.arm*.5
-     const outward=sign*(.075+.041*motion)*s
+     const outward=sign*(.075+(hero?-.017:.041)*motion)*s
      const elbow=along(shoulder,outward,-span*cos(swing),span*sin(swing))
      const wrist=along(elbow,outward,-span*cos(swing+flex),span*sin(swing+flex))
      const swingAim=(dx,dy,dz,amount)=>wrist.lerp(along(shoulder,sign*dx*s,dy*s,dz*s),amount)
      if(tool){
        if(sage){
-         wrist.set(-b.width-.182*s,1.07+foot.lift*.38,.21+.47*foot.z*motion)
+         wrist.set(-b.width-.182*s,1.07+foot.lift*.38,.21+.47*Math.min(.32,foot.z)*motion)
        }else swingAim(.16,-.42+.38*smithing,.08+.26*smithing,.87)
      }
      if(i){
@@ -236,24 +234,13 @@ export function skeleton(name,views,H){
      }
      swingAim(.235,-.421,.112,shout)
      swingAim(.215,-.26,-.31,hit)
-     if(weapon){
-       // The pommel passes outside the thigh. Carry the trailing blade
-       // behind the hip and shorten the pendulum once an enemy is close.
-       wrist.set(-.472+.012*breath,.827+.017*breath,-.098+.019*breath)
-       if(g.weight){
-         const carry=v(-.655-.018*stride,1.16+.108*stride+.52*bob,-.264+.082*stride)
-         // Terrain under a long blade can be higher than the sole plane.
-         // Lift the swinging hand just enough to clear that point.
-         const dx=carry.x+L*sin(trailing)*cos(down),dz=carry.z+L*cos(trailing)*cos(down)
-         const rise=(height(o.x+scale*(dx*c+dz*d),o.z+scale*(dz*c-dx*d))-height(o.x,o.z))/scale
-         carry.y=Math.max(carry.y,.271+L*sin(down)+rise)
-         wrist.lerp(carry,g.weight)
-       }
-       wrist.lerp(along(chest,-.486-.01*g.weight,.108+.022*guardPulse+.028*stride,
-          .361+.032*stride),combat)
+     if(weapon&&draw>.31){
+       wrist.copy(along(chest,-.486+.013*g.weight,.108+.022*guardPulse+.014*stride,
+          .361+.016*stride))
        wrist.lerp(v(-.55,.77,-.016),shout)
        wrist.lerp(v(-.573,.95,-.048),hit)
        wrist.lerp(a.grip,attack)
+       if(o.slash&&o.combo===3&&!o.previousCombo)wrist.x-=.135*sin(PI*attack)
        if(attack>0&&attack<1)wrist.z+=(o.combo===2?.619:.164)*sin(PI*attack)+.223*(1-g.weight)*(1-combat)*(1-attack)*ease(attack/.21)
      }
      wrist.lerp(v(sign*.276,.135,.44+.28*prone),kneel)
@@ -261,10 +248,49 @@ export function skeleton(name,views,H){
      const poleArm=v(sign*(.4+1.78*brace*(1-hit)),-.54,-1)
      const reach=weapon?mix(wrist.distanceTo(shoulder)/cos(10*rad),.692,Math.max(combat,g.weight,attack,hit,spell)):b.arm*(1.04+.55*brace)
      const bent=hinge(shoulder,wrist,poleArm,reach)
-     const ik=weapon||tool?1:Math.max(attack,brace,limit(hit*4),kneel,spell,talk)
+     const ik=weapon&&draw>.31||tool?1:Math.max(attack,brace,limit(hit*4),kneel,spell,talk)
      J[limb('elbow')]=elbow.lerp(bent,ik)
    }
-   soften(o,g,J,hit)
+   const boundary=soften(o,g,J,hit)
+   const lock=o.pedestrian||hero&&g.moving&&!o.slash&&!o.cast&&!o.recovery&&!hit&&!attack
+   if(!lock){
+     for(const foot of soles){foot.down=false;foot.time=0}
+   }else{
+     // Solve again after blending. Plant the rendered sole, not the unblended
+     // target. When pivoting in place, lift one foot to reset its anchor.
+     for(const i of [0,1]){
+       const f=g.feet[i],pt=f.sole,foot=soles[i],tag=i?'L':'R'
+       const ankle=J['ankle'+tag],toe=J['toe'+tag],hip=J['hip'+tag]
+       const c=cos(g.heading),d=sin(g.heading)
+       let x=o.x+scale*(pt.x*c+pt.z*d),z=o.z+scale*(pt.z*c-pt.x*d)
+       let lift=pt.y*scale+height(o.x,o.z)-height(x,z)
+       if(preview||Math.hypot(o.x-foot.x,o.z-foot.z)>scale*b.leg*1.15){
+         foot.down=false;foot.time=0
+       }
+       if(lift>.022)foot.down=false
+       if(!foot.time&&foot.down){
+         const delta=Math.hypot(x-foot.x,z-foot.z)
+         if(delta>(g.moving?.2:.086)&&!soles[1-i].time)foot.time=.125
+         if(!foot.time){x=foot.x;z=foot.z}
+       }
+       if(foot.time>0){
+         foot.time=Math.max(0,foot.time-dt)
+         const k=ease(foot.time/.125)
+         x=mix(x,foot.x,k);z=mix(z,foot.z,k)
+         lift=Math.max(lift,.012+.068*sin(PI*foot.time/.125))
+         foot.down=false
+       }
+       if(lift<=.022){
+         foot.x=x;foot.z=z;foot.down=true
+       }
+       const dx=(x-o.x)/scale,dz=(z-o.z)/scale
+       const correction=v(dx*c-dz*d,(Math.max(.012,lift)+height(x,z)-height(o.x,o.z))/scale,dx*d+dz*c).sub(pt)
+       pt.add(correction);ankle.add(correction);toe.add(correction)
+       const knee=J['knee'+tag]
+       const length=hip.distanceTo(knee)+ankle.distanceTo(knee)
+       knee.copy(hinge(hip,ankle,v(i?.1:-.1,0,1),Math.max(b.leg,length)))
+     }
+   }
    // Recoil and a strike can override the guard. Otherwise bend around
    // the centre of the spine even on the first slow motion frame.
    if(o.guard&&!hit&&!o.roll&&!o.dead&&!o.slash){
@@ -275,19 +301,96 @@ export function skeleton(name,views,H){
        neck.z+=.59*dz;head.z+=.59*dz
      }
    }
+   // Roll over the planted toe as the pelvis passes the ankle. Keep both
+   // links at their rest length, including on the far side of a hill.
+   if(motion>.01&&!attack&&!hit&&!spell&&!kneel&&!o.roll){
+     for(const i of [0,1]){
+       const tag=i?'L':'R',hip=J['hip'+tag],ankle=J['ankle'+tag]
+       const axis=ankle.clone().sub(hip),d=axis.length()
+       if(d>b.leg*.988){
+         axis.multiplyScalar(b.leg*.988/d)
+         ankle.copy(hip).add(axis)
+       }
+       J['knee'+tag].copy(hinge(hip,ankle,v(i?.08:-.08,0,1),b.leg))
+     }
+   }
+   // Abrupt heading and speed changes can leave a planted foot too far
+   // behind. Start its lift as soon as the foot changes support.
+   if(boundary&&hero&&!o.slash&&!o.roll){
+     for(const i of [0,1]){
+       const tag=i?'L':'R'
+       for(const bone of ['ankle','toe','knee']){
+         const key=bone+tag,p=J[key],q=boundary[key],d=p.distanceTo(q)
+         if(d<=3.1*dt)continue
+         const delta=q.clone().sub(p).multiplyScalar(1-3.1*dt/d)
+         p.add(delta)
+         if(bone==='ankle'){
+           g.feet[i].sole.add(delta)
+           if(g.moving){
+             const foot=g.feet[i].sole
+             const x=o.x+scale*(foot.x*cos(g.heading)+foot.z*sin(g.heading))
+             const z=o.z+scale*(foot.z*cos(g.heading)-foot.x*sin(g.heading))
+             const rise=Math.max(0,(.026+height(x,z)-height(o.x,o.z))/scale-foot.y)
+             foot.y+=rise;p.y+=rise
+             soles[i].down=false
+           }
+         }
+       }
+     }
+   }
    const flap=spring(delayed,'flap',motion*.43+run*.43+shout*1.15+cast*.42+.34*attack+.034*g.acceleration,dt,22,.36)
    const sway=spring(delayed,'sway',twist+roll+.09*stride,dt,27,.52)
    const wave=spring(delayed,'wave',flap+.19*stride+.18*breath,dt,21,.38)
-   const safe=Math.asin(limit((J.wristR.y-.105-.153*g.weight)/L))
-   const carryPitch=-Math.min(safe,down)
-   const walking=mix(-.27,trailing,g.weight)
-   const baseYaw=mix(walking,.088-.014*g.weight,combat)
-   const basePitch=mix(mix(-safe,carryPitch,g.weight),rad*(43-12*g.weight+1.3*guardPulse),combat)
-   const yaw=mix(baseYaw,a.yaw,attack)
-   const elevation=mix(basePitch,a.pitch,attack)
+   const yaw=mix(.088+.078*g.weight,a.yaw,attack)
+   const elevation=mix(rad*(43-12*g.weight+1.3*guardPulse),a.pitch,attack)
    const dir=v(sin(yaw)*cos(elevation),sin(elevation),cos(yaw)*cos(elevation))
    if(hero&&attack&&o.slash&&o.slash<=.15)dir.applyAxisAngle(v(0,1,0),wrap((o.strikeYaw??o.angle)-g.heading))
-   const blade=hero?{rotation:bladeRotation(dir,tier),grip:J.wristR}:null
+   // Leave room behind the shoulders for the crossed straps. An elbow
+   // folds forward at the end of its backswing instead of entering the case.
+   if(hero&&!kneel&&!attack&&!hit&&!spell){
+     const slope=(neck.z-pelvis.z)/(neck.y-pelvis.y)
+     for(const tag of ['R','L']){
+       const elbow=J['elbow'+tag],wrist=J['wrist'+tag]
+       for(const p of [elbow,wrist]){
+         if(tag==='R'&&draw>.31)continue
+         const limit=pelvis.z+(p.y-pelvis.y)*slope-.046
+         if(p.z<limit+.04)p.z=limit+.04*Math.exp((p.z-limit-.04)*25)
+       }
+     }
+   }
+   const blade=hero?weaponPose(J,tier,draw,bladeLag,bladeRotation(dir,tier),o,g,scale):null
+   if(blade&&draw>0&&draw<1){
+     // Bring the forearm around the outside of the guard, in front
+     // of the back plane. Keep the hand on the grip throughout the lift.
+     const arm=J.shoulderR.clone().lerp(J.wristR,0.82)
+     arm.z+=0.348;arm.y-=0.37;arm.x-=0.28
+     J.elbowR.lerp(arm,blade.reach*(1-ease((draw-.69)/.31)))
+   }
+   if(hero&&!attack&&!hit&&!spell&&!kneel){
+     // Fold the elbow down as the hilt passes the shoulder. The hand
+     // stays on the grip and the blade keeps its combat trajectory.
+     if(draw>.81&&!o.roll){
+       const bend=hinge(J.shoulderR,J.wristR,v(.18,-1,-.12),.692)
+       J.elbowR.lerp(bend,ease((draw-.81)/.18)*ease(armReturn))
+     }
+     for(const tag of ['R','L']){
+       const elbow=J['elbow'+tag],sign=tag==='R'?-1:1
+       const mid=J['shoulder'+tag].clone().lerp(J['wrist'+tag],.5)
+       const bend=(elbow.x-mid.x)*sign*.4-(elbow.y-mid.y)*.54-(elbow.z-mid.z)
+       if(bend<.004){
+         elbow.x+=sign*(.004-bend)*.88
+         elbow.y-=(.004-bend)*1.2
+       }
+     }
+     // The grip centre is in the palm. Turn the cuff across the grip
+     // so the end cap clears the sleeve while the elbow stays bent.
+     if(draw>.20&&!o.roll){
+       const axis=v(0,1,0).applyQuaternion(blade.rotation)
+       const side=J.elbowR.clone().sub(J.wristR).projectOnPlane(axis).normalize()
+       const cuff=J.wristR.clone().addScaledVector(side,.145)
+       blade.cuff=J.wristR.clone().lerp(J.elbowR,.38).lerp(cuff,ease((draw-.20)/.08))
+     }
+   }
    return {J,g,blade,air,attack,cast,shout,hit,fall,prone,flap,wave,sway,twist,vertical,pitch,
      hair:toss-bob-.25*chest.z,headPitch,lagSide,breath,smithing,roll,handOpen:thrust*cast*(1-attack)}
  }
@@ -303,7 +406,8 @@ function transitions(){
    const next=o.dead?'fall':o.roll?'roll':o.slash?'cut'+o.combo:hit?'hit':o.cast?
      (o.shout?'shout':'cast'):o.talking?'talk':g.moving?g.rate>3?'run':'walk':o.guard?'guard':'idle'
    const pivot=Math.abs(wrap(g.desired-aim))>.46
-   if(g.still||g.reset||o.roll||(!dt&&mode!==next)){
+   const boundary=dt&&prior&&!g.still&&!g.reset&&(mode!==next||pivot)?prior:null
+   if(g.still||g.reset||o.roll&&mode===next||(!dt&&mode!==next)){
      remaining=0
    }else if(dt&&prior&&(mode!==next||pivot)){
      duration=hit?.04:o.slash?.065:.12
@@ -350,5 +454,6 @@ function transitions(){
      remaining=Math.max(0,remaining-dt)
    }
    prior=J;mode=next;aim=g.desired
+   return boundary
  }
 }

@@ -108,10 +108,11 @@ export async function checks(){
  {
    const g=setup(4),p=g.p
    p.mp=0;cast(g,4);eq('empty',p.cd[4],0)
-   g.input.keys.add('KeyW')
+   // Charge on a clear lane beside the boss.
+   g.input.keys.add('KeyD')
    for(let j=0;j<361;j++){g.time+=1/60;stepPlayer(g,1/60)}
    eq('charge',p.charge,1)
-   g.input.keys.clear();p.z=-62.7;p.mp=0
+   g.input.keys.clear();p.x=0;p.z=-62.7;p.mp=0
    trigger(g);eq('power cut',p.cut,6)
    const before=g.boss.hp
    cast(g,4);for(let j=0;j<60;j++)advanceHits(g,1/60)
@@ -149,8 +150,10 @@ export async function checks(){
    const target={x:p.x,z:p.z-2,hp:100}
    g.foes=[target];accompany(g,.05)
    eq('helper damage',100-target.hp,power(p)*.4)
-   g.foes=[b];p.z=b.z+3;h.wait=0;accompany(g,.05)
-   eq('helper boss damage',b.max-b.hp,power(p)*.4*(zone===1?.25:1))
+   g.foes=[b];p.z=b.z+3;h.wait=0
+   // Arrival outside the camera is followed by a run to assisting range.
+   for(let i=0;i<180&&b.hp===b.max;i++)accompany(g,1/60)
+   eq('helper boss damage '+[zone,h.x,h.z,b.x,b.z,dist(h,b),h.vx,h.vz],b.max-b.hp,power(p)*.4*(zone===1?.25:1))
    station(g);accompany(g,.05);eq('no reset',p.hp,30)
  }
  eq('roster',helpers.length,7)

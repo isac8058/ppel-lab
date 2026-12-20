@@ -1,3 +1,4 @@
+import {contact,travel,friction,orient,placeFree,vacant,dissolve,arc} from './bodies.js'
 import {segment,sealUp,sealTick,illusions,clearCopies} from './seals.js'
 import {styles,attackPower} from './data/regions.js'
 import {signature,strike,decay,animateField} from './signatures.js'
@@ -16,6 +17,7 @@ export function populate(g){
    if(size!==1)actor.root.scale.setScalar(size)
    const e={...data,index,actor,size,boss,memory:p.zone===1,max:data.hp,home:{x:data.x,z:data.z},
      poise:100,stagger:0,breaks:boss?p.staggerCounts[p.zone]||0:0,angle:0,walk:0,flash:0,swing:0,timer:.65,state:'idle',phase:0,seen:false,stripped:0,mist:0,showFor:0}
+   placeFree(g,e)
    if(data.minion)g.foes.splice(g.foes.indexOf(g.boss),0,e)
    else g.foes.push(e)
    return e
@@ -42,9 +44,13 @@ export function waves(g,dt){
  if(g.release||minions(g).length>4)return
  const r=regions[b.final?b.pendingWaves.shift():g.p.zone],angle=bearing(b,g.p)+.72+n*.76
  for(let j=0;j<4;j++){
-   const a=angle+j*Math.PI/2,o={x:b.x,z:b.z}
-   g.world.move(o,4.35*Math.sin(a),4.35*Math.cos(a),.42)
-   const m=r.mobs[j],e=b.spawn({...m,...o,minion:true,hp:m.hp*.46},-2-n*4-j)
+   const base=angle+j*Math.PI/2,m=r.mobs[j],o={x:b.x,z:b.z}
+   for(let k=0;k<48;k++){
+     const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/24
+     o.x=b.x+4.35*Math.sin(a);o.z=b.z+4.35*Math.cos(a)
+     if(vacant(g,{...m,minion:true},o.x,o.z))break
+   }
+   const e=b.spawn({...m,...o,minion:true,hp:m.hp*.46},-2-n*4-j)
    e.angle=bearing(e,g.p);e.rise=.47;e.timer=1.19+j*.14
    e.actor.root.scale.setScalar(.01)
    g.fx.summon(e,r.color)
@@ -53,7 +59,7 @@ export function waves(g,dt){
 }
 function move(g,e,d){
  const {x,z}=e
- g.world.move(e,d*Math.sin(e.angle),d*Math.cos(e.angle),e.boss?1.18:.42)
+ travel(g,e,d*Math.sin(e.angle),d*Math.cos(e.angle))
  if(e.state==='idle'){
    const moved=dist(e,{x,z})
    if(moved>.00001){
@@ -114,8 +120,7 @@ function drift(g,b,a,d){
  const o={x:b.x,z:b.z}
  g.world.move(o,d*Math.sin(a),d*Math.cos(a),1.18)
  if(dist(o,b.home)>13)return false
- b.x=o.x;b.z=o.z
- return true
+ return travel(g,b,o.x-b.x,o.z-b.z)
 }
 function blink(g,b){
  g.fx.summon(b,0x64f6bc)
@@ -125,7 +130,10 @@ function blink(g,b){
    const o={x:b.x,z:b.z}
    g.world.move(o,10*Math.sin(a),10*Math.cos(a),1.18)
    if(dist(b,o)<8||dist(o,b.home)>12||dist(o,g.p)>13)continue
-   b.x=o.x;b.z=o.z;break
+   const face=bearing(o,g.p)
+   if(!vacant(g,b,o.x,o.z,face))continue
+   if(g.companion&&contact(g.companion,{...b,...o,solidYaw:face})?.gap<2.5)continue
+   b.x=o.x;b.z=o.z;b.angle=face;b.solidYaw=face;b.blinked=g.time;b.startX=b.x;b.startZ=b.z;break
  }
  b.angle=bearing(b,g.p);b.blink=4.5
  g.fx.summon(b,0x64f6bc)
@@ -134,10 +142,17 @@ function blink(g,b){
 function kite(g,b,d,dt){
  b.evade=Math.max(0,(b.evade||0)-dt)
  const face=bearing(b,g.p)
- if(d<6&&!b.evade){
+ if(b.retreat>0){
+   const step=Math.min(b.retreat,dt*16)
+   if(!drift(g,b,b.escapeAngle,step))b.retreat=0
+   else b.retreat-=step
+ }else if(d<6&&!b.evade){
    b.evade=3
    for(const side of [0,1,-1,1.55,-1.55,2.1,-2.1])
-     if(drift(g,b,face+Math.PI+side,8)){g.fx.ring(b,3,0xffb860,.5);break}
+     if(dist({x:b.x+8*Math.sin(face+Math.PI+side),z:b.z+8*Math.cos(face+Math.PI+side)},b.home)<=13){
+       b.escapeAngle=face+Math.PI+side;b.retreat=8
+       g.fx.ring(b,3,0xffb860,.5);break
+     }
  }else{
    const side=b.orbit||1
    const angle=face+side*(Math.PI/2+Math.max(-1.24,Math.min(1.4,(12.9-d)*.43)))
@@ -153,10 +168,15 @@ function bossAI(g,e,d,dt){
  if(!e.final&&(p.stage!==7||dist(p,e.home)>16)){
    if(e.seen){
      clearCopies(g,e);endWave(g);e.waves=e.fightTime=0
-     g.sound.song?.('field');g.world.move(e,e.home.x-e.x,e.home.z-e.z,1.18)
+     g.sound.song?.('field');e.retreat=0
      Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0,chainIndex:0,blink:4.5,wind:0})
      for(const h of g.hazards)g.fx.remove(h.mesh)
      g.hazards=[]
+   }
+   const home=dist(e,e.home)
+   if(home>.01){
+     const u=Math.min(1,dt*7/home)
+     travel(g,e,(e.home.x-e.x)*u,(e.home.z-e.z)*u)
    }
    return
  }
@@ -193,7 +213,7 @@ function bossAI(g,e,d,dt){
    }else e.walk=0
    if(e.timer<=0&&d<profile.range)warn(g,e)
  }else if(e.state==='charge'){
-   if(d>2.65)move(g,e,Math.min(d-2.65,dt*21))
+   move(g,e,Math.min(.3,Math.max(0,e.timer+dt),dt)*21)
    if(e.timer<=0){e.state='idle';e.timer=.13}
  }else if(e.timer<=0){
    if(['stuck','exposed','landed','rest'].includes(e.state)){
@@ -214,7 +234,7 @@ function smallAI(g,e,d,dt){
  const fly=e.kind==='bat'||e.kind==='drone',p=g.p
  if(e.state==='leap'){
    const t=1-Math.max(0,e.timer)/.415
-   e.lift=Math.sin(t*Math.PI)*(fly?-.45:.73)
+   e.lift=fly?-.45*Math.sin(t*Math.PI):arc(t*.415,.415)
    if(d>1)move(g,e,dt*(fly?9:6))
    if(d<1.58&&!e.touched){
      e.touched=true
@@ -244,6 +264,7 @@ export function updateEnemies(g,dt){
  const p=g.p
  decay(g,dt)
  if(p.dead)return
+ dissolve(g)
  g.hazards=g.hazards.filter(h=>{
    h.delay-=dt
    if(!h.owner.hp||h.owner.caught||h.owner.stagger&&h.delay>0){g.fx.remove(h.mesh);return false}
@@ -270,10 +291,12 @@ export function updateEnemies(g,dt){
    return true
  })
  for(const e of g.foes){
-   const d=dist(p,e)
+   if(!e.clone)friction(g,e,dt)
+   const d=dist(p,e),heading=e.angle
    e.travel=null
    e.wind=Math.max(0,(e.wind||0)-dt)
    e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.squash=Math.max(0,(e.squash||0)-dt)
+   if(e.boss)e.solidYaw=heading
    if(e.clone){
      if(e.hp&&e.owner.hp){
        e.angle=bearing(e,p)
@@ -293,6 +316,8 @@ export function updateEnemies(g,dt){
    }
    else if(e.boss)bossAI(g,e,d,dt)
    else if(d<36||dist(e,e.home)>.25)smallAI(g,e,d,dt)
+   if(e.boss&&e.hp>0&&e.blinked!==g.time)orient(g,e,heading,dt)
+   if(e.boss)e.solidYaw=undefined
    if(e.travel==null||e.state!=='idle')e.walk=0
    if(e.hp>0&&d<15&&e.walk&&e.state==='idle'&&g.time>=(e.stepAt||0)){
      g.sound.play('step',e.boss?.47:.26,e.boss?.67:1.2,e)
@@ -308,8 +333,10 @@ export function updateEnemies(g,dt){
    }else e.footBeat=0
    e.actor.root.visible=d<38&&e.fall!==1
    e.weak=p.eye>0||e.reveal>0
-   if(e.actor.root.visible)e.actor.pose(e,g.time+e.home.x)
+
  }
+ dissolve(g)
+ for(const e of g.foes)if(!e.clone&&e.actor.root.visible)e.actor.pose(e,g.time+e.home.x)
  if(g.foes.some(e=>(e.minion||e.clone)&&!e.hp))g.foes=g.foes.filter(e=>{
    if(!(e.minion||e.clone)||e.hp)return true
    g.scene.remove(e.actor.root)

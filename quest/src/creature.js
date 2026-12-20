@@ -1,3 +1,4 @@
+import {arc} from './bodies.js'
 import {ease,limit,mix,wrap} from './motion.js'
 const {sin,cos,PI}=Math
 
@@ -82,7 +83,7 @@ export function creature(name,boss,body,joint,shadow){
        for(let i=0;i<2;i++)arms[i].rotation.z=(i?1:-1)*(.17*sin(2*t+i)+.94*wind)
        twist=.22*sin(t*2)
      }else if(name==='wraith'){
-       y+=o.state==='landed'?-1.31:.25+.19*sin(2*t)+.21*wind
+       y+=mix(.32+.15*sin(2*t)+.21*wind,-1.31,o.contact??Number(o.state==='landed'))
        joint.Orbit.rotation.y=t*1.48
        joint.Orbit.rotation.z=.13*sin(t*2)
        joint.Signal.visible=sin(t*17)>.04||!!o.wind
@@ -124,7 +125,7 @@ export function creature(name,boss,body,joint,shadow){
    }
    const bend=.3*impact+fall*1.58
    body.rotation.set(lean*(1-fall)+cos(toward)*bend,twist,roll*(1-fall)-sin(toward)*bend,'YXZ')
-   body.position.y=y+(o.lift||0)+(boss?.29:.17)*fall
+   body.position.y=y+(o.lift||0)+arc((o.fall||0)/2.33,1/2.33)
    sy=Math.max(.52,sy)
    const fade=1-.64*fall*fall,across=fade/Math.sqrt(sy)
    body.scale.set(across,fade*sy,across)

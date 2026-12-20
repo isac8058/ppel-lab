@@ -34,7 +34,11 @@ def duel(g):
             log.append([i,round(t,2),st['bossHP'],st['hp'],st['mp']])
             last=i
         charging=i==4 and st['charge']<1
-        hold('a',charging);hold('j',not charging)
+        boss=st['foes'][-1]
+        distance=math.hypot(boss['x']-st['x'],boss['z']-st['z'])
+        hold('a',charging)
+        hold('w',not charging and i<0 and distance>2.7)
+        hold('j',not charging)
         if st['freeze'] or st['roll'] or st['slow']:p.wait_for_timeout(40);continue
         if charging:
             if not st['immune']:k('Shift')

@@ -166,7 +166,9 @@ def timing(browser):
     g=Game(browser,'pc')
     g.films=0
     tag='B2' if 'watch8b' in sys.argv else 'botA6' if 'repeat8b' in sys.argv else 'botA5'
+    if 'r9' in sys.argv:tag='r9'+os.environ.get('R9_RUN','A')
     p,k=g.p,g.k
+    if 'r9' in sys.argv:p.evaluate(Path('test/r9trace.js').read_text(encoding='utf8'))
     if 'guardlog' in sys.argv:
         # Observe the rendered pose without overriding any input or simulation state.
         p.evaluate("""()=>{
@@ -259,12 +261,18 @@ def timing(browser):
             assert time.perf_counter()-begin<110,st
             if st['mode']=='skill':g.mode('play');continue
             if i==1 and any(st['unsealed']) and not any(st[t] for t in ('roll','freeze','slow','immune','stagger')):
-                # Cross the shield line during the windup, then turn and strike the crystal.
+                # Roll past the empty flank while the shield faces the warning.
                 b=st['foes'][-1]
                 if b['wind']>.29 and math.hypot(b['x']-st['x'],b['z']-st['z'])<3.9:
-                    p.keyboard.down('w');k('Shift');p.keyboard.up('w')
+                    p.keyboard.down('a');p.keyboard.down('w');k('Shift');p.keyboard.up('w');p.keyboard.up('a')
                     p.wait_for_timeout(50)
                     continue
+            if i==2 and 'r9' in sys.argv:
+                # Follow the real spirit after a blink and fight at sword range.
+                boss=st['foes'][-1]
+                chase=not st['roll'] and math.hypot(st['x']-boss['x'],st['z']-boss['z'])>1.45
+                if chase:p.keyboard.down('w')
+                else:p.keyboard.up('w')
             if i==3:
                 boss=st['foes'][-1]
                 dist=math.hypot(st['x']-boss['x'],st['z']-boss['z'])
@@ -284,6 +292,7 @@ def timing(browser):
             if st.get('warnings') and not (st['roll'] or st['immune'] or st['slow'] or st['freeze']):
                 warning=min(st['warnings'],key=lambda w:w['delay'])
                 if warning['delay']<=.17 and (warning['type']!='leap' or st['hp']<68):
+                    if i==1:p.keyboard.down('a');p.keyboard.down('w')
                     if i==3:
                         # Stay inside the 16 m ring when a backward roll would cross it.
                         yaw=p.evaluate('__game.inspect().yaw')
@@ -293,6 +302,7 @@ def timing(browser):
                         else:key='s'
                         for direction in key:p.keyboard.down(direction)
                     k('Shift')
+                    if i==1:p.keyboard.up('a');p.keyboard.up('w')
                     if i==3:
                         for direction in key:p.keyboard.up(direction)
                     p.wait_for_timeout(38)
@@ -315,9 +325,11 @@ def timing(browser):
             if i>=3 and st['mp']>=14 and not st['cd'][3]:k('4')
             if i==4 and st['charge']==1 and not st['cd'][4]:k('5')
             p.wait_for_timeout(55)
+        if i==2 and 'r9' in sys.argv:p.keyboard.up('w')
         p.keyboard.up('j')
         end=time.perf_counter()
         if 'trace' in sys.argv:Path(f'test/r8b_{tag}_progress.json').write_text(json.dumps(p.evaluate("runTrace.battles")),encoding='utf8')
+        if 'r9' in sys.argv:print('contacts',p.evaluate('r9'))
         print('waves',g.s()['waves'],'casts',g.s()['casts'],'hits',g.s()['hitsTaken'],'dodges',g.s()['perfectDodges'])
         assert g.s()['bossHP']==0 and g.s()['cleared']==i+1
         assert g.s()['waves']==3 and not g.s()['minions']
@@ -367,6 +379,10 @@ def timing(browser):
     if 'trace' in sys.argv:
         from r8log import record
         record(g,'8b_'+tag)
+    if 'r9' in sys.argv:
+        contact=p.evaluate('r9')
+        print('contacts',contact)
+        Path(f'test/{tag}_contacts.json').write_text(json.dumps(contact,indent=2))
     print(f"final return dialogue {now-last:.2f} s")
     print(f"total {now-start:.2f} s video panel {g.films:.2f} s excluding films {now-start-g.films:.2f} s game clock {st['elapsed']:.2f} s deaths {st['deaths']} hits {st['hitsTaken']} perfectDodges {st['perfectDodges']}")
     if 'guardlog' in sys.argv:
