@@ -599,3 +599,49 @@ body:has(.dialog) #generator,body:has(.dialog) #help{display:none}
  #together{top:34.25%;font-size:clamp(1rem,5.55vw,1.53rem)}
  #hud:has(#together:not([hidden])) #condition{top:30.25%}
 }
+
+#introBoss,#sigil{left:50%;transform:translateX(-50%);text-align:center;border:1px solid #efc369;background:linear-gradient(110deg,#0a1835ed,#21213ae8);color:#fff7d4;border-radius:.56rem;pointer-events:none}
+#introBoss{bottom:18%;padding:.74em 1.4em;line-height:1.62;width:max-content;max-width:87%;word-break:keep-all;text-wrap:balance}
+#introBoss b{font-size:1.32em;color:#ffdc87}
+#sigil{padding:.29em .65em;font-weight:bold;font-size:.91em;transform:translate(-50%,-100%);border-color:currentColor;white-space:nowrap}
+#sigil svg{vertical-align:middle}
+#boss.duel .hp:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 3px),#181531 calc(16.6667% - 3px) 16.6667%)}
+#boss.duel small{z-index:1}
+#hud .spell.dim{filter:grayscale(1);opacity:.48}
+@keyframes selectSpell{50%{outline-offset:6px;filter:brightness(1.72);box-shadow:0 0 19px 7px #ffe975}}
+#hud .spell.lit{animation:selectSpell .78s ease-in-out infinite;outline:3px solid #fff49c;outline-offset:2px}
+#hud:has(#introBoss:not([hidden])) #hint,#hud:has(#introBoss:not([hidden]))~#notice{display:none}
+#hud:has(.duel):has(#hint:not([hidden]))~#notice{top:65%}
+#hud:has(.duel) #condition{white-space:normal}
+#hud:has(.duel) #help{display:none}
+#boss.duel{width:min(47vw,37rem)}
+@media(max-aspect-ratio:1/1){
+ #hud.mobile #introBoss{bottom:32%;font-size:.93rem}
+ #hud.mobile #boss.duel{width:94vw;font-size:.94rem;top:11.75rem}
+ #hud.mobile #boss.duel #adds{display:inline-block}
+ #hud.mobile:has(.duel) #map{width:5.3rem}
+ #hud.mobile:has(.duel) #condition{top:18.5rem}
+ #hud.mobile:has(.duel) #task{display:none}
+ #hud.mobile:has(.duel)~#notice{font-size:.9rem;max-width:96%;white-space:normal;text-align:center;width:max-content}
+}
+
+.dialog .choices button.primary{color:#162338;text-shadow:none}
+.dialog .choiceBook{color:#ffe2a0;font-weight:bold;display:flex;align-items:center;gap:.45em;margin:.72em 0}
+.dialog .choices{display:flex;flex-wrap:wrap;gap:.62rem}
+.dialog .choices button{padding:.55em .92em;min-height:2.8rem}
+@media(max-width:499px){
+ #hud:has(#boss:not([hidden])) #introBoss,#hud:has(#boss:not([hidden])) #hint,
+ #hud:has(#boss:not([hidden]))~#notice{
+   top:18.4rem;bottom:auto;max-width:94vw;width:max-content;padding:.55em .87em;
+   line-height:1.45;font-size:.92rem;word-break:keep-all;text-wrap:balance
+ }
+ #hud:has(#boss:not([hidden])) #introBoss{top:18.55rem}
+ #hud:has(#boss:not([hidden])) #introBoss b{font-size:1.15em}
+ #hud:has(#boss:not([hidden])) #hint{top:18.6rem}
+ #hud.mobile:has(.duel):has(#boss:not([hidden]))~#notice{top:18rem}
+ #hud.mobile:has(.duel):has(#boss:not([hidden])):has(#hint:not([hidden]))~#notice{top:22.9rem}
+ #hud:has(.duel) #sigil{left:auto!important;right:3vw;top:15.55rem!important;transform:none;padding:.15em .5em;font-size:.84em}
+ #hud:has(#boss:not([hidden])) #condition{left:var(--gap);top:10.11rem;transform:none;max-width:66vw;font-size:.83em}
+ .dialog .offer{padding:1rem}
+ .dialog .offer .choices button{font-size:.92rem;padding:.46em .75em}
+}

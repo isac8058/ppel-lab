@@ -197,6 +197,17 @@ for(let zone=-1;zone<=4;zone++){
        w.camera(cam,p,a*1.8+j*.012,.44+.55*Math.cos(a*2.8),false,false,1/60)
      check()
    }
+   if(zone===4){
+     p.duel=true;p.cleared=5;p.stage=7;w.sync(p)
+     for(let i=0;i<360;i++){
+       const a=i*Math.PI/90,r=12.6*Math.sin(a*.5)
+       w.move(p,r*Math.sin(a)-p.x,-66+r*Math.cos(a)-p.z)
+       assert(w.valid(p.x,p.z),'gate arena '+i)
+       for(let j=0;j<12;j++)w.camera(cam,p,a*2.1+j*.014,.41+.49*Math.sin(a*3),false,false,1/60)
+       check()
+     }
+     p.duel=false;p.cleared=0
+   }
    if(zone>=0){
      for(const gate of w.gates){
        p.stage=3;p.books=gate.key==='shrine'?[]:[zone];p.defeated=[]
@@ -217,7 +228,7 @@ console.log({objects,pushed,penetrations,samples,inside,actors})
 console.log(stats)
 assert.equal(inside+penetrations,0)
 for(const r of stats){
- assert.equal(r.count,3840)
+ assert.equal(r.count,4200)
  assert.equal(r.over,0)
  assert.equal(r.opaque+r.faded,r.count)
  assert(r.opaque>0&&r.near>0)

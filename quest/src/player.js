@@ -2,7 +2,7 @@ import {creature} from './creature.js'
 import {cutout,loadCutout,people} from './cutout.js'
 import {helpers,assigned} from './data/helpers.js'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+
 import {village,at,regions} from './data/regions.js'
 import {height} from './world.js'
 import {blades} from './items.js'
@@ -25,14 +25,20 @@ export function gain(g,n){
  g.commit()
 }
 export async function models(){
- const loader=new GLTFLoader()
+ let loader
+ const sculpted=new Set([...regions.map(r=>r.boss),'decay'])
  const lib={},requests={}
- const request=key=>people.includes(key)?loadCutout(key):
-   loader.loadAsync('./assets/models/'+key+'.glb').then(g=>g.scene)
+ async function request(key){
+   if(people.includes(key))return loadCutout(key)
+   if(sculpted.has(key))return (await import('./bosses/'+key+'.js')).default()
+   loader??=new (await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader()
+   return (await loader.loadAsync('./assets/models/'+key+'.glb')).scene
+ }
  const load=keys=>Promise.all(keys.map(key=>requests[key]??=request(key)
    .then(data=>lib[key]=data).catch(e=>{delete requests[key];throw e})))
  let faces
  const villageParty=helpers.filter(h=>h.region==='village').map(h=>h.model)
+ actor.forFinal=()=>load(['decay',...new Set(regions.flatMap(r=>r.mobs.map(m=>m.kind)))])
  actor.available=name=>!!lib[name]
  actor.forLand=(zone,books)=>{
    if(zone<0)return
@@ -114,7 +120,7 @@ export async function models(){
    }
    if(joint.Hood)joint.Hair.attach(joint.Hood)
    if(joint.Tool)joint.ArmR.attach(joint.Tool)
-   const boss=regions.some(r=>r.boss===name),machine=['bat','drone','wolf'].includes(name)
+   const boss=sculpted.has(name),machine=['bat','drone','wolf'].includes(name)
    const shadow=new T.Mesh(new T.CircleGeometry(boss?1.68:.63,16),new T.MeshBasicMaterial({color:0x251831,opacity:.21,transparent:true,depthWrite:false}))
    shadow.rotation.x=-Math.PI/2;shadow.position.y=.044;root.add(shadow)
    const bat=name==='bat',hover=name==='drone'
@@ -138,27 +144,39 @@ export async function models(){
    const armor=name==='king'?new T.Mesh(new T.IcosahedronGeometry(1,1),
      new T.MeshBasicMaterial({color:0xffbb58,wireframe:true,transparent:true,depthWrite:false})):null
    if(armor){root.add(armor);armor.position.y=2.4;armor.scale.set(2.45,2.62,1.78)}
-   if(name==='mist')mat.transparent=true
+   if(name==='mist'||name==='decay'){
+     mat.transparent=true
+     const shade=mat.onBeforeCompile
+     if(name==='mist'){
+       mat.customProgramCacheKey=()=>'mist'
+       mat.onBeforeCompile=shader=>{
+         shade(shader)
+         shader.vertexShader='varying float altitude;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n altitude=(modelMatrix*vec4(transformed,1.)).y;')
+         shader.fragmentShader='varying float altitude;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=smoothstep(-.36,1.85,altitude);\n#include <opaque_fragment>')
+       }
+     }
+   }
    const animate=creature(name,boss,body,joint,shadow)
    function pose(o,t){
      if(armor){
        armor.visible=!o.stripped&&o.hp>0
        armor.rotation.y=.32*t;armor.material.opacity=.42+.12*Math.sin(t*3)
      }
-     if(name==='mist'){
-       const hidden=o.mist>0&&!o.weak&&o.hp>0
-       mat.opacity=hidden?.46:1
+     if(name==='mist'||name==='decay'){
+       const hidden=o.clone||o.mist>0&&!o.weak&&!o.reveal&&o.hp>0
+       for(const part of Object.values(joint))part.children[0].visible=!hidden&&part!==joint.Veil
+       mat.opacity=hidden?.63:1
        body.position.x=hidden?.39*Math.sin(t*5):0
        shadow.material.opacity=hidden?.04:.21
      }
      const wind=o.wind?1-o.wind/o.windLength:0
-     root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=(o.walk?o.travel:o.angle)||0
-     if(o.flash>0)mat.emissive.setScalar(2.14)
+     root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=(o.walk&&!boss?o.travel:o.angle)||0
+     if(o.flash>0)mat.emissive.setScalar(name==='decay'?.35:2.14)
      else if(o.wind)mat.emissive.setHex(0xff0922).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
      else mat.emissive.setHex(boss?0x10091a:0)
      if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.09
      if(machine)mat.userData.diode.scale.setScalar(.9+.39*Math.sin(t*12))
-     if(o.memory)mat.color.set(0x8ed5ff)
+     if(o.memory&&!boss)mat.color.set(0x8ed5ff)
      spot.visible=!!o.weak;spot.rotation.y=t*4
      if(o.weak){spot.position.set(0,boss?2.41:bat||hover?1.56:.87,boss?1.37:.69);spot.scale.setScalar(1+.21*Math.sin(9*t))}
      animate(o,t,root.rotation.y)
@@ -184,7 +202,7 @@ export function stepPlayer(g,dt){
  for(const f of ['roll','immune','slash','chain','eye','flash','cast','buffer','recovery'])p[f]=Math.max(0,p[f]-dt)
  if(swing&&!p.slash)p.recovery=.102
  p.cd=p.cd.map(c=>Math.max(0,c-dt))
- p.mp=Math.min(maxMP(p),p.mp+Math.max(0,dt-p.cut)*1.8)
+ p.mp=g.boss?.seal===4?0:Math.min(maxMP(p),p.mp+Math.max(0,dt-p.cut)*1.8)
  p.cut=Math.max(0,p.cut-dt);p.forgot=Math.max(0,p.forgot-dt)
  const {hp,mp,eye,crit,immune,chain,combo}=p
  p.history.push({time:g.time,hp,mp,eye,crit,immune,chain,combo})
@@ -209,6 +227,10 @@ export function stepPlayer(g,dt){
      p.charge=Math.min(1,p.charge+walked/(5.6*6))
      if(p.charge>1-1e-9)p.charge=1
    }
+ }
+ if(p.duel){
+   const r=Math.hypot(p.x,p.z+66)
+   if(r>12.6)g.world.move(p,-p.x*(1-12.6/r),-(p.z+66)*(1-12.6/r))
  }
  if(g.stroke&&p.slash<=.15)g.resolveSwing()
  if(rolling&&!p.roll&&g.boss?.seen&&g.time-(g.manual??-9)>1.7)

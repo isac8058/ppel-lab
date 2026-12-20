@@ -63,19 +63,64 @@ export function creature(name,boss,body,joint,shadow){
      joint.ArmL.rotation.x=-.79*sin(phase+.46)*move+.52*wind-.82*sin(PI*u)
      joint.ArmR.rotation.x=.79*sin(phase+.46)*move+.52*wind-.82*sin(PI*u)
    }else if(boss){
-     const plant=Math.abs(step)**6
-     lean=.107*move-.30*wind+.38*attack
-     y+=.134*drive*drive
-     sy+=-.06*plant-.106*wind+.06*attack
-     roll=.072*drive-.11*wind+.109*attack
-     twist=.105*step-.41*wind+.55*attack
-     joint.LegL.rotation.x=.51*step+.11*wind
-     joint.LegR.rotation.x=-.51*step-.11*wind
-     joint.ArmL.rotation.x=-.44*step-.93*wind+.48*attack
-     joint.ArmR.rotation.x=.44*step-2.12*wind-1.6*attack
-     joint.ArmR.rotation.z=-.1-.56*wind-.97*attack
-     if(o.state==='charge')lean=.46
-     if(o.stagger){lean=1.16;y=.45;roll=.32}
+     const plant=Math.abs(step)**6,arms=[joint.ArmR,joint.ArmL]
+     if(name==='king'){
+       const lodged=o.state==='stuck'
+       const lift=o.wind?ease((1-o.wind/o.windLength)*1.38)*(1-ease((.14-o.wind)/.14)):0
+       roll=.094*drive-.062*lift
+       lean=.046*move-.11*lift+(lodged?.09:0)
+       joint.ArmR.rotation.x=-.32-1.31*lift+(lodged?.34:0)
+       joint.ArmL.rotation.x=.29*step-1.05*lift
+       y+=.091*plant
+     }else if(name==='golem'){
+       joint.ArmL.rotation.x=o.state==='exposed'?.98:o.stagger?1.13:0
+       joint.ArmR.rotation.x=.27*step-2.61*wind-1.19*attack
+       y+=.06*plant;lean=.07*move+.09*attack
+     }else if(name==='mist'){
+       y+=.14+.18*sin(2*t)+.24*wind
+       joint.Veil.rotation.z=.19*sin(2.9*t)
+       for(let i=0;i<2;i++)arms[i].rotation.z=(i?1:-1)*(.17*sin(2*t+i)+.94*wind)
+       twist=.22*sin(t*2)
+     }else if(name==='wraith'){
+       y+=o.state==='landed'?-1.31:.25+.19*sin(2*t)+.21*wind
+       joint.Orbit.rotation.y=t*1.48
+       joint.Orbit.rotation.z=.13*sin(t*2)
+       joint.Signal.visible=sin(t*17)>.04||!!o.wind
+       lean=.16*attack-.12*wind
+     }else if(name==='tyrant'){
+       lean=.115+.18*move+.19*wind+.17*attack
+       twist=(o.phase%2?1:-1)*(.83*wind-.98*attack)
+       joint.Tail.rotation.y=.42*sin(t*4)
+       joint.Tail.rotation.x=-lean*.66
+       for(let i=0;i<2;i++)arms[i].rotation.x=(i?1:-1)*(.38*step+.7*wind)-.63*attack
+       y+=.18*Math.abs(step)
+     }else if(name==='decay'){
+       y+=.19+.14*sin(t*2.3)
+       lean=.045*move-.065*wind+.12*attack
+       roll=.037*sin(t*1.6)
+       joint.ArmR.rotation.x=-1.57*wind-.31*attack
+       joint.ArmL.rotation.x=-.46*wind
+       joint.Shell.visible=o.seal===0
+       joint.Core.visible=o.stageIndex===5
+       joint.Core.scale.setScalar(1.65+.18*sin(t*7))
+       joint.Halo.rotation.z=t*.32
+       for(let j=0;j<5;j++){
+         const m=joint['Seal'+j],a=t*.32+j*1.257+.25
+         m.visible=o.order?.slice(o.stageIndex).includes(j)&&o.shattered!==j
+         m.position.set(3.04*cos(a),3.37+3.04*sin(a),-1)
+         m.scale.setScalar(j===o.seal?1.33:.94)
+         if(j<3){
+           const n=joint['Node'+j],phase=t*2+j*2*PI/3
+           n.visible=!!o.nodes?.[j]?.hp
+           n.position.set(2.8*sin(phase),2.1+.38*sin(phase+1),2.8*cos(phase))
+         }
+       }
+     }
+     if(joint.LegL){
+       joint.LegL.rotation.x=.52*step
+       joint.LegR.rotation.x=-.52*step
+     }
+     if(o.stagger||o.open>0){lean=.31;y+=.12;roll=.09+.044*sin(t*15);sy*=.81}
    }
    const bend=.3*impact+fall*1.58
    body.rotation.set(lean*(1-fall)+cos(toward)*bend,twist,roll*(1-fall)-sin(toward)*bend,'YXZ')
@@ -86,7 +131,7 @@ export function creature(name,boss,body,joint,shadow){
    shadow.scale.setScalar((1-.41*limit(y+(o.lift||0)))*fade)
    shadow.material.opacity=(o.mist&&!o.weak?.04:.21)*(1-.48*limit(y))*(1-fall)
    for(const [node,p] of origin){
-     node.position.copy(p)
+     if(!/decay(Seal|Node)/.test(node.name))node.position.copy(p)
      if(fall){
        node.position.multiplyScalar(1+fall*.72)
        node.position.z+=cos(toward)*fall*(boss?1.6:.53)

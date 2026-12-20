@@ -489,13 +489,13 @@ export function buildWorld(mobile,zone=-1){
      cam.lookAt(cam.parent?cam.parent.localToWorld(d):d)
      veil=0;lens=undefined
    }else{
-     const reach=o.stage===7?(tall?9.15:8.18):tall?7.4:6.45
+     const reach=o.duel?(tall?11.4:9.54):o.stage===7?(tall?9.15:8.18):tall?7.4:6.45
      const rise=cameraWalls.follow(cam,o,yaw,pitch,reach,dt)
      const pos=cam.position,h=height(o.x,o.z)
      const back=hypot(o.x-pos.x,o.z-pos.z),up=pos.y-h
      // Keep the forward direction defined even directly above the hero.
      const lead=T.MathUtils.lerp(back*(tall?.175:.37),tall?1.1:2.64,rise)
-     const look=1.62-(talking&&!tall?1.29:0)
+     const look=(o.duel?(tall?2.65:3.3):o.stage===7&&o.zone===0?2.68:o.stage===7&&(o.zone===1||o.zone===3)?(tall?2.26:2.64):1.62)-(talking&&!tall?1.29:0)
      const d=new T.Vector3(o.x+sin(yaw)*lead,h+look,o.z+cos(yaw)*lead)
      cam.lookAt(cam.parent?cam.parent.localToWorld(d):d)
 

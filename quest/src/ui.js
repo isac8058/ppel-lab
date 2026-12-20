@@ -124,6 +124,17 @@ export function makeUI(g){
    }
    show()
  }
+ function offer(i,open){
+   clearNotice()
+   const a=s()
+   panel('dialog',`<article class="conversation offer"><figure>${cameo('sage')}</figure><div>
+     <header>${icon('star')}${a.sage}</header><p>${safe(a.needBook)}</p>
+     <div class="choiceBook">${icon('lock')} ${safe(a.spellsList[i])}</div>
+     <div class="choices">${btn('readBook',a.readBook)}${btn('goGate',a.goGate+icon('right'),'primary')}</div>
+     </div></article>`,play)
+   advance=play
+   on('readBook',open);on('goGate',play)
+ }
  function powerLabel(i){
    if(!g.p.unsealed[i])return icon('lock')+' '+s().seal.replace('{n}','<strong>'+g.books[i].impactFactor.toFixed(1)+'</strong>')+' (IF)'
    return `${s().magicPower} <strong>${g.books[i].impactFactor.toFixed(1)}</strong> (IF)`
@@ -187,7 +198,7 @@ export function makeUI(g){
    const different=f.filmDoi&&f.filmDoi!==f.doi
    const subtitle=lang==='ko'||different?f.filmTitle[lang]:''
    const note=different?'<small class="filmNote">'+safe(f.filmNote[lang])+'</small>':''
-   const done=from==='bag'?bag:play
+   const done=typeof from==='function'?from:from==='bag'?bag:play
    const effect=a.effects[i].replace('{n}',value(g,i))
    panel('book modal',`<div class="folio ${grade}">${close()}
     <div class="page left">${trim}${sparks(grade)}${rank(grade)}
@@ -254,7 +265,7 @@ export function makeUI(g){
     ${config.contactUrl?`<a class="button" href="${config.contactUrl}">${s().contact}</a>`:''}</footer>`
  }
  function bindEnd(){
-   on('explore',()=>{g.sound.song('field');play()});on('restart',()=>{erase();g.start()})
+   on('explore',()=>{g.sound.resumeField();g.sound.song('field');play()});on('restart',()=>{erase();g.start()})
  }
  function contact(){
    const {address}=config.contactEmail,lines=config.contactEmail[lang]
@@ -272,9 +283,10 @@ export function makeUI(g){
        }
      })
    }
+   g.sound.accent('spell',.42,.91,.19)
    g.director.run('contact',3.38,()=>{
      const canvas=$('stage')
-     panel('farewell',markup+endButtons()+'<small>'+s().credit+'</small>',()=>{g.sound.song('field');play()})
+     panel('farewell',markup+endButtons()+'<small>'+s().credit+'</small>',()=>{g.sound.resumeField();g.sound.song('field');play()})
      view.prepend(canvas);bind();bindEnd()
    },0,markup)
    bind()
@@ -306,8 +318,17 @@ export function makeUI(g){
  }
 
  function toast(t){
+   if(g.boss?.seen&&$('introBoss')&&!$('introBoss').hidden&&g.mode==='play'){
+     if(t===g.s.wrong||g.s.broken.some(v=>t.startsWith(v)))$('introBoss').hidden=true
+   }
    clearTimeout(timeout);$('notice').textContent=t;$('notice').className='visible'
    timeout=setTimeout(()=>$('notice').className='',2200)
+ }
+ function introBoss(i){
+   const card=$('introBoss')
+   card.innerHTML='<b>'+ (i===5?s().lord:s().bosses[i])+' · '+s().types[i]+'</b><div>'+s().briefs[i]+'</div>'
+   card.hidden=false
+   card.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.91},{opacity:0}],{duration:2500}).onfinish=()=>card.hidden=true
  }
  function setup(){
    labels=[];floats=[]
@@ -320,7 +341,8 @@ export function makeUI(g){
    <div id="task">${icon('star')}<b id="goal"></b></div><div id="route"><span id="bearing">➤</span><span id="metersLeft"></span></div>
    <div id="help" hidden></div><div id="tools">${soundButton()}${orb('bag','bag',a.bag)}${orb('menu','menu',a.menu)}</div>
    <div id="map"><canvas width="240" height="240" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
-   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><span id="adds" hidden></span><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
+   <div id="introBoss" hidden></div><div id="sigil" hidden></div>
+   <div id="boss" hidden class="${g.p.duel?'duel':''}"><b id="bossTitle"></b><span id="adds" hidden></span><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
    <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
    <div id="labels"></div><div id="beats"></div><div id="together" hidden></div><div id="dodgeTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
@@ -335,6 +357,7 @@ export function makeUI(g){
    }
    if(g.mobile)g.input.stick($('stick'))
    on('prompt',()=>g.input.press('KeyE'))
+   if(g.p.duel)return
    for(const h of g.locals)labels.push({o:h,key:'helper',h:2.56,el:label('tag ally')})
    for(const [k,o] of Object.entries(points(g.p)))if(k!=='altar')labels.push({o,key:k,h:['gate','portal'].includes(k)?3.88:k==='sage'?3.09:2.81,el:label('tag')})
    for(const e of g.foes)if(!e.boss)labels.push({o:e,key:g.p.zone===1?'memoryBat':e.kind,h:e.kind==='drone'?2.88:e.kind==='bat'?2.39:2.05,el:label('tag enemy')})
@@ -504,11 +527,11 @@ export function makeUI(g){
        $(k).style.width=(p.level===12&&k==='xp'?100:n/m*100)+'%'
        txt(k+'T',k==='xp'?'':k.toUpperCase()+'   '+n+' / '+m)
      }
-     txt('goal',a.tasks[p.stage].replace('{name}',a.bosses[p.zone])+(p.stage===3?' · '+p.defeated.length+' / 5':''))
+     txt('goal',p.duel?a.lord:p.zone<0&&p.cleared===5&&!p.finished?a.goDoor:a.tasks[p.stage].replace('{name}',a.bosses[p.zone])+(p.stage===3?' · '+p.defeated.length+' / 5':''))
      $('route').hidden=p.stage===6
      $('bearing').style.transform='rotate('+(g.yaw-bearing(p,goal)-Math.PI/2)+'rad)'
      txt('metersLeft',Math.round(dist(p,goal))+' m')
-     txt('place',p.zone<0?a.town:a.zones[p.zone])
+     txt('place',p.duel?a.door:p.zone<0?a.town:a.zones[p.zone])
      if(p.zone<0||p.stage===3&&p.defeated.length>0)$('help').hidden=true
      else if(p.stage===3||p.stage===7){
        $('help').hidden=false
@@ -517,6 +540,8 @@ export function makeUI(g){
      for(let i=0;i<spells.length;i++){
        const cd=p.cd[i],locked=!p.books.includes(i)
        const button=$('spell'+i)
+       button.classList.toggle('lit',!!b?.hinted&&b.seal===i)
+       button.classList.toggle('dim',b?.seal===1&&i!==1)
        button.hidden=locked;button.querySelector('em').hidden=!!p.unsealed[i]
        if(button.seal!==!!p.unsealed[i]){
          button.seal=!!p.unsealed[i]
@@ -526,20 +551,23 @@ export function makeUI(g){
      }
      const near=nearby(g),show=(near||g.restoring)&&g.mode==='play'
      $('prompt').hidden=!show
-     if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?a.depart:near==='portal'?a.return:a.talk))
+     if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?(p.cleared===5&&!p.finished?a.door:a.depart):near==='portal'?a.return:a.talk))
      $('boss').hidden=!b?.seen||b.hp<=0
      if(!$('boss').hidden){
+       const i=p.duel?5:p.zone
+       const crest=p.duel?(b.stageIndex===5?a.core:a.stamp+' '+(b.stageIndex+1)+'/5 · '+a.seals[b.seal>=0?b.seal:b.shattered]):''
+       txt('bossTitle',(p.duel?a.lord:a.bosses[i])+' · '+a.types[i]+(crest?' · '+crest:''))
        const remaining=minions(g).length
        $('adds').hidden=false
        txt('adds',a.minions+' '+remaining)
        $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
        $('poise').style.width=b.poise+'%'
-       $('poise').parentElement.hidden=b.breaks>=2&&!b.stagger
-       txt('warning',b.stagger?a.stun+' '+Math.ceil(b.stagger)+a.sec:a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
+       $('poise').parentElement.hidden=b.final||b.breaks>=2&&!b.stagger
+       txt('warning',b.open?a.stun+' '+Math.ceil(b.open)+a.sec:b.stagger?a.stun+' '+Math.ceil(b.stagger)+a.sec:a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
        const timer=(label,n)=>label+' '+Math.ceil(n)+a.sec
        const state=[b.kind==='king'&&(b.stripped?timer(a.stripped,b.stripped):a.armor),
          p.oxide&&timer(a.oxidized,p.oxide),p.forgot&&a.forgot,
-         b.mist&&(p.eye?a.detected:timer(a.hidden,b.mist)),noisy(g)&&a.jammed,p.cut&&timer(a.stopped,p.cut)].filter(Boolean)
+         b.mist&&(p.eye||b.reveal?a.detected:a.hidden),noisy(g)&&a.jammed,p.cut&&(b.final?a.stopped:timer(a.stopped,p.cut))].filter(Boolean)
        txt('condition',state.join(' · '))
      }
      $('condition').hidden=$('boss').hidden||!$('condition').textContent
@@ -550,10 +578,22 @@ export function makeUI(g){
        $('spell4').classList.toggle('charging',n<100)
      }
    }
+   const badge=$('sigil')
+   badge.hidden=!(b?.final&&b.seal>=0&&b.hp>0)
+   if(!badge.hidden){
+     if(badge.index!==b.seal){
+       badge.index=b.seal
+       badge.innerHTML=icon(spells[b.seal].icon)+' '+a.seals[b.seal]
+       badge.style.color='#'+regions[b.seal].color.toString(16).padStart(6,'0')
+     }
+     v.set(b.x,height(b.x,b.z)+7.05,b.z).applyMatrix4(g.scene.matrixWorld).project(g.cam)
+     badge.style.left=Math.max(52,Math.min(innerWidth-52,(1+v.x)*innerWidth/2))+'px'
+     badge.style.top=Math.max(innerHeight*(g.mobile?.31:.19),(1-v.y)*innerHeight/2)+'px'
+   }
    occupied.length=0
    for(const {o,key,h,el} of labels){
      if(g.restoring&&!o.data||dist(p,o)>15||(b?.seen&&o.level&&!o.minion)||o.hp===0||g.mode!=='play'){if(!el.hidden)el.hidden=true;continue}
-     const name=o.data?o.data.name:o.level?a[key]+'  Lv '+o.level:a[key]
+     const name=key==='gate'&&p.cleared===5&&!p.finished?a.door:o.data?o.data.name:o.level?a[key]+'  Lv '+o.level:a[key]
      if(o.level){
        if(el.dataset.hp!=o.hp){el.innerHTML=name+'<div><i style="width:'+100*o.hp/o.max+'%"></i></div>';el.dataset.hp=o.hp}
      }else if(el.textContent!==name)el.textContent=name
@@ -573,5 +613,6 @@ export function makeUI(g){
    })
    if(!g.mobile||!g.mapTime||g.time>=g.mapTime){minimap(p);g.mapTime=g.time+.065}
  }
- return {together,panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,impacts,advance:()=>advance?.(),back:()=>back?.()}
+ function clearNotice(){clearTimeout(timeout);$('notice').className='';$('notice').textContent=''}
+ return {offer,clearNotice,introBoss,together,panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,impacts,advance:()=>advance?.(),back:()=>back?.()}
 }

@@ -1,3 +1,5 @@
+import {drawOrder,introduction} from './seals.js'
+import {maxHP,maxMP} from './player.js'
 import {display} from './display.js'
 import {director} from './scenes.js'
 import {roll,treasure,threats,resolveSwing,advanceHits} from './combat.js'
@@ -104,9 +106,12 @@ function controls(){
 const worlds=new Map()
 function switchWorld(zone){
  g.sound.clear()
+ if(g.arena)g.scene.remove(g.arena.group)
  if(g.world)g.scene.remove(g.world.scene)
  if(!worlds.has(zone))worlds.set(zone,buildWorld(g.mobile,zone))
  g.world=worlds.get(zone);g.world.activate();g.scene.add(g.world.scene)
+ g.world.scene.visible=!g.p?.duel
+ if(g.p?.duel)g.scene.add(g.arena.group)
  g.universe.fog=g.world.fog
  // Each portal leads to a radial path in its own local coordinate system.
  const a=regions[zone]?.angle||0,r=zone<0?0:224
@@ -116,6 +121,7 @@ function switchWorld(zone){
 async function start(data){
  if(g.mode==='loading')return
  g.mode='loading'
+ g.sound.resumeField()
  g.sound.unlock()
  if(!data){
    g.director.art('intro_lab')
@@ -132,13 +138,31 @@ async function start(data){
  g.p=player(data);g.started=true;saveTimer=0
  g.freeze=g.slow=g.trauma=g.red=g.shock=g.trail=g.cutSeconds=0
  g.finishing=g.pending=null;g.sceneLog=[];g.display.reset()
+ if(data?.duel&&!data.finished&&data.cleared===5)return enterDuel()
+ g.p.duel=false
  enter(g.p.zone,true)
  if(!data){
    g.director.run('intro',4.85,()=>{g.sound.song('field');g.ui.play()})
  }else{
    g.sound.song('field')
-   if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)finish(g)
+   if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)introduction(g)
  }
+}
+async function enterDuel(){
+ const {p}=g
+ if(p.cleared!==5||p.finished)return
+ g.ui.panel('loading','<div class="loading">PPEL</div>')
+ try{
+   const [module]=await Promise.all([import('./arena.js'),g.actor.forFinal(),g.actor.forLand(4,g.books)])
+   g.arena??=module.circuitCourt()
+ }
+ catch{g.ui.play();g.ui.toast(g.s.fail);return}
+ p.order??=new URLSearchParams(location.search).get('test')==='1'?[0,1,2,3,4]:drawOrder()
+ Object.assign(p,{duel:true,zone:4,defeated:[0,1,2,3,4],x:0,z:-56,angle:Math.PI,hp:maxHP(p),mp:maxMP(p),dead:0,fall:0,immune:1,flash:0})
+ g.freeze=g.slow=0
+ enter(4,true)
+ g.sound.song('final');g.sound.play('boss',.68,1,g.boss,true)
+ g.ui.introBoss(5)
 }
 function enter(zone,resume=false){
  const p=g.p
@@ -156,10 +180,11 @@ function enter(zone,resume=false){
  }
  if(!resume){
    Object.assign(p,at(zone<0?[0,64.5]:entrance),{angle:Math.PI,zone,defeated:[],portal:p.portals[zone]||null})
-   g.sound.play('get')
+   if(zone<0&&p.cleared===5&&!p.finished)p.z=69
+   if(!g.sound.ending)g.sound.play('get')
  }
  Object.assign(p,{history:[],perfect:false,contactPhase:null,recovery:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
- g.stroke=null;g.restoring=0;g.manual=-9
+ g.stroke=null;g.restoring=0;g.manual=-9;g.red=g.shock=g.trauma=0
  switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
@@ -194,6 +219,11 @@ function frame(ms){
    for(const e of g.foes){
      if(e.flash>0){e.flash=Math.max(0,e.flash-real);e.actor.pose(e,g.time)}
    }
+   if(p.duel&&g.finishing){
+     g.boss.fall=Math.min(1,1-g.slow/1.2)
+     g.boss.actor.pose(g.boss,g.time)
+     g.fx.step(dt);render(dt,real);return
+   }
    chargeTime(g,dt);waves(g,dt)
    advanceHits(g,dt)
    if(delta&&!g.freeze){
@@ -214,7 +244,7 @@ function simulate(dt){
    }else if(g.p.dead)revive(g,dt)
    else{
      stepPlayer(g,dt)
-     if(g.freeze)return
+     if(g.freeze||g.finishing&&g.p.duel)return
      treasure(g)
      if(g.p.stage===2&&g.p.z<62)g.ui.hint(1)
      if(g.mode==='play'&&!g.p.dead)projectiles(g,dt)
@@ -244,7 +274,8 @@ function render(dt,real){
      cameraSilhouette(g.hero,g.cam.userData.heroFade)
      poseHelpers(g);g.life(p,g.time,k,!g.started)
    }
-   g.world.lightScene(p,g.cam,g.time,!g.started,k,g.display.level)
+   if(p.duel)g.arena.update(g)
+   else g.world.lightScene(p,g.cam,g.time,!g.started,k,g.display.level)
    if(g.trauma>0&&g.mode==='play'){
      const amp=.027*g.trauma**2
      if(g.sound.settings.shake){g.cam.rotateZ(amp*Math.sin(last*.085));g.cam.rotateX(amp*Math.cos(last*.124));g.cam.rotateY(amp*Math.sin(last*.157))}
@@ -259,8 +290,16 @@ function expose(){
  if(new URLSearchParams(location.search).get('test')!=='1')return
  window.__game={
   inspect:()=>g,
+  final:async()=>{
+    if(!g.started)await start({zone:-1,met:true,finished:true,cleared:5,sword:4})
+    g.ui.panel('loading','')
+    Object.assign(g.p,{level:11,sword:4,books:[0,1,2,3,4],unsealed:Array(5).fill(true),shown:Array(5).fill(true),
+      cleared:5,met:true,finished:false,seals:0,order:null})
+    await g.actor.prepare(g.p,g.books)
+    return enterDuel()
+  },
   panners:()=>g.sound.positions(),
-  state:()=>({...g.p,rank:rank(g.p),minions:minions(g).length,waves:g.boss?.waves||0,casts:g.boss?.casts||[],freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
+  state:()=>({...g.p,seal:g.boss?.seal,open:g.boss?.open,rank:rank(g.p),minions:minions(g).length,waves:g.boss?.waves||0,casts:g.boss?.casts||[],freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
    music:g.sound.name,playing:g.sound.active?.name,paused:g.sound.paused,settings:g.sound.settings,
    quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero?.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
@@ -278,7 +317,7 @@ async function init(){
  g.display=display(g,renderer);addEventListener('resize',resize)
  g.universe.add(g.scene);g.scene.add(g.cam);switchWorld(-1)
  ;[g.actor,g.books]=await Promise.all([models(),loadSpellbooks()])
- g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
+ g.enterDuel=enterDuel;g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
  g.attack=buffer=>attack(g,buffer);g.resolveSwing=()=>resolveSwing(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);g.world.sync(g.p);save(g)}
  g.ui.title();expose()
  renderer.setAnimationLoop(frame)

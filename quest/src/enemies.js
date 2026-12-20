@@ -1,3 +1,5 @@
+import {segment,sealUp,sealTick,illusions,clearCopies} from './seals.js'
+import {styles,attackPower} from './data/regions.js'
 import {signature,strike,decay,animateField} from './signatures.js'
 import * as T from 'three'
 import {regions,arena,at,dist,restored} from './data/regions.js'
@@ -10,11 +12,20 @@ export function populate(g){
  if(!r||restored(p))return
  function spawn(data,index,boss=false){
    const actor=g.actor(data.kind);g.scene.add(actor.root);actor.root.visible=false
-   const e={...data,index,actor,boss,memory:p.zone===1,max:data.hp,home:{x:data.x,z:data.z},
+   const size=data.kind==='wraith'?1.4:data.kind==='golem'?1.2:1
+   if(size!==1)actor.root.scale.setScalar(size)
+   const e={...data,index,actor,size,boss,memory:p.zone===1,max:data.hp,home:{x:data.x,z:data.z},
      poise:100,stagger:0,breaks:boss?p.staggerCounts[p.zone]||0:0,angle:0,walk:0,flash:0,swing:0,timer:.65,state:'idle',phase:0,seen:false,stripped:0,mist:0,showFor:0}
    if(data.minion)g.foes.splice(g.foes.indexOf(g.boss),0,e)
    else g.foes.push(e)
    return e
+ }
+ if(p.duel){
+   const stageIndex=p.seals||0
+   const b=g.boss=spawn({kind:'decay',level:12,hp:segment*6,...at(arena),final:true,order:p.order,stageIndex},-1,true)
+   b.hp=segment*(6-stageIndex);b.spawn=spawn;b.seen=true
+   sealUp(g,b)
+   return
  }
  r.mobs.forEach((m,i)=>{if(!p.defeated.includes(i))spawn(m,i)})
  g.boss=spawn({kind:r.boss,level:r.level,hp:r.hp,...at(arena)},-1,true)
@@ -26,10 +37,10 @@ export function waves(g,dt){
  if(!b?.seen||!b.hp||g.p.dead||g.finishing)return
  b.fightTime=(b.fightTime||0)+dt
  const n=b.waves||0
- if(n===3||b.fightTime<3-1e-8||n===1&&b.hp>b.max*.66||n===2&&b.hp>b.max*.33)return
+ if(b.final?!b.pendingWaves?.length:n===3||b.fightTime<3-1e-8||n===1&&b.hp>b.max*.66||n===2&&b.hp>b.max*.33)return
  // A full wave waits for four places, including when one blow crosses both thresholds.
  if(g.release||minions(g).length>4)return
- const r=regions[g.p.zone],angle=bearing(b,g.p)+.72+n*.76
+ const r=regions[b.final?b.pendingWaves.shift():g.p.zone],angle=bearing(b,g.p)+.72+n*.76
  for(let j=0;j<4;j++){
    const a=angle+j*Math.PI/2,o={x:b.x,z:b.z}
    g.world.move(o,4.35*Math.sin(a),4.35*Math.cos(a),.42)
@@ -67,8 +78,11 @@ function fill(h){
  m.material.opacity=.21+.11*t
 }
 function warn(g,e){
- const p=g.p,attacks=regions[p.zone].attacks,cycle=[attacks[0],'sweep',...attacks.slice(1)],type=cycle[e.phase++%cycle.length]
- e.state=type;e.timer=type===attacks[0]?.9:type==='sweep'?.65:.78
+ const p=g.p,i=e.final?e.seal:p.zone,attacks=regions[i].attacks
+ const cycle=[...(!e.final?[attacks[0]]:[]),...(i===3?[]:['sweep']),...attacks.slice(1)]
+ const type=cycle[e.phase++%cycle.length]
+ e.state=type;e.timer=styles[i].wind
+ if(i===2)e.mist=999
  telegraph(g,e,e.timer)
  if(type===attacks[0])return signature(g,e,type)
  function mark(o,geo,angle,test,delay=0,life=.22){
@@ -83,26 +97,64 @@ function warn(g,e){
    q=>Math.abs((q.x-x)*Math.cos(a)-(q.z-z)*Math.sin(a))<w/2&&Math.abs((q.x-x)*Math.sin(a)+(q.z-z)*Math.cos(a))<l/2,delay)
  const {x,z}=p,t=Math.PI
  switch(type){
-  case 'sweep':circle(e.x,e.z,5.4);break
+  case 'sweep':circle(e.x,e.z,i===0?7:5.4);break
   case 'acid':for(const j of [-1,0,1])circle(x+j*4,z-j*j*2,2.2,0,0,1.65);break
-  case 'rush':line(e.x+5*Math.sin(e.angle),e.z+5*Math.cos(e.angle),3.4,10,e.angle);break
+  case 'quake':circle(e.x,e.z,7);circle(e.x,e.z,10,7,.26);break
   case 'grid':for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)line(x+j*4,z+k*4,2.7,2.7,0);break
   case 'wall':for(const j of [-1,0,1])line(x,z+j*5,2.6,17,t/2,j*.28+.28);break
   case 'spores':for(let j=0;j<6;j++)circle(x+Math.cos(j*1.25)*j,z+Math.sin(j*1.25)*j,1.68,0,j*.19,1.4);break
   case 'bloom':for(let j=0;j<5;j++)circle(e.x+3.62*Math.sin(j*1.257),e.z+3.62*Math.cos(j*1.257),1.97);break
-  case 'pulse':for(let j=0;j<4;j++)line(e.x,e.z,1.8,21,j*t/4,j*.22);break
+  case 'pulse':for(let j=0;j<4;j++)line(x,z,1.8,26,j*t/4,j*.11);break
   case 'beams':for(const j of [-1,0,1])line(x+4*j,z,1.86,19,.16);break
   case 'storm':for(let j=0;j<7;j++)circle(x+Math.sin(j)*j,z+Math.cos(j)*j,2.35,0,j*.15);break
   case 'nova':circle(e.x,e.z,5.25);circle(e.x,e.z,12,7,.45);break
  }
 }
+function drift(g,b,a,d){
+ const o={x:b.x,z:b.z}
+ g.world.move(o,d*Math.sin(a),d*Math.cos(a),1.18)
+ if(dist(o,b.home)>13)return false
+ b.x=o.x;b.z=o.z
+ return true
+}
+function blink(g,b){
+ g.fx.summon(b,0x64f6bc)
+ const base=bearing(b,b.home)
+ for(let j=0;j<12;j++){
+   const a=base+(j+1)*2.4
+   const o={x:b.x,z:b.z}
+   g.world.move(o,10*Math.sin(a),10*Math.cos(a),1.18)
+   if(dist(b,o)<8||dist(o,b.home)>12||dist(o,g.p)>13)continue
+   b.x=o.x;b.z=o.z;break
+ }
+ b.angle=bearing(b,g.p);b.blink=4.5
+ g.fx.summon(b,0x64f6bc)
+ if(!g.p.eye)illusions(g,b,b.final?3:2)
+}
+function kite(g,b,d,dt){
+ b.evade=Math.max(0,(b.evade||0)-dt)
+ const face=bearing(b,g.p)
+ if(d<6&&!b.evade){
+   b.evade=3
+   for(const side of [0,1,-1,1.55,-1.55,2.1,-2.1])
+     if(drift(g,b,face+Math.PI+side,8)){g.fx.ring(b,3,0xffb860,.5);break}
+ }else{
+   const side=b.orbit||1
+   const angle=face+side*(Math.PI/2+Math.max(-1.24,Math.min(1.4,(12.9-d)*.43)))
+   if(!drift(g,b,angle,dt*7.55)){
+     b.orbit=-side
+     drift(g,b,bearing(b,b.home),dt*6)
+   }
+ }
+ b.angle=bearing(b,g.p)
+}
 function bossAI(g,e,d,dt){
  const p=g.p
- if(p.stage!==7||dist(p,e.home)>16){
+ if(!e.final&&(p.stage!==7||dist(p,e.home)>16)){
    if(e.seen){
-     endWave(g);e.waves=e.fightTime=0
+     clearCopies(g,e);endWave(g);e.waves=e.fightTime=0
      g.sound.song?.('field');g.world.move(e,e.home.x-e.x,e.home.z-e.z,1.18)
-     Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0})
+     Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0,chainIndex:0,blink:4.5,wind:0})
      for(const h of g.hazards)g.fx.remove(h.mesh)
      g.hazards=[]
    }
@@ -110,22 +162,52 @@ function bossAI(g,e,d,dt){
  }
  if(!e.seen){
    if(d>10)return
-   e.seen=true;g.sound.song?.(p.zone===4?'final':'boss');e.timer=1.1;g.sound.play('boss',.68,1,e,true)
-   g.ui.dialog('bossName',[g.s.threat[p.zone]],()=>{g.ui.play();g.ui.hint(2)})
+   e.seen=true;g.sound.song?.('boss');e.timer=1.1;g.sound.play('boss',.68,1,e,true)
+   g.ui.dialog('bossName',[g.s.threat[p.zone]],()=>{
+     g.ui.play();g.ui.introBoss(p.zone)
+     if(p.zone===2){e.mist=999;illusions(g,e,2)}
+   })
    return
  }
+ if(e.final&&sealTick(g,e,dt))return
+ const i=e.final?e.seal:p.zone,profile=styles[i]
+ e.reveal=Math.max(0,(e.reveal||0)-dt)
+ if(i===2){
+   e.blink=(e.blink??4.5)-dt
+   if(e.blink<=0)blink(g,e)
+   if(p.eye&&e.copies?.length)clearCopies(g,e)
+ }
+ if(i===3&&e.state!=='landed'&&(d>3.4||e.timer<=1.1))kite(g,e,d,dt)
  if(e.state==='idle'){
-   e.angle=bearing(e,p)
-   if(d>3.39){move(g,e,dt*4.8)}
-   else e.walk=0
-   if(e.timer<=0&&d<6)warn(g,e)
+   const target=bearing(e,p)
+   if(i===1){
+     const a=target-e.angle,turn=dt*70*Math.PI/180
+     e.angle+=Math.max(-turn,Math.min(turn,Math.atan2(Math.sin(a),Math.cos(a))))
+   }else e.angle=target
+   if(i===2){
+     if(d>3.4)drift(g,e,e.angle+.85,dt*profile.speed)
+   }else if(i!==3&&d>3.35){
+     if(i===4&&d>6.4&&e.timer<.96){
+       e.state='charge';e.timer=.3
+     }else move(g,e,dt*profile.speed)
+   }else e.walk=0
+   if(e.timer<=0&&d<profile.range)warn(g,e)
  }else if(e.state==='charge'){
-   move(g,e,dt*20)
-   if(e.timer<=0){e.state='idle';e.timer=2.4}
+   if(d>2.65)move(g,e,Math.min(d-2.65,dt*21))
+   if(e.timer<=0){e.state='idle';e.timer=.13}
  }else if(e.timer<=0){
+   if(['stuck','exposed','landed','rest'].includes(e.state)){
+     e.state='idle';e.timer=profile.rest;return
+   }
    e.swing=.5
-   if(e.state==='rush'){e.state='charge';e.timer=.45}
-   else{e.state='idle';e.timer=e.hp<e.max*.5?2.17:2.6}
+   if(i===0){e.state='stuck';e.timer=1.6;g.fx.ring(e,7,0xffaf51,.59)}
+   if(i===1){e.state='exposed';e.timer=2}
+   if(i===2){e.state='idle';e.timer=profile.rest;e.reveal=1.5}
+   if(i===3||i===4){
+     e.chainIndex=((e.chainIndex||0)+1)%3
+     if(e.chainIndex){e.state='idle';e.timer=profile.rest}
+     else{e.state=i===3?'landed':'rest';e.timer=i===3?2:1.2}
+   }
  }
 }
 function smallAI(g,e,d,dt){
@@ -184,7 +266,7 @@ export function updateEnemies(g,dt){
    }
    h.mesh.material.color.set(h.type==='acid'?0xa7ec48:0xffad54);h.mesh.material.opacity=.8
    h.cd-=dt
-   if(h.test(p)&&h.cd<=0){hurt(g,+((5+p.zone)*1.8).toFixed(1),g.boss.angle);h.cd=.94}
+   if(h.test(p)&&h.cd<=0){hurt(g,attackPower(g),g.boss.angle);h.cd=.94}
    return true
  })
  for(const e of g.foes){
@@ -192,6 +274,13 @@ export function updateEnemies(g,dt){
    e.travel=null
    e.wind=Math.max(0,(e.wind||0)-dt)
    e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.squash=Math.max(0,(e.squash||0)-dt)
+   if(e.clone){
+     if(e.hp&&e.owner.hp){
+       e.angle=bearing(e,p)
+       e.actor.pose(e,g.time)
+     }
+     continue
+   }
    if(e.hp<=0)e.fall=Math.min(1,e.fall+dt*2.33)
    else if(e.caught){e.walk=0;e.lift=.19+.09*Math.sin(g.time*16)}
    else if(e.rise>0){
@@ -218,11 +307,11 @@ export function updateEnemies(g,dt){
      e.footBeat=beat
    }else e.footBeat=0
    e.actor.root.visible=d<38&&e.fall!==1
-   e.weak=p.eye>0
+   e.weak=p.eye>0||e.reveal>0
    if(e.actor.root.visible)e.actor.pose(e,g.time+e.home.x)
  }
- if(g.foes.some(e=>e.minion&&!e.hp))g.foes=g.foes.filter(e=>{
-   if(!e.minion||e.hp)return true
+ if(g.foes.some(e=>(e.minion||e.clone)&&!e.hp))g.foes=g.foes.filter(e=>{
+   if(!(e.minion||e.clone)||e.hp)return true
    g.scene.remove(e.actor.root)
    return false
  })

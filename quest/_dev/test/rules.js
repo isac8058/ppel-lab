@@ -126,12 +126,12 @@ export async function rules(){
    Object.assign(e,{boss:true,phase:0,state:'idle',timer:0,poise:100,breaks:0,max:e.hp,stagger:0,swing:0})
    updateEnemies(g,.01)
    const mark=g.hazards[0]
-   eq(mark.mesh.material.color.getHex(),0xff1735,'red');eq(mark.delay,.9,'signature warning')
-   eq(mark.test(p),true,'in field');updateEnemies(g,.79)
+   eq(mark.mesh.material.color.getHex(),0xff1735,'red');eq(mark.delay,[1.1,.79,.53,.67,.35][zone],'signature warning')
+   eq(mark.test(p),true,'in field');updateEnemies(g,mark.delay-.11)
    if(avoid)roll(g)
    updateEnemies(g,.12)
    eq(e.poise,100,'wait for counter')
-   eq(p.hp,avoid?75:70-(5+zone)*1.8,'signature damage')
+   eq(p.hp,avoid?75:70-(5+zone)*1.8*[1.5,1,1,1,.6][zone],'signature damage')
    eq(p.hitsTaken,avoid?0:1,'boss contact')
    if(avoid){
      p.roll=0;g.resolveSwing=()=>resolveSwing(g)

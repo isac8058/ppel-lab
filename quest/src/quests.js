@@ -1,7 +1,9 @@
+import {introduction,gate} from './seals.js'
 import {at,dist,points,restored,arena,regions} from './data/regions.js'
 import {canForge,forge} from './items.js'
 import {maxHP,maxMP} from './player.js'
 export function quest(p){
+ if(p.duel)return 7
  if(!p.met)return 0
  if(p.zone<0)return p.finished?6:1
  if(!p.books.includes(p.zone))return 2
@@ -14,6 +16,7 @@ export function target(g){
 }
 export function nearby(g){
  const p=g.p,all=points(p)
+ if(p.duel)return
  if(p.zone<0){
    const local=g.locals.find(h=>dist(p,h)<2.3&&dist(p,h)<dist(p,all.gate))
    if(local)return local
@@ -29,9 +32,9 @@ export function nearby(g){
 }
 export function finish(g){
  const {p,ui,s}=g
- g.sound.song('newworld')
- g.director.run('arrival',4.32,()=>ui.dialog('sage',[...s.final,s.entry],()=>{
-   p.finished=true;g.sound.play('level');ui.ending();g.commit()
+
+ g.director.run('arrival',4.32,()=>ui.dialog('sage',[s.openedGate,...s.final,s.entry],()=>{
+   p.finished=true;g.sound.accent('level',.56,1);ui.ending();g.commit()
  }))
 }
 export function interact(g){
@@ -43,6 +46,10 @@ export function interact(g){
  function learn(i){
    if(!p.books.includes(i))p.books.push(i)
    g.sound.play('get');g.commit();ui.acquired(i)
+ }
+ if(p.zone<0&&p.cleared===5&&!p.finished){
+   if(who==='gate')return gate(g)
+   if(who==='sage')return introduction(g)
  }
  if(who==='sage'){
    if(!p.met)ui.dialog(who,s.intro,()=>{p.met=true;g.commit();ui.play()})
@@ -65,6 +72,6 @@ export function interact(g){
  }
  if(who==='portal'){
    g.enter(-1)
-   if(p.cleared===regions.length&&!p.finished)finish(g)
+   if(p.cleared===regions.length&&!p.finished)introduction(g)
  }
 }

@@ -1,4 +1,12 @@
 const ko={
+ types:['파워형','방어형','교란형','원거리형','스피드형','최종 보스'],lord:'열화의 군주',
+ briefs:['느리지만 한 방이 무거워요. 내려찍은 뒤가 빈틈이에요.','앞은 방패가 막아요. 공격을 피한 뒤 등을 노리세요.','분신 사이로 숨어요. 진짜는 공격하는 순간 드러나요.','멀리서 쏘고 물러나요. 세 번 쏜 뒤 내려앉을 때 다가가세요.','빠르게 세 번 베어요. 딱 맞춰 피하면 비틀거려요.','인장 다섯 개를 맞는 마법서로 깨야 해요.'],
+ challenge:['다섯 땅을 되찾았군. 하지만 아직 끝이 아닐세.','신세계의 문 앞에 열화의 군주가 깨어났네. 산화와 망각과 은폐와 잡음과 단선의 힘을 모두 지닌 존재일세.','검만으로는 벨 수 없네. 인장마다 맞는 마법서를 펼치게. 자네가 본 논문이 열쇠일세.'],
+ needBook:'봉인된 마법서가 남았네. 영상을 보면 인장이 한 번에 크게 깎이네. 그대로 가도 좋네.',readBook:'책 펼치기',goGate:'문으로 가기',watchBoost:'영상을 보면 마법력이 더해져요.',
+ advice:['산화 갑옷이 검을 튕겨내요. MnO₂ 산소 포획으로 벗기세요.','기억이 지워지고 있어요. CuO 멤리스터 기억으로 되돌리세요.','진짜가 안개에 숨었어요. 그래핀 감지로 찾으세요.','잡음 핵 세 개가 막고 있어요. 유도탄으로 지우세요.','전원이 끊겼어요. 걷거나 굴러서 벚꽃 마찰전기를 모아 터뜨리세요.'],
+ broken:['산소를 빼앗았어요. 산화 인장이 깨졌어요.','기억이 돌아왔어요. 망각 인장이 깨졌어요.','진짜를 찾았어요. 은폐 인장이 깨졌어요.','잡음이 걷혔어요. 잡음 인장이 깨졌어요.','마찰전기가 폭풍이 되었어요. 단선 인장이 깨졌어요.'],
+ wrong:'이 인장에는 통하지 않아요.',finishNow:'지금이에요. 필살기로 끝내세요.',openedGate:'열화의 군주가 쓰러졌네. 신세계의 문이 열리네.',
+ seals:['산화','망각','은폐','잡음','단선'],stamp:'인장',core:'심장부',door:'신세계의 문',goDoor:'신세계의 문으로 가기',blocked:'방어',stuck:'철퇴 회수',exposed:'방패 내림',rest:'숨 고르기',landed:'재충전',retry:'마지막 인장부터 다시 시작합니다',
  opening:['인쇄 회로가 빛나는 순간, 새로운 세계로 가는 문이 열렸다.','이곳은 인쇄전자와 AI와 로봇과 자연이 함께 사는 PPEL의 세계.'],
  entry:'다섯 땅이 모두 되살아났네. 오늘부터 자네는 PPEL의 연구원일세.',
  certificate:'PPEL 연구실 입문 증서',certify:'위 사람은 다섯 땅을 되살리고 PPEL의 새로운 세계에 들어왔기에 이 증서를 드립니다',
@@ -63,6 +71,14 @@ const ko={
  reset:'새 게임을 시작하면 이전 기록이 사라집니다',cancel:'취소',talk:'대화',pick:'줍기',fail:'파일을 불러오지 못했습니다',videoFail:'이 브라우저에서 영상을 재생할 수 없습니다',map:'지도',hold:'길게 눌러 연속 공격'
 }
 const en={
+ types:['Power','Guard','Trick','Ranged','Speed','Final Boss'],lord:'Sovereign of Decay',
+ briefs:['Slow but powerful. Strike after the hammer falls.','The shield guards the front. Dodge and strike from behind.','It hides among doubles. Watch for the real spirit when it strikes.','It fires from afar and retreats. Close in as it lands after three shots.','Three quick slashes. A perfect dodge makes it stumble.','Break all five seals with the right grimoires.'],
+ challenge:['You reclaimed all five lands. But your journey is not over yet.','The Sovereign of Decay has awakened at the New World Gate. It commands oxidation, oblivion, concealment, noise and broken circuits.','A sword alone cannot harm it. Open the right grimoire for each seal. The papers you studied hold the key.'],
+ needBook:'You still have sealed grimoires. Watching the films helps you take a bigger bite out of each seal. You can also go on as you are.',readBook:'Open book',goGate:'Go to the gate',watchBoost:'Watch the film to add magic power.',
+ advice:['Oxide armor deflects your blade. Strip it with MnO₂ Oxygen Capture.','Your memories are fading. Restore them with CuO Memristor Memory.','The real one is in the mist. Find it with Graphene Sensing.','Three noise cores guard the seal. Clear them with homing bolts.','Power is out. Walk or roll to charge Cherry Blossom Triboelectricity and release it.'],
+ broken:['Oxygen captured. The oxidation seal broke.','Memories restored. The oblivion seal broke.','You found the real one. The concealment seal broke.','The noise is gone. The noise seal broke.','Your charge became a storm. The broken circuit seal broke.'],
+ wrong:'That spell cannot break this seal.',finishNow:'Now! Finish it with a special attack.',openedGate:'The Sovereign of Decay has fallen. The New World Gate is opening.',
+ seals:['Oxidation','Oblivion','Mist','Noise','Power cut'],stamp:'Seal',core:'Core',door:'New World Gate',goDoor:'Reach the New World Gate',blocked:'Blocked',stuck:'Hammer lodged',exposed:'Shield down',rest:'Resting',landed:'Recharging',retry:'Resuming at the last seal',
  opening:['When the printed circuit lit up, a door to a new world opened.','This is the world of PPEL, where printed electronics, AI, robots and nature live together.'],
  entry:'All five lands are restored. From today, you are a researcher of PPEL.',
  certificate:'PPEL Lab Entry Certificate',certify:'This certifies that the bearer restored the five lands and entered the new world of PPEL',
