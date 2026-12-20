@@ -1,3 +1,4 @@
+import {creature} from './creature.js'
 import {cutout,loadCutout,people} from './cutout.js'
 import {helpers,assigned} from './data/helpers.js'
 import * as T from 'three'
@@ -9,7 +10,7 @@ export const maxHP=p=>100+12*(p.level-1),maxMP=p=>40+6*(p.level-1)
 export const need=p=>100
 export const power=p=>4+2*(p.level-1)+blades[p.sword].attack
 export function player(data={}){
- return {perfectDodges:0,maxPerfectDodges:0,hitsTaken:0,shown:[],chests:[],special:0,materials:0,maxCombo:0,opened:data.books?.slice()||[],staggerCounts:[],streak:0,lastHit:-10,...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
+ return {perfectDodges:0,maxPerfectDodges:0,hitsTaken:0,shown:[],chests:[],special:0,held:0,materials:0,maxCombo:0,opened:data.books?.slice()||[],staggerCounts:[],streak:0,lastHit:-10,...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
   perfect:false,recovery:0,buffer:0,roll:0,immune:0,slash:0,chain:0,combo:0,cd:regions.map(()=>0),eye:0,crit:0,history:[],dead:0,flash:0,walk:0,cast:0}
 }
 export function gain(g,n){
@@ -138,6 +139,7 @@ export async function models(){
      new T.MeshBasicMaterial({color:0xffbb58,wireframe:true,transparent:true,depthWrite:false})):null
    if(armor){root.add(armor);armor.position.y=2.4;armor.scale.set(2.45,2.62,1.78)}
    if(name==='mist')mat.transparent=true
+   const animate=creature(name,boss,body,joint,shadow)
    function pose(o,t){
      if(armor){
        armor.visible=!o.stripped&&o.hp>0
@@ -149,40 +151,17 @@ export async function models(){
        body.position.x=hidden?.39*Math.sin(t*5):0
        shadow.material.opacity=hidden?.04:.21
      }
-     const step=o.walk?Math.sin(o.walk)*.65:0
      const wind=o.wind?1-o.wind/o.windLength:0
-     const action=o.swing?Math.sin(o.swing/.5*Math.PI):0
      root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=(o.walk?o.travel:o.angle)||0
      if(o.flash>0)mat.emissive.setScalar(2.14)
      else if(o.wind)mat.emissive.setHex(0xff0922).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
      else mat.emissive.setHex(boss?0x10091a:0)
-     const squash=Math.sin(Math.PI*Math.min(1,(o.squash||0)/.23))
-     body.scale.set(1+.19*squash,1-.32*squash,1+.19*squash)
-     body.rotation.z=0
      if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.09
      if(machine)mat.userData.diode.scale.setScalar(.9+.39*Math.sin(t*12))
      if(o.memory)mat.color.set(0x8ed5ff)
      spot.visible=!!o.weak;spot.rotation.y=t*4
      if(o.weak){spot.position.set(0,boss?2.41:bat||hover?1.56:.87,boss?1.37:.69);spot.scale.setScalar(1+.21*Math.sin(9*t))}
-     if(hover){
-       joint.ArmL.rotation.x=-.63+.47*Math.sin(t*3)
-       joint.ArmR.rotation.x=-.63-.47*Math.sin(t*3)
-     }
-     body.position.y=(bat||hover?1+.182*Math.sin(6*t):.018+.035*sin2(t)+Math.abs(step)*.103)+(o.lift||0)
-     body.rotation.x=(o.flash?-.15:0)+(o.fall||0)*1.57-.18*wind
-     if(name==='slime')body.scale.y+=.075*Math.sin(4*t)+(o.lift||0)*.21
-     if(joint.LegL){
-       joint.LegL.rotation.x=step;joint.LegR.rotation.x=-step
-       joint.ArmL.rotation.x=-step*.71-(o.cast?1.47:0)-action*.88
-       joint.ArmR.rotation.x=step*.71-wind*.84-action*1.94
-       joint.ArmR.rotation.z=-.103-wind*.37-action*.88
-       body.rotation.y=action*.35
-     }
-     if(bat){joint.ArmL.rotation.z=.66*Math.sin(14*t);joint.ArmR.rotation.z=-joint.ArmL.rotation.z}
-     if(boss){
-       body.rotation.z=o.stagger?.32:.033*Math.sin(3*t)
-       if(o.stagger>0){body.rotation.x=1.16;body.position.y=.45}
-     }
+     animate(o,t,root.rotation.y)
    }
    return {root,pose,joint,body}
  }
@@ -220,6 +199,11 @@ export function stepPlayer(g,dt){
    const distance=speed*(rolling||dt)
    const {x:oldX,z:oldZ}=p
    g.world.move(p,Math.sin(a)*distance,Math.cos(a)*distance)
+   if(rolling&&Math.hypot(p.x-oldX,p.z-oldZ)>.001){
+     for(const remaining of [.39,.265,.14,.045]){
+       if(p.roll<=remaining&&p.roll+rolling>remaining)g.fx?.rollDust?.(p)
+     }
+   }
    if(p.books.includes(4)){
      const walked=Math.min(distance,Math.hypot(p.x-oldX,p.z-oldZ))
      p.charge=Math.min(1,p.charge+walked/(5.6*6))

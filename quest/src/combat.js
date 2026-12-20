@@ -1,3 +1,4 @@
+import {charge,beats,scatter,endWave,finishRelease,colors} from './special.js'
 import {reach,halfArc,atAngle,cut,wrap,progress} from './motion.js'
 import * as T from 'three'
 import {dist,at,entrance,regions} from './data/regions.js'
@@ -78,7 +79,7 @@ export function threats(g){
      list.push({delay:h.delay,attack:h.attack||h,type:h.type})
  }
  for(const e of g.foes){
-   if(!e.hp||e.boss||e.attack?.dodged||!['leap','ready'].includes(e.state)||e.state==='leap'&&e.touched)continue
+   if(!e.hp||e.caught||e.boss||e.attack?.dodged||!['leap','ready'].includes(e.state)||e.state==='leap'&&e.touched)continue
    // Entry into the moving contact disc, including the transverse offset.
    const x=p.x-e.x,z=p.z-e.z,dx=Math.sin(e.angle),dz=Math.cos(e.angle)
    const along=x*dx+z*dz,cross=x*dz-z*dx
@@ -101,6 +102,7 @@ export function roll(g){
  for(const h of danger)h.attack.dodged=true
  const old=p.hp
  p.hp=Math.min(maxHP(p),+(old+maxHP(p)*.05).toFixed(2))
+ charge(g,.5)
  p.perfectDodges++;p.maxPerfectDodges=Math.max(p.maxPerfectDodges,p.perfectDodges)
  p.perfect=true;g.slow=.4;g.ui.toast(g.s.perfect);g.trail=.4;g.director?.afterimage();g.sound.play('cut')
  if(p.hp>old)g.ui.float(p,'+'+(+(p.hp-old).toFixed(2))+' HP','heal',2.48)
@@ -109,7 +111,7 @@ export function roll(g){
 export function treasure(g){
  const p=g.p
  if(p.zone<0||p.chests[p.zone]||dist(p,{x:.63,z:13})>2.24)return
- p.chests[p.zone]=true;p.materials++;p.gold+=25;p.special=Math.min(1,p.special+.5)
+ p.chests[p.zone]=true;p.materials++;p.gold+=25;charge(g,10)
  g.fx.ring(p,2.8,0xffcf54,.64);g.sound.play('get')
  g.ui.toast(g.s.chest+' · '+g.s.gold+' +25 · '+g.s.ore+' +1 · '+g.s.special+' +50%')
  g.commit()
@@ -120,7 +122,7 @@ export function stagger(g,e,amount){
  if(e.poise)return
  e.breaks=(e.breaks||0)+1;g.p.staggerCounts[g.p.zone]=e.breaks
  e.stagger=3;e.state='down';e.timer=3;e.walk=e.swing=0
- g.hazards=g.hazards.filter(h=>{if(h.delay<=0)return true;g.fx.remove(h.mesh);return false})
+ g.hazards=g.hazards.filter(h=>{if(h.delay<=0||h.owner!==e)return true;g.fx.remove(h.mesh);return false})
  g.fx.ring(e,4,0xffec77,.57);g.sound.play('heavy',.58,1,e)
 }
 export const noisy=g=>g.hazards?.some(h=>h.type==='noise'&&h.delay<=0&&h.test(g.p))
@@ -136,14 +138,14 @@ function amount(g,e,n,source,strong,forced){
  const crit=forced||(!helper&&p.eye>0&&Math.random()*100<p.crit)
  if(crit)n*=2
  if(e.stagger>0)n*=1.5
- if(strong)n*=2.5
+ if(strong)n*=2.5*(1+(Number(strong)-1)*.5)
  return {n:+n.toFixed(3),crit}
 }
 // Freeze the modifiers once per spell. Round cumulative damage so the final HP
 // matches a single hit even for very small attacks and fractional debuffs.
 export function volley(g,e,n,a,source,strong){
  if(!e.hp||e.boss&&!e.seen)return
- const hit={...amount(g,e,n,source,strong,false),e,a,source,strong,count:strong?8:4,index:0,sum:0,wait:0}
+ const hit={...amount(g,e,n,source,strong,false),e,a,source,strong,count:beats(Number(strong)),index:0,sum:0,wait:0}
  ;(g.hits??=[]).push(hit)
  beat(g,hit)
 }
@@ -155,6 +157,21 @@ function beat(g,h){
  damage(g,h.e,part,h.a,h.source,h.strong,h.crit,last,h)
 }
 export function advanceHits(g,dt){
+ const r=g.release
+ if(r){
+   r.wait-=dt
+   if(r.wait<=0){
+     r.wait+=.112;r.index++
+     for(const e of r.targets){e.flash=.065;e.squash=.18}
+     if(r.index===beats(r.level)){
+       finishRelease(g)
+       if(!r.main)shake(g,.52+.16*r.level)
+     }else if(r.targets.length&&!r.main){
+       g.sound.play('hit',.45,.82+r.index*.082,r.targets[0])
+       shake(g,.1+.04*r.level)
+     }
+   }
+ }
  if(!g.hits?.length)return
  g.hits=g.hits.filter(h=>{
    if(!h.e.hp||g.p.dead)return false
@@ -165,18 +182,19 @@ export function advanceHits(g,dt){
 }
 export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit=true,hit=null,contact=null){
  const p=g.p
- if(!e.hp||e.boss&&!e.seen)return
+ if(!e.hp||e.caught||e.boss&&!e.seen)return
  const sword=source==='sword',helper=source==='helper'
  const score=hit?{n,crit:forced}:amount(g,e,n,source,strong,forced)
  const crit=score.crit;n=score.n
  const last=hit?hit.index===hit.count:sword&&p.combo===3
  n=+n.toFixed(3);e.hp=Math.max(0,+(e.hp-n).toFixed(3))
- e.flash=.08;e.squash=.23
+ e.hitAngle=a;e.flash=.08;e.squash=.23
  if(!helper){
    p.streak=g.time-p.lastHit<=2?p.streak+1:1;p.lastHit=g.time;p.maxCombo=Math.max(p.maxCombo,p.streak)
-   p.special=Math.min(1,p.special+(sword?.008:.012/(hit?.count||1)))
-   if(e.hp&&breakHit)stagger(g,e,sword&&forced?48:strong?54:hit?2.6:last?4.6:2.6)
-   shake(g,hit?(last?.89:.19):strong?.77:crit?.62:last?.47:sword?.31:.2)
+   if(!strong)charge(g,.5)
+   if(e.hp&&breakHit)stagger(g,e,sword&&forced?48:strong?54+18*(strong-1):hit?2.6:last?4.6:2.6)
+   const force=hit&&strong?(last?.50+.16*strong:.1+.045*strong):hit?(last?.89:.19):crit?.62:last?.47:sword?.31:.2
+   shake(g,force)
    if(sword){
      g.freeze=Math.max(g.freeze||0,last||crit?.11:.07)
      if(g.mobile&&navigator.vibrate)navigator.vibrate(crit?30:15)
@@ -186,7 +204,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
    g.freeze=Math.max(g.freeze||0,last?.12:.035)
    g.sound.play('hit',last?.8:.46,.82+hit.index*.082,e)
    if(last){
-     g.fx.ring(e,strong?5.2:3.4,0xffe086,.58)
+     g.fx.ring(e,strong?3.9+1.3*strong:3.4,colors[+strong]||0xffe086,.58)
      g.sound.play('boss',strong?.48:.25,1.4,e,true)
    }
    g.ui.impacts?.(hit,n,last)
@@ -199,8 +217,10 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  g.world.move(e,push*Math.sin(a),push*Math.cos(a),e.boss?1.18:.42)
  e.actor?.pose(e,g.time)
  if(e.hp)return
+ if(e.minion){scatter(g,e);return}
  e.fall=0;e.state='fallen';e.lift=0;p.kills++
  if(e.boss){
+   finishRelease(g);endWave(g)
    p.cleared=p.zone+1;p.portal=p.portals[p.zone]=[e.x,e.z];e.seen=false;p.oxide=p.cut=p.forgot=0
    g.hazards.forEach(h=>g.fx.remove(h.mesh));g.hazards=[]
  }else p.defeated.push(e.index)
@@ -217,7 +237,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
 }
 export function impact(g,a,large=false,push=.46){
  const p=g.p
- p.immune=.6;p.flash=.1;p.special=Math.min(1,p.special+.043)
+ p.hitAngle=a;p.immune=.6;p.flash=.1
  g.red=.38;shake(g,large?.85:.61)
  if(large){g.shock=.4;g.sound.dull?.()}
  g.sound.play('heavy',.76,.74)
@@ -344,6 +364,60 @@ export function effects(scene){
    m.translateY(length/2);m.material.color.multiplyScalar(3.1)
    anim(m,.37,u=>{m.material.opacity=.86*(1-u);m.scale.x=m.scale.z=1-u})
  }
+ function summon(o,color){
+   ring(o,1.45,color,.78)
+   const m=new T.InstancedMesh(new T.IcosahedronGeometry(1),
+     new T.MeshBasicMaterial({color:0xc6bbda,transparent:true,depthWrite:false}),10)
+   m.position.set(o.x,height(o.x,o.z),o.z);m.frustumCulled=false;scene.add(m)
+   const q=new T.Object3D()
+   function smoke(u){
+     for(let i=0;i<m.count;i++){
+       const a=i*2.4,r=.32+.5*u
+       q.position.set(Math.sin(a)*r,.1+u*(.58+.48*Math.sin(i)),Math.cos(a)*r)
+       q.scale.setScalar((.19+.15*Math.sin(i*4)**2)*(1+u))
+       q.updateMatrix();m.setMatrixAt(i,q.matrix)
+     }
+     m.instanceMatrix.needsUpdate=true;m.material.opacity=.71*(1-u)
+   }
+   smoke(0);anim(m,.79,smoke)
+ }
+ // A defeated summon leaves combat immediately. Its detached display
+ // finishes the fall independently of the roster or the next spawn.
+ function topple(e,angle){
+   if(!e.actor.body||!e.actor.root.visible)return
+   const parent=new T.Group(),model=e.actor.body.clone()
+   parent.position.copy(e.actor.root.position);parent.quaternion.copy(e.actor.root.quaternion)
+   const scale=e.actor.root.scale.x,dir=angle-e.actor.root.rotation.y
+   parent.add(model);scene.add(parent)
+   const x=model.rotation.x,z=model.rotation.z
+   anim(parent,.32,u=>{
+     const k=u*u*(3-2*u)
+     model.rotation.x=x+1.52*k*Math.cos(dir)
+     model.rotation.z=z-1.52*k*Math.sin(dir)
+     parent.position.x=e.x+.55*k*Math.sin(angle)
+     parent.position.z=e.z+.55*k*Math.cos(angle)
+     parent.scale.setScalar(scale*(1-k*k))
+   })
+   // This clone shares its geometry and materials with live GLB instances.
+   parent.userData.borrowed=true
+ }
+ function rollDust(o){
+   const m=new T.InstancedMesh(new T.IcosahedronGeometry(1),
+     new T.MeshBasicMaterial({color:0xeac895,transparent:true,depthWrite:false}),4)
+   const q=new T.Object3D()
+   m.position.set(o.x,height(o.x,o.z)+.035,o.z)
+   m.rotation.y=o.angle;m.frustumCulled=false;scene.add(m)
+   function drift(u){
+     for(let j=0;j<4;j++){
+       const r=(.075+j*.018)*(1+.52*u)
+       q.position.set((j%2?1:-1)*(.084+(.32+j*.062)*u),u*(.135+j*.065),-.077*j-.31*u)
+       q.scale.set(r,.72*r,r);q.updateMatrix();m.setMatrixAt(j,q.matrix)
+     }
+     m.instanceMatrix.needsUpdate=true
+     m.material.opacity=.55*(1-u)**1.6
+   }
+   drift(0);anim(m,.32,drift)
+ }
  function spark(o,color=0xffba35,big=false){
    const m=new T.InstancedMesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial(),big?36:21)
    m.position.set(o.x,height(o.x,o.z)+(o.y??(o.boss?2:1.14)),o.z);scene.add(m)
@@ -370,7 +444,7 @@ export function effects(scene){
    ring(o,3.3,0xffef6e,1)
  }
  function step(dt){
-   list=list.filter(a=>{a.time-=dt;if(a.time<=0){remove(a.m);return false}a.fn(1-a.time/a.total);return true})
+   list=list.filter(a=>{a.time-=dt;if(a.time<=0){if(a.m.userData.borrowed)scene.remove(a.m);else remove(a.m);return false}a.fn(1-a.time/a.total);return true})
  }
  function lightning(o){
    ring(o,6,0x8cdcff,.65)
@@ -391,5 +465,5 @@ export function effects(scene){
    m.scale.set(.09,.09,a.distanceTo(b)/2)
    anim(m,.45,u=>{m.material.opacity=1-u;m.scale.x=m.scale.y=.1*(1-u)})
  }
- return {arc,extend,ring,beam,spark,remove,make,step,lightning,link}
+ return {arc,extend,ring,beam,summon,topple,rollDust,spark,remove,make,step,lightning,link}
 }

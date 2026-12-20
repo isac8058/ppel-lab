@@ -1,3 +1,4 @@
+import {rank,radius,colors} from './special.js'
 import {overlaps} from './boundaries.js'
 import * as T from 'three'
 import {height} from './world.js'
@@ -22,7 +23,7 @@ export function cast(g,i){
  if(p.cd[i]||p.roll||p.dead)return
  if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
  if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
- const strong=p.special>=1,cut=strong||!p.shown[i]
+ const strong=rank(p),cut=!!strong||!p.shown[i]
  const release=()=>perform(g,i,strong,cut)
  if(cut&&g.director)return g.director.run('skill',1.19,release,i)
  release()
@@ -31,18 +32,18 @@ function perform(g,i,strong,cut){
  const p=g.p,s=spells[i]
  const first=!p.shown[i]
  p.shown[i]=true
- if(strong)p.special=0
+ if(strong)p.special=p.held=0
  if(cut){
    g.director?.burst(i,strong)
    g.sound.play('boss',.43,1.2,p,true)
  }
- p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;p.shout=strong;g.sound.play('spell')
+ p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;p.shout=!!strong;g.sound.play('spell')
  if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
  if(first||strong)g.commit()
  const n=value(g,i)
  if(i===1||i===2){
    if(i===2)p.eye=8
-   for(const e of g.foes)if(dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
+   if(!strong)for(const e of g.foes)if(dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
  }
  if(i===1){
    // MP is paid to cast. The stored state then replaces current resources and buffs.
@@ -57,8 +58,9 @@ function perform(g,i,strong,cut){
    p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
  }else if(i===4){
    p.charge=0;g.fx.lightning(p)
-   for(const e of g.foes)if(dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
+   if(!strong)for(const e of g.foes)if(dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
  }else{
+   if(strong)return unleash(g,i,n,strong)
    const homing=i===3
    if(!homing){p.oxide=0;aim(g,23)}
    const shotAngle=p.angle
@@ -75,6 +77,31 @@ function perform(g,i,strong,cut){
      g.arrows.push({x:p.x,z:p.z,angle:shotAngle+side*.92,m,time:1.65,power:n,strong,salvo,homing,side,target:nearest(g,p)})
    }
  }
+ if(strong)unleash(g,i,i===4?n:value(g,0),strong)
+}
+function unleash(g,i,n,level){
+ const p=g.p,r=radius(level)
+ const foes=g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)&&dist(p,e)<=r)
+ const targets=foes.filter(e=>e.minion),main=foes.filter(e=>!e.minion)
+ const record={level,spell:i,cleared:0,near:targets.length}
+ if(g.boss?.seen)(g.boss.casts??=[]).push(record)
+ if(i===0){
+   p.oxide=0
+   for(const e of main)if(e.kind==='king')e.stripped=6
+ }
+ if(i===3)g.hazards=g.hazards.filter(h=>{
+   if(h.type!=='noise'||h.delay>0||!h.test(p)&&!foes.some(q=>h.test(q)))return true
+   g.fx.remove(h.mesh);return false
+ })
+ g.fx.ring(p,r,colors[level],.88)
+ // Hold summoned enemies until the shared last beat. Sword and ally hits
+ // cannot take individual targets out of this group early.
+ for(const e of targets){
+   e.caught=true;e.wind=e.walk=e.rise=0;e.flash=.065;e.state='caught'
+   e.actor.root.scale.setScalar(.75)
+ }
+ g.release={targets,main:main.length,level,index:1,wait:.112,record}
+ for(const e of main)volley(g,e,n*(i===3?3:1),bearing(p,e),i===3?'bolt':'magic',level)
 }
 export function projectiles(g,dt){
  g.arrows=g.arrows.filter(b=>{

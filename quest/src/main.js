@@ -9,7 +9,8 @@ import {player,stepPlayer,models,gain} from './player.js'
 import {attack,effects,revive,bearing} from './combat.js'
 import {cast,projectiles} from './magic.js'
 import {loadSpellbooks} from './items.js'
-import {populate,updateEnemies} from './enemies.js'
+import {rank,minions,chargeTime,aura} from './special.js'
+import {populate,updateEnemies,waves} from './enemies.js'
 import {interact,quest,finish} from './quests.js'
 import {save} from './save.js'
 import {makeUI} from './ui.js'
@@ -193,6 +194,7 @@ function frame(ms){
    for(const e of g.foes){
      if(e.flash>0){e.flash=Math.max(0,e.flash-real);e.actor.pose(e,g.time)}
    }
+   chargeTime(g,dt);waves(g,dt)
    advanceHits(g,dt)
    if(delta&&!g.freeze){
      if(g.pending){const code=g.pending;g.pending=null;g.input.press(code);if(g.director.active)return}
@@ -234,7 +236,11 @@ function render(dt,real){
    g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2,dt)
    const k=restored(p)?1-g.restoring/3.2:p.zone<0?1:0
    if(g.hero){
-     g.hero.pose(p,g.time)
+     p.guard=g.foes.some(e=>e.hp>0&&(e.x-p.x)**2+(e.z-p.z)**2<64)
+     p.strikeYaw=g.stroke?.angle
+     p.talking=g.mode==='dialog'
+     g.talkClock=(g.talkClock||0)+(p.talking?dt:0)
+     g.hero.pose(p,g.time+g.talkClock);aura(g,p)
      cameraSilhouette(g.hero,g.cam.userData.heroFade)
      poseHelpers(g);g.life(p,g.time,k,!g.started)
    }
@@ -254,7 +260,7 @@ function expose(){
  window.__game={
   inspect:()=>g,
   panners:()=>g.sound.positions(),
-  state:()=>({...g.p,freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
+  state:()=>({...g.p,rank:rank(g.p),minions:minions(g).length,waves:g.boss?.waves||0,casts:g.boss?.casts||[],freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
    music:g.sound.name,playing:g.sound.active?.name,paused:g.sound.paused,settings:g.sound.settings,
    quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero?.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
