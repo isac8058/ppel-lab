@@ -1,4 +1,4 @@
-import {roll,treasure,hurt,stagger,damage,attack,effects} from '../src/combat.js'
+import {resolveSwing,advanceHits,guard,parry,roll,treasure,hurt,stagger,damage,attack,effects} from '../src/combat.js'
 import {cast,projectiles} from '../src/magic.js'
 import {player,stepPlayer,power} from '../src/player.js'
 import {buildWorld} from '../src/world.js'
@@ -22,6 +22,9 @@ export async function rules(){
    for(let i=0;i<3;i++){
      g.freeze=0;p.slash=0;const prior=e.hp
      attack(g)
+     eq(prior,e.hp,'windup')
+     g.resolveSwing=()=>resolveSwing(g)
+     stepPlayer(g,.101)
      eq(prior-e.hp,power(p)*[1,1.13,1.5][i],'swing')
      eq(g.freeze,i===2?.11:.07,'pause')
      eq(e.flash,.08,'flash')
@@ -39,7 +42,7 @@ export async function rules(){
    roll(g)
    eq(!!g.p.perfect,delay<=.15,'roll window')
    if(delay<=.15){
-     eq(g.slow,.4,'dodge slow');g.p.roll=0;attack(g)
+     eq(g.slow,.4,'dodge slow');g.p.roll=0;attack(g);resolveSwing(g)
      eq(2000-e.hp,18,'counter');eq(g.freeze,.11,'crit stop');eq(g.p.perfect,false,'spent')
    }
  }
@@ -70,13 +73,53 @@ export async function rules(){
    g.director={run:(kind,seconds,done)=>{cuts++;eq(seconds<=1.6,true,'cut cap');done()},burst:noop}
    function use(){
      p.charge=1;p.cd[i]=0;p.mp=40;cast(g,i)
-     for(let j=0;j<130;j++)projectiles(g,1/60)
+     for(let j=0;j<130;j++){advanceHits(g,1/60);projectiles(g,1/60)}
    }
-   use();use();eq(cuts,1,'first only')
+   const events=[]
+   g.ui.impacts=(h,n,last)=>events.push([h.index,n,g.freeze,last])
+   use();eq(events.length,4,'ordinary hits')
+   eq(events[3][1]>events[2][1],true,'ordinary finisher')
+   use();eq(cuts,1,'first only')
+   events.length=0
    const prior=e.hp;e.boss=true;e.poise=100;p.special=1
    use();eq(cuts,2,'charged');eq(prior-e.hp,[8,8,8,21,13][i]*2.5,'special '+i)
    eq(e.poise<=46,true,'break damage')
+   eq(events.length,8,'charged hits')
+   eq(events[7][1]>events[6][1],true,'charged finisher')
  }
+ for(const mobile of [false,true])for(const late of [false,true]){
+   const g=setup(),p=g.p,e=g.foes[0];g.mobile=mobile;p.hp=51
+   guard(g);stepPlayer(g,(mobile?.25:.2)+(late?.001:0))
+   eq(parry(g,e),!late,'parry window')
+   if(late){
+     roll(g);eq(p.roll,0,'early lock')
+     hurt(g,8,0);eq(p.hp,43,'early damage')
+   }else{
+     eq(p.hp,63,'heal');eq(g.slow,.35,'guard slow');eq(e.riposte,1.2,'counter time')
+     attack(g);resolveSwing(g);eq(2000-e.hp,22.5,'riposte');eq(e.riposte,0,'spent')
+   }
+ }
+ result.push('parry window 200 and 250 ms, 12 HP, early lock and x2.5 counter OK')
+ for(const zone of [0,1,2,3,4])for(const defend of ['guard','roll','none']){
+   const g=setup(),p=g.p,e=g.boss=g.foes[0]
+   Object.assign(p,{zone,stage:7,hp:70})
+   Object.assign(e,{boss:true,phase:0,state:'idle',timer:0,poise:100,breaks:0,max:e.hp,stagger:0,swing:0})
+   updateEnemies(g,.01)
+   const mark=g.hazards[0]
+   eq(mark.red,zone<=1,'colour');eq(mark.delay,.9,'signature warning')
+   eq(mark.test(p),true,'in field')
+   updateEnemies(g,.79)
+   if(defend==='guard')guard(g)
+   if(defend==='roll')roll(g)
+   updateEnemies(g,.12)
+   const parried=zone<=1&&defend==='guard'
+   eq(p.parries,+parried,'boss parry')
+   eq(e.poise,parried?52:100,'boss poise')
+   eq(p.hp,parried?82:defend==='roll'?70:70-(5+zone)*1.8,'signature damage')
+   eq(p.hitsTaken,parried||defend==='roll'?0:1,'boss contact')
+   if(parried){eq(e.state,'recoil','recoil');eq(g.hazards.length,0,'cancel field')}
+ }
+ result.push('five bosses guard, roll, direct damage, purple and red marks, poise loss 48 OK')
  const full=setup()
  for(let i=0;i<125;i++)damage(full,full.foes[0],.1,0)
  eq(full.p.special,1,'meter')

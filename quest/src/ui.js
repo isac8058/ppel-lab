@@ -23,6 +23,7 @@ const view=$('veil'),hud=$('hud')
 export function makeUI(g){
  let floats=[],advance,timeout,powerTimer,revealTimer,lang=initialLanguage,labels=[],back,stopWatching,hintTimer
  const s=()=>g.s
+ const guardName=()=>lang==='ko'?'막기':'Guard'
  function language(l){
    lang=l;g.s=strings[l];document.documentElement.lang=l;document.title=g.s.title
  }
@@ -62,13 +63,26 @@ export function makeUI(g){
  }
  const close=()=>orb('close','close',s().close)
  function guide(done){
-   const a=s(),pairs=[[a.move,g.mobile?a.stick:'WASD   ·   ↑ ↓ ← →'],[a.look,g.mobile?a.tap:a.drag],[a.hit,g.mobile?icon('sword'):'J   ·   '+a.left],[a.spells,g.mobile?spells.map(e=>icon(e.icon)).join(''):'1 ~ 5 · K · L'],[a.roll,g.mobile?icon('roll'):'Shift'],[a.use,g.mobile?icon('talk'):'E'],[a.bag,g.mobile?icon('bag'):'Tab   ·   I'],[a.menu,g.mobile?icon('menu'):'Esc']]
+   const a=s(),pairs=[[a.move,g.mobile?a.stick:'WASD   ·   ↑ ↓ ← →'],[a.look,g.mobile?a.tap:a.drag],[a.hit,g.mobile?icon('sword'):'J   ·   '+a.left],[a.spells,g.mobile?spells.map(e=>icon(e.icon)).join(''):'1 ~ 5 · K · L'],[a.roll,g.mobile?icon('roll'):'Shift'],[guardName(),g.mobile?icon('shield'):'F · '+(lang==='ko'?'마우스 오른쪽':'Right click')],[a.use,g.mobile?icon('talk'):'E'],[a.bag,g.mobile?icon('bag'):'Tab   ·   I'],[a.menu,g.mobile?icon('menu'):'Esc']]
    panel('modal',`<section>${close()}<h2>${icon('pad')}${a.guide}</h2>${pairs.map(([k,v])=>row(k,v)).join('')}<p class="hold">${a.hold}</p></section>`,done)
  }
  function row(k,v){return `<div class="row"><span>${k}</span><b>${v}</b></div>`}
  function play(){
    panel('play','');tick()
+   if(g.p.zone===-1&&!g.p.hints.guard&&g.p.met){
+     g.p.hints.guard=true;guardTip()
+   }
    if(g.p.met&&!g.p.hints.hello){g.p.hints.hello=true;hint(0)}
+   if(g.p.zone===0&&g.p.stage===3&&!g.p.defeated.length&&!g.p.hints.fieldGuard){
+     g.p.hints.fieldGuard=true;guardTip()
+   }
+ }
+ function guardTip(){
+   const el=$('guardTip')
+   el.textContent=lang==='ko'?'붉게 빛날 때 막기를 누르면 패링, HP가 찹니다.':'Press guard as it glows red to parry and restore HP.'
+   el.hidden=false
+   $('guard')?.classList.add('point')
+   setTimeout(()=>{el.hidden=true;$('guard')?.classList.remove('point')},4700)
  }
  function menu(){
    const a=s()
@@ -162,13 +176,15 @@ export function makeUI(g){
      ${rank(grade)}<h2>${a.spellsList[i]}</h2><div class="if">${powerLabel(i)}</div>
 </div>`,open)
    view.onclick=e=>{if(view.contains(e.target))open()}
-   revealTimer=setTimeout(open,1800)
+   revealTimer=setTimeout(open,1450)
  }
  function book(i,from='play'){
    if(!g.p.opened.includes(i)){g.p.opened.push(i);g.commit()}
    const a=s(),spell=spells[i],f=g.books[i],grade=f.rarity
    const {video,poster,vtt}=f.film(lang)
-   const subtitle=lang==='ko'&&f.filmTitle.ko
+   const different=f.filmDoi&&f.filmDoi!==f.doi
+   const subtitle=lang==='ko'||different?f.filmTitle[lang]:''
+   const note=different?'<small class="filmNote">'+safe(f.filmNote[lang])+'</small>':''
    const done=from==='bag'?bag:play
    const effect=a.effects[i].replace('{n}',value(g,i))
    panel('book modal',`<div class="folio ${grade}">${close()}
@@ -184,7 +200,7 @@ export function makeUI(g){
     <div class="page right">
      <div class="paper">${a.paper}</div>
      <h3 lang="en">${safe(f.paperTitle)}</h3>
-     ${subtitle?`<p class="subtitle">${safe(subtitle)}</p>`:''}
+     ${subtitle?`<p class="subtitle">${safe(subtitle)} ${note}</p>`:''}
      <a href="https://doi.org/${f.doi}" ${link}>${f.doi} ${icon('link')}</a>
      <button id="poster" aria-label="${a.play}"><img src="${poster}" alt=""><span>${icon('play')}</span></button>
     </div></div>`,done)
@@ -197,7 +213,9 @@ export function makeUI(g){
    if(paper?.complete)decorate()
    else paper?.addEventListener('load',decorate,{once:true})
    on('poster',()=>{
-     panel('video modal',`<div class="screen">${close()}<video id="film" controls autoplay playsinline poster="${poster}" src="${video}"><track kind="subtitles" label="${lang==='ko'?'한국어':'English'}" src="${vtt}" srclang="${lang}" default></video>
+     panel('video modal',`<div class="screen">${close()}
+      ${different?'<div class="filmTitle">'+safe(subtitle)+' '+note+'</div>':''}<video id="film" controls autoplay playsinline poster="${poster}" src="${video}"><track kind="subtitles" label="${lang==='ko'?'한국어':'English'}" src="${vtt}" srclang="${lang}" default></video>
+      ${different?`<a class="filmLink" href="https://doi.org/${f.doi}" ${link}>${f.doi} ${icon('link')}</a>`:''}
       <div id="coverage"></div><div id="unseal" hidden>${icon('star')} ${a.unlocked} <strong>0.0</strong> (IF)</div></div>`,()=>book(i,from))
      const v=$('film')
      v.onerror=()=>{if(g.mode==='video')toast(a.videoFail)}
@@ -217,7 +235,7 @@ export function makeUI(g){
    })
  }
  function smith(){
-   g.director.run('forge',2.68,play,g.p.sword)
+   g.director.run('forge',2.38,play,g.p.sword)
  }
  function travel(){
    const a=s(),p=g.p
@@ -252,7 +270,7 @@ export function makeUI(g){
        }
      })
    }
-   g.director.run('contact',3.72,()=>{
+   g.director.run('contact',3.38,()=>{
      const canvas=$('stage')
      panel('farewell',markup+endButtons()+'<small>'+s().credit+'</small>',()=>{g.sound.song('field');play()})
      view.prepend(canvas);bind();bindEnd()
@@ -303,12 +321,12 @@ export function makeUI(g){
    <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
    <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
-   <div id="labels"></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
+   <div id="labels"></div><div id="beats"></div><div id="guardTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
    <div id="hint" hidden></div><div id="actions">${spells.map(({icon:k},i)=>`<button id="spell${i}" class="orb spell" aria-label="${a.spellsList[i]}">${icon(k)}<small>${i+1}</small><em>${icon('lock')}</em><b id="cd${i}"></b></button>`).join('')}
-    ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('use','talk',a.use):''}</div>
+    ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('guard','shield',guardName())+orb('use','talk',a.use):''}</div>
     ${g.mobile?'<div id="stick"><i></i></div>':''}`
    bindSound();on('bag',bag);on('menu',menu)
-   for(const [id,code] of Object.entries({spell0:'Digit1',spell1:'Digit2',spell2:'Digit3',spell3:'Digit4',spell4:'Digit5',roll:'ShiftLeft',use:'KeyE',hit:'KeyJ'})){
+   for(const [id,code] of Object.entries({spell0:'Digit1',spell1:'Digit2',spell2:'Digit3',spell3:'Digit4',spell4:'Digit5',guard:'KeyF',roll:'ShiftLeft',use:'KeyE',hit:'KeyJ'})){
      const el=$(id);if(!el)continue
      el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);g.input.press(code)}
      el.onlostpointercapture=()=>g.input.keys.delete(code)
@@ -322,10 +340,37 @@ export function makeUI(g){
  function label(cls){
    const el=document.createElement('div');el.className=cls;$('labels').append(el);return el
  }
+ function impacts(hit,n,last){
+   const rack=$('beats')
+   clearTimeout(rack.expiry);rack.expiry=setTimeout(()=>rack.replaceChildren(),1540)
+   const display=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
+   if(!hit.row){
+     rack.replaceChildren()
+     hit.row=document.createElement('div')
+     hit.sumEl=document.createElement('b')
+     rack.append(hit.sumEl,hit.row)
+   }
+   hit.sumEl.textContent=hit.index+' HIT  '+display(hit.sum)
+   hit.sumEl.animate([{scale:'1.16'},{scale:'1'}],{duration:103})
+   const el=document.createElement('span')
+   el.textContent=display(n)
+   if(last)el.className='last'
+   hit.row.append(el)
+   if(el.textContent.length>=5)el.style.fontSize=last?'1.11em':'.91em'
+   if(last||!hit.e.hp)for(const child of [hit.row,hit.sumEl]){
+     child.animate([{opacity:1},{opacity:0}],{duration:380,delay:620}).onfinish=()=>child.remove()
+   }
+ }
  function float(o,text,cls,h){
    if(cls==='hit'){
      const last=floats.findLast(f=>f.o.x===o.x&&f.cls==='hit'&&g.time-f.time<.24)
      if(last){last.el.textContent=+(Number(last.el.textContent.replace('✦ ',''))+Number(String(text).replace('✦ ',''))).toFixed(2);return}
+   }
+   if(cls==='heal'){
+     const el=label('float heal')
+     el.textContent=text
+     el.animate([{transform:'translate(-50%,0)'},{offset:.72,opacity:1},{transform:'translate(-50%,-48px)',opacity:0}],{duration:1250}).onfinish=()=>el.remove()
+     return
    }
    if(cls==='gold'){
      for(const f of floats)if(f.cls==='gold')f.time=-10
@@ -336,12 +381,17 @@ export function makeUI(g){
  function position(el,o,h,offset=0){
    v.set(o.x,height(o.x,o.z)+h,o.z).applyMatrix4(g.scene.matrixWorld).project(g.cam)
    const ok=v.z<1&&v.z>0&&Math.abs(v.x)<1&&Math.abs(v.y)<.89
-   el.hidden=!ok
-   if(!ok)return
+   if(!ok){if(!el.hidden)el.hidden=true;return}
    let x=(v.x+1)*innerWidth*.5+offset,y=(1-v.y)*innerHeight*.5
-   const edge=el.classList.contains('tag')?el.offsetWidth/2+3:27
+   // Avoid alternating forced layout and transforms on every number.
+   if(el.measureKey!==innerWidth+' '+innerHeight+el.textContent){
+     el.hidden=false
+     el.measureKey=innerWidth+' '+innerHeight+el.textContent
+     el.half=el.offsetWidth/2+3;el.tall=el.offsetHeight
+   }
+   const edge=el.half
    if(el.classList.contains('ally'))x=Math.max(edge,Math.min(innerWidth-edge,x))
-   const heightPx=el.offsetHeight
+   const heightPx=el.tall
    if(el.classList.contains('tag')){
      for(const box of occupied){
        if(Math.abs(x-box.x)<edge+box.edge&&y>box.top-3&&y-heightPx<box.bottom+3)y=box.top-4
@@ -349,6 +399,7 @@ export function makeUI(g){
    }
    const blocked=g.boss?.seen&&y-heightPx<(g.mobile?innerHeight*.338:innerHeight*.17)||x<edge||x>innerWidth-edge||y<45||(y-heightPx<innerHeight*.29&&(x<innerWidth*.25||x>innerWidth*.76))
    if(blocked||occupied.some(b=>Math.abs(x-b.x)<edge+b.edge&&y>b.top-2&&y-heightPx<b.bottom+2)){el.hidden=true;return}
+   if(el.hidden)el.hidden=false
    occupied.push({x,top:y-heightPx,bottom:y,edge})
    el.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`
  }
@@ -381,84 +432,103 @@ export function makeUI(g){
    c.lineWidth=4;c.strokeStyle='#16384b';c.stroke();c.fillStyle='#fff';c.fill();c.restore()
  }
  function txt(k,v){if($(k).textContent!==String(v))$(k).textContent=v}
+ let nextPanel=0,lastPanel
  function tick(){
    if(hud.hidden||!$('meters'))return
-   const a=s(),p=g.p,b=g.boss,goal=target(g)
-   const trauma=$('wound')
-   trauma.style.opacity=Math.max(g.red*2.6,p.hp<maxHP(p)*.25?.48+.36*Math.sin(g.time*4.4):0)
-   const combo=$('chain')
-   combo.hidden=!p.streak||g.time-p.lastHit>2
-   if(!combo.hidden&&+combo.dataset.count!==p.streak){
-     combo.dataset.count=p.streak
-     const praise=a.praise[p.streak/10-1]||''
-     if(praise)combo.dataset.word=praise
-     if(p.streak%10===3)combo.dataset.word=''
-     combo.innerHTML='<b>'+p.streak+'</b> '+a.combo+'<br><small>'+(combo.dataset.word||'')+'</small>'
-     combo.animate([{transform:'scale(1.32)'},{transform:'scale(1)'}],{duration:205})
+   const p=g.p,b=g.boss
+   // Keep projected labels and guard feedback at display speed. Refresh
+   // static gauges on changes, with a timer for cooldowns and distance.
+   const now=performance.now()
+   const refresh=!g.mobile||!g.display.level||now>=nextPanel||
+     !lastPanel||lastPanel.node!==$('meters')||lastPanel.hp!==p.hp||
+     lastPanel.stage!==p.stage||lastPanel.streak!==p.streak||
+     lastPanel.state!==b?.state||lastPanel.bhp!==b?.hp||lastPanel.seen!==b?.seen
+   const a=s()
+   if(refresh){
+     nextPanel=now+60
+     lastPanel={node:$('meters'),hp:p.hp,stage:p.stage,streak:p.streak,state:b?.state,bhp:b?.hp,seen:b?.seen}
+     const goal=target(g)
+     const trauma=$('wound')
+     trauma.style.opacity=Math.max(g.red*2.6,p.hp<maxHP(p)*.25?.48+.36*Math.sin(g.time*4.4):0)
+     const combo=$('chain')
+     combo.hidden=!p.streak||g.time-p.lastHit>2
+     if(!combo.hidden&&+combo.dataset.count!==p.streak){
+       combo.dataset.count=p.streak
+       const praise=a.praise[p.streak/10-1]||''
+       if(praise)combo.dataset.word=praise
+       if(p.streak%10===3)combo.dataset.word=''
+       combo.innerHTML='<b>'+p.streak+'</b> '+a.combo+'<br><small>'+(combo.dataset.word||'')+'</small>'
+       combo.animate([{transform:'scale(1.32)'},{transform:'scale(1)'}],{duration:205})
+     }
+     const meter=$('limit')
+     meter.hidden=!p.books.length
+     meter.querySelector('i').style.width=p.special*100+'%'
+     const percentage=Math.floor(p.special*100)+'%'
+     if(meter.lastElementChild.textContent!==percentage)meter.lastElementChild.textContent=percentage
+     $('actions').classList.toggle('full',p.special>=1)
+     const weapon=$('goods').querySelectorAll('svg')[1]
+     if(+weapon.dataset.tier!==p.sword){
+       weapon.dataset.tier=p.sword;weapon.style.color='#'+blades[p.sword].color.toString(16).padStart(6,'0')
+       weapon.querySelector('path').setAttribute('d',[
+         'M3 21 9 15M5 12 12 19M8 14 19 3 22 5 10 16Z',
+         'M3 21 9 15M4 10 14 20M7 13 16 4 22 2 20 9 11 17Z',
+         'M3 21 9 15M3 10 8 13 14 20M8 12 22 2 12 16M9 15 17 7',
+         'M3 21 9 15M3 10 14 21M7 12 19 2H22V6L12 17M5 8 14 17M9 7 17 15',
+         'M3 21 9 15M2 7 6 13 11 18 17 22M7 12 14 4 22 2 20 10 12 17M12 9 15 12M18 8 16 6'
+       ][p.sword])
+     }
+     txt('level',p.level);txt('gold',p.gold);txt('blade',a.swords[p.sword])
+     for(const [k,n,m] of [['hp',+p.hp.toFixed(1),maxHP(p)],['mp',Math.floor(p.mp),maxMP(p)],['xp',p.xp,need(p)]]){
+       $(k).style.width=(p.level===12&&k==='xp'?100:n/m*100)+'%'
+       txt(k+'T',k==='xp'?'':k.toUpperCase()+'   '+n+' / '+m)
+     }
+     txt('goal',a.tasks[p.stage].replace('{name}',a.bosses[p.zone])+(p.stage===3?' · '+p.defeated.length+' / 5':''))
+     $('route').hidden=p.stage===6
+     $('bearing').style.transform='rotate('+(g.yaw-bearing(p,goal)-Math.PI/2)+'rad)'
+     txt('metersLeft',Math.round(dist(p,goal))+' m')
+     txt('place',p.zone<0?a.town:a.zones[p.zone])
+     if(p.zone<0||p.stage===3&&p.defeated.length>0)$('help').hidden=true
+     else if(p.stage===3||p.stage===7){
+       $('help').hidden=false
+       txt('help',(g.mobile?a.hit:'J')+' · '+a.hold)
+     }else $('help').hidden=true
+     for(let i=0;i<spells.length;i++){
+       const cd=p.cd[i],locked=!p.books.includes(i)
+       const button=$('spell'+i)
+       button.hidden=locked;button.querySelector('em').hidden=!!p.unsealed[i]
+       if(button.seal!==!!p.unsealed[i]){
+         button.seal=!!p.unsealed[i]
+         button.title=a.spellsList[i]+' · '+(p.unsealed[i]?a.magicPower+' '+g.books[i].impactFactor.toFixed(1):a.seal.replace('{n}',g.books[i].impactFactor.toFixed(1)))+' (IF)'
+       }
+       txt('cd'+i,locked?'':cd>0?cd.toFixed(1):'')
+     }
+     const near=nearby(g),show=(near||g.restoring)&&g.mode==='play'
+     $('prompt').hidden=!show
+     if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?a.depart:near==='portal'?a.return:a.talk))
+     $('boss').hidden=!b?.seen||b.hp<=0
+     if(!$('boss').hidden){
+       $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
+       $('poise').style.width=b.poise+'%'
+       $('poise').parentElement.hidden=b.breaks>=2&&!b.stagger
+       txt('warning',b.stagger?a.stun+' '+Math.ceil(b.stagger)+a.sec:a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
+       const timer=(label,n)=>label+' '+Math.ceil(n)+a.sec
+       const state=[b.kind==='king'&&(b.stripped?timer(a.stripped,b.stripped):a.armor),
+         p.oxide&&timer(a.oxidized,p.oxide),p.forgot&&a.forgot,
+         b.mist&&(p.eye?a.detected:timer(a.hidden,b.mist)),noisy(g)&&a.jammed,p.cut&&timer(a.stopped,p.cut)].filter(Boolean)
+       txt('condition',state.join(' · '))
+     }
+     $('condition').hidden=$('boss').hidden||!$('condition').textContent
+     $('generator').hidden=!p.books.includes(4)
+     if(!$('generator').hidden){
+       const n=Math.floor(100*p.charge)
+       $('fill').style.width=n+'%';txt('percent',n+'%')
+       $('spell4').classList.toggle('charging',n<100)
+     }
    }
-   const meter=$('limit')
-   meter.hidden=!p.books.length
-   meter.querySelector('i').style.width=p.special*100+'%'
-   meter.querySelector('span').textContent=Math.floor(p.special*100)+'%'
-   $('actions').classList.toggle('full',p.special>=1)
-   const weapon=$('goods').querySelectorAll('svg')[1]
-   if(+weapon.dataset.tier!==p.sword){
-     weapon.dataset.tier=p.sword;weapon.style.color='#'+blades[p.sword].color.toString(16).padStart(6,'0')
-     weapon.querySelector('path').setAttribute('d',[
-       'M3 21 9 15M5 12 12 19M8 14 19 3 22 5 10 16Z',
-       'M3 21 9 15M4 10 14 20M7 13 16 4 22 2 20 9 11 17Z',
-       'M3 21 9 15M3 10 8 13 14 20M8 12 22 2 12 16M9 15 17 7',
-       'M3 21 9 15M3 10 14 21M7 12 19 2H22V6L12 17M5 8 14 17M9 7 17 15',
-       'M3 21 9 15M2 7 6 13 11 18 17 22M7 12 14 4 22 2 20 10 12 17M12 9 15 12M18 8 16 6'
-     ][p.sword])
-   }
-   txt('level',p.level);txt('gold',p.gold);txt('blade',a.swords[p.sword])
-   for(const [k,n,m] of [['hp',+p.hp.toFixed(1),maxHP(p)],['mp',Math.floor(p.mp),maxMP(p)],['xp',p.xp,need(p)]]){
-     $(k).style.width=(p.level===12&&k==='xp'?100:n/m*100)+'%'
-     txt(k+'T',k==='xp'?'':k.toUpperCase()+'   '+n+' / '+m)
-   }
-   txt('goal',a.tasks[p.stage].replace('{name}',a.bosses[p.zone])+(p.stage===3?' · '+p.defeated.length+' / 5':''))
-   $('route').hidden=p.stage===6
-   $('bearing').style.transform='rotate('+(g.yaw-bearing(p,goal)-Math.PI/2)+'rad)'
-   txt('metersLeft',Math.round(dist(p,goal))+' m')
-   txt('place',p.zone<0?a.town:a.zones[p.zone])
-   if(p.zone<0||p.stage===3&&p.defeated.length>0)$('help').hidden=true
-   else if(p.stage===3||p.stage===7){
-     $('help').hidden=false
-     txt('help',(g.mobile?a.hit:'J')+' · '+a.hold)
-   }else $('help').hidden=true
-   for(let i=0;i<spells.length;i++){
-     const cd=p.cd[i],locked=!p.books.includes(i)
-     const button=$('spell'+i)
-     button.hidden=locked;button.querySelector('em').hidden=!!p.unsealed[i]
-     button.title=a.spellsList[i]+' · '+(p.unsealed[i]?a.magicPower+' '+g.books[i].impactFactor.toFixed(1):a.seal.replace('{n}',g.books[i].impactFactor.toFixed(1)))+' (IF)'
-     txt('cd'+i,locked?'':cd>0?cd.toFixed(1):'')
-   }
-   const near=nearby(g),show=(near||g.restoring)&&g.mode==='play'
-   $('prompt').hidden=!show
-   if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?a.depart:near==='portal'?a.return:a.talk))
-   $('boss').hidden=!b?.seen||b.hp<=0
-   if(!$('boss').hidden){
-     $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
-     $('poise').style.width=b.poise+'%'
-     $('poise').parentElement.hidden=b.breaks>=2&&!b.stagger
-     txt('warning',b.stagger?a.stun+' '+Math.ceil(b.stagger)+a.sec:a[b.state==='charge'?'rush':b.state]|| (b.showFor?a[b.castName]:''))
-     const timer=(label,n)=>label+' '+Math.ceil(n)+a.sec
-     const state=[b.kind==='king'&&(b.stripped?timer(a.stripped,b.stripped):a.armor),
-       p.oxide&&timer(a.oxidized,p.oxide),p.forgot&&a.forgot,
-       b.mist&&(p.eye?a.detected:timer(a.hidden,b.mist)),noisy(g)&&a.jammed,p.cut&&timer(a.stopped,p.cut)].filter(Boolean)
-     txt('condition',state.join(' · '))
-   }
-   $('condition').hidden=$('boss').hidden||!$('condition').textContent
-   $('generator').hidden=!p.books.includes(4)
-   if(!$('generator').hidden){
-     const n=Math.floor(100*p.charge)
-     $('fill').style.width=n+'%';txt('percent',n+'%')
-     $('spell4').classList.toggle('charging',n<100)
-   }
+   $('guard')?.classList.toggle('blocking',p.guard>0||p.parry>0)
    occupied.length=0
    for(const {o,key,h,el} of labels){
-     if(g.restoring&&!o.data||dist(p,o)>15||(b?.seen&&o.level&&!o.minion)||o.hp===0||g.mode!=='play'){el.hidden=true;continue}
+     if(g.restoring&&!o.data||dist(p,o)>15||(b?.seen&&o.level&&!o.minion)||o.hp===0||g.mode!=='play'){if(!el.hidden)el.hidden=true;continue}
      const name=o.data?o.data.name:o.level?a[key]+'  Lv '+o.level:a[key]
      if(o.level){
        if(el.dataset.hp!=o.hp){el.innerHTML=name+'<div><i style="width:'+100*o.hp/o.max+'%"></i></div>';el.dataset.hp=o.hp}
@@ -477,7 +547,7 @@ export function makeUI(g){
      }
      f.el.style.opacity=Math.min(1,(1.24-t)*2.5);return true
    })
-   minimap(p)
+   if(!g.mobile||!g.mapTime||g.time>=g.mapTime){minimap(p);g.mapTime=g.time+.065}
  }
- return {panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,advance:()=>advance?.(),back:()=>back?.()}
+ return {panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,impacts,advance:()=>advance?.(),back:()=>back?.()}
 }

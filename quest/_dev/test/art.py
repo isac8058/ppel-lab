@@ -4,7 +4,7 @@ from checks import stage, ROOT
 
 def snap(g, name, review=False):
     folder = '.work' if review else 'shots'
-    g.p.screenshot(path=str(ROOT/folder/f'r5b_{name}.png'), scale='css')
+    g.p.screenshot(path=str(ROOT/folder/f'r6_art_{name}.png'), scale='css')
     g.punctuation(g.p.locator('body').inner_text())
 
 
@@ -19,7 +19,7 @@ def capture(Game, browser):
             g.wait(f's.sceneProgress>{threshold}')
             snap(g, ('phone_' if phone else '') + name, phone)
         g.mode('play')
-        assert len({r for r in g.requests if '/assets/art/' in r}) == 2
+        assert len({r for r in g.requests if '/assets/art/' in r}) == 3
         for i in ([4] if phone else range(5)):
             stage(g,i)
             p.wait_for_function("['manga_hero','grimoire_page'].every(k=>__game.inspect().director.art(k).naturalWidth>0)")
@@ -52,6 +52,28 @@ def capture(Game, browser):
           const im=__game.inspect().director.art(k)
           return im.complete&&im.naturalWidth>0
         })""")
+        p.evaluate("""async()=>{
+          const g=__game.inspect(),doc=document.documentElement,initial=doc.lang
+          const {certificate}=await import('./src/certificate.js')
+          const {strings}=await import('./src/data/strings.js')
+          try{
+            for(const lang of ['ko','en']){
+              const paper=document.createElement('canvas'),c=paper.getContext('2d'),labels=[]
+              doc.lang=lang
+              c.fillText=function(text,x,y,max){
+                const {a,d,e,f}=c.getTransform(),m=this.measureText(text)
+                const w=Math.min(m.width,max)*a/2
+                labels.push({text:String(text),x:x*a+e,y:y*d+f,w,
+                  top:y*d+f-m.actualBoundingBoxAscent,bottom:y*d+f+m.actualBoundingBoxDescent})
+              }
+              certificate({s:strings[lang],director:g.director,p:{...g.p,maxParries:123}},paper)
+              const row=labels.find(t=>/^(Parries|패링) +123$/.test(t.text))
+              if(!row||labels.some(t=>t!==row&&Math.abs(t.x-row.x)<t.w+row.w&&
+                 t.bottom>row.top&&t.top<row.bottom))throw Error('Parry row collision '+lang)
+            }
+          }finally{doc.lang=initial}
+        }""")
+        print(g.tag,'KO EN certificate parry row clear')
         snap(g,'phone_certificate' if phone else 'certificate')
         with p.expect_download() as dl:g.click('download')
         assert dl.value.path().read_bytes()[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -60,7 +82,7 @@ def capture(Game, browser):
         g.visible('.email a')
         g.visible('#copy')
         snap(g,'phone_contact' if phone else 'contact',phone)
-        print(g.tag,'initial art 0, intro 2, all 5 ready, book and certificate PNG OK')
+        print(g.tag,'initial art 0, intro 2 and faces, all 6 ready, book and certificate PNG OK')
         g.finish()
 
 
@@ -76,7 +98,7 @@ def fallback(Game, browser):
                 held[route.request.url.rsplit('/',1)[1]]=route
             else:
                 route.fulfill(status=200,content_type='image/webp',body=b'invalid')
-        p.route('**/assets/art/*.webp',intercept)
+        p.route('**/assets/art/*.webp',lambda r:r.continue_() if r.request.url.endswith('faces.webp') else intercept(r))
         g.click('start')
         g.mode('intro')
         g.wait('s.sceneProgress>.12')

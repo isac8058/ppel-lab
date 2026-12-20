@@ -5,12 +5,13 @@ export function grade(p){
 export function certificate(g,canvas){
  const p=g.p,a=g.s,ko=document.documentElement.lang==='ko'
  const phone=innerWidth<innerHeight,c=canvas.getContext('2d'),W=phone?1080:1600,H=phone?1030:922,ink='#142f40',gold='#814918',jade='#0c5151'
+ const parries=(ko?'패링':'Parries')+'  '+p.maxParries
  const now=new Date()
  p.certificateDate??=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('. ')
  const time=Math.floor(p.elapsed),rank=grade(p)
  const stats=[[a.duration,Math.floor(time/60)+':'+String(time%60).padStart(2,'0')],[a.level,p.level],[a.maximum,p.maxCombo],[a.opened,p.opened.length+' / 5'],[a.falls,p.deaths]]
  canvas.width=W;canvas.height=H
- canvas.setAttribute('aria-label',[a.certificate,a.certify,a.grade,rank,...stats.flat(),p.certificateDate,'Printability for Printed Electronics Lab',a.professor].join(' '))
+ canvas.setAttribute('aria-label',[a.certificate,a.certify,a.grade,rank,...stats.flat(),parries,p.certificateDate,'Printability for Printed Electronics Lab',a.professor].join(' '))
  const paper=g.director.art('cert_paper')
  const draw=()=>{
  const gradient=c.createRadialGradient(W/2,380,22,W/2,380,938)
@@ -60,9 +61,10 @@ export function certificate(g,canvas){
    lines.split('|').forEach((s,j)=>text(s,540,316+56*j,42,ink,923,500))
    const all=[[a.grade,rank],...stats]
    all.forEach(([key,n],j)=>{
-     const x=255+285*(j%3),y=j<3?526:655
+     const x=255+285*(j%3),y=j<3?511:613
      text(key,x,y,35,jade,271);text(n,x,y+60,56,j===0?gold:ink)
    })
+   text(parries,540,736,36,jade)
    text('Printability for Printed Electronics Lab',540,823,44,ink,865)
    text(a.professor,540,888,46,jade);text(p.certificateDate,540,939,35,gold)
    return
@@ -78,14 +80,15 @@ export function certificate(g,canvas){
    text(key,x,510,ko?39:35,jade,224)
    text(n,x,581,61)
  })
+ text(parries,800,682,39,jade,650)
  c.save();c.translate(212,745)
  c.fillStyle=jade;c.beginPath()
  for(let j=0;j<48;j++){const r=j%2?88:98;c.lineTo(r*Math.cos(j*Math.PI/24),r*Math.sin(j*Math.PI/24))}
  c.fill();c.strokeStyle='#ffe19b';c.lineWidth=3;c.beginPath();c.arc(0,0,76,0,Math.PI*2);c.stroke()
  text(a.grade,0,-40,25,'#fff2c6');text(rank,0,17,90,'#ffdf99');c.restore()
- text('Printability for Printed Electronics Lab',800,705,46,ink,946)
- text(a.professor,800,788,52,jade)
- text(p.certificateDate,1242,795,39,gold,292)
+ text('Printability for Printed Electronics Lab',800,744,46,ink,946)
+ text(a.professor,800,807,52,jade)
+ text(p.certificateDate,1242,807,39,gold,292)
  }
  draw()
  if(paper&&!paper.complete)paper.addEventListener('load',draw,{once:true})

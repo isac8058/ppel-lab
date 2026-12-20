@@ -218,7 +218,7 @@ export function director(g){
    if(vfx.hidden)return
    const c=context(vfx)
    explosion(c,spell,burstAge,charged)
-   burstAge+=dt/(charged?1.08:.88)
+   burstAge+=dt/(charged?1.78:1.45)
    if(burstAge>=1)burstAge=0
    c.restore()
  }

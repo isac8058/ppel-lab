@@ -1,6 +1,6 @@
 // Isolated combat using the same handlers as active play. No timing run imports this module.
 import * as T from 'three'
-import {damage,effects} from '../src/combat.js'
+import {damage,effects,advanceHits} from '../src/combat.js'
 import {cast,projectiles,spells} from '../src/magic.js'
 import {player,stepPlayer,power,maxHP,maxMP} from '../src/player.js'
 import {loadSpellbooks} from '../src/items.js'
@@ -38,7 +38,7 @@ export async function checks(){
    updateEnemies(g,0)
    const h=g.hazards[0]
    eq('warning',h.type,regions[g.p.zone].attacks[0])
-   eq('delay',h.delay>1,true)
+   eq('delay',h.delay>=.5&&h.delay<=.9,true)
    while(!h.fired&&h.delay>0)updateEnemies(g,1/60)
    g.boss.timer=30
    // Start duration checks at the impact frame.
@@ -52,21 +52,21 @@ export async function checks(){
  function shoot(g,i){
    const prev=g.boss.hp
    cast(g,i)
-   for(let j=0;j<100;j++)projectiles(g,1/60)
+   for(let j=0;j<100;j++){advanceHits(g,1/60);projectiles(g,1/60)}
    return prev-g.boss.hp
  }
  {
    const g=setup(0),p=g.p
    eq('armor',hit(g),30)
    trigger(g);eq('oxide',p.oxide,5);eq('combined',hit(g),15)
-   frame(g,1.03);eq('tick',p.hp,153)
+   frame(g,1.03);eq('tick',p.hp,144)
    cast(g,0);eq('cure',p.oxide,0);eq('before impact',hit(g),30)
    for(let j=0;j<24;j++)projectiles(g,1/60)
    eq('duration',g.boss.stripped,6);eq('without armor',hit(g),100)
    frame(g,5.95);eq('still off',hit(g),100)
    frame(g,.1);eq('armor returns',hit(g),30)
    const other=setup(0);trigger(other);frame(other,5.06)
-   eq('5 ticks',other.p.hp,145);eq('ends',other.p.oxide,0)
+   eq('5 ticks',other.p.hp,136);eq('ends',other.p.oxide,0)
    result.push('armor 100 to 30 with oxidation 15 HP loss 2 x 5 cure on cast armor off 6s then 30 OK')
  }
  {
@@ -111,7 +111,7 @@ export async function checks(){
    g.input.keys.clear();p.z=-62.7;p.mp=0
    trigger(g);eq('power cut',p.cut,6)
    const before=g.boss.hp
-   cast(g,4)
+   cast(g,4);for(let j=0;j<60;j++)advanceHits(g,1/60)
    eq('lightning',before-g.boss.hp,40);eq('spent',p.charge,0)
    p.roll=.45;frame(g,.2);eq('roll charges',p.charge>0,true)
    frame(g,5.8);eq('MP paused',p.mp,0)

@@ -1,3 +1,4 @@
+import {grid} from './solids.js'
 import * as T from 'three'
 import {clamp,restored,regions} from './data/regions.js'
 
@@ -10,10 +11,11 @@ export function rectangle(blocks,x,z,w,d,h=4,a=0){
 export function overlaps(b,x,z,r){
  const dx=x-b.x,dz=z-b.z
  if(b.disabled||Math.abs(dx)>b.r+r||Math.abs(dz)>b.r+r)return false
+ if(b.sides)return b.sides.every(p=>x*p.u+z*p.v<p.k+r)
  if(!b.hw)return dx*dx+dz*dz<(b.r+r)**2
  const u=Math.max(0,Math.abs(dx*b.c-dz*b.s)-b.hw)
  const v=Math.max(0,Math.abs(dx*b.s+dz*b.c)-b.hd)
- return u*u+v*v<r*r
+ return r?u*u+v*v<r*r:!u&&!v
 }
 export function perimeter({town,zone,blocks,box,pole,height,scene,neon}){
  const gates=[],radius=15.25,width=4.65
@@ -52,7 +54,7 @@ export function perimeter({town,zone,blocks,box,pole,height,scene,neon}){
    for(const y of [.26,3.23])bar(0,y,9.3,.16,.27,gold)
    for(let i=-5;i<=5;i++)if(i)bar(i*.78,1.72,.075,3.04,.17,gold)
    scene.add(group)
-   gates.push({key,group,b:rectangle(blocks,0,z,2*width,.31,3.7)})
+   gates.push({key,group,b:rectangle(blocks,0,z,2*width,.49,4.18)})
  }
  if(town){
    for(const x of [-21,21])wall(x,50,x,80)
@@ -76,34 +78,14 @@ export function perimeter({town,zone,blocks,box,pole,height,scene,neon}){
    wall(-width,69,width,69)
    lock(61,'shrine');lock(-49,'arena')
  }
- const solid=blocks.filter(b=>town?Math.abs(b.x)<25&&b.z>45&&b.z<85:Math.abs(b.x)<21)
+ const query=grid(blocks)
  function sync(p){
    for(const {key,b,group} of gates){
      b.disabled=key==='shrine'?p.books.includes(zone):restored(p)||regions[zone].mobs.every((_,i)=>p.defeated.includes(i))
      group.visible=!b.disabled
    }
  }
- function valid(x,z,r=.37){
-   return !solid.some(b=>overlaps(b,x,z,r))
- }
- function move(o,dx,dz,r=.37){
-   const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4))
-   dx/=count;dz/=count
-   for(let j=0;j<count;j++){
-     if(valid(o.x+dx,o.z+dz,r)){o.x+=dx;o.z+=dz;continue}
-     // Slide on the unblocked axis. Bisect the last step so contact is frame independent.
-     for(const [axis,d] of [['x',dx],['z',dz]]){
-       if(!d)continue
-       let lo=0,hi=1
-       for(let i=0;i<9;i++){
-         const t=i?(hi+lo)/2:1
-         if(valid(o.x+(axis==='x'?d*t:0),o.z+(axis==='z'?d*t:0),r)){lo=t;if(t===1)break}
-         else hi=t
-       }
-       o[axis]+=lo*d
-     }
-   }
- }
+ const {valid,move}=movement(query,height)
  function place(p){
    sync(p)
    // Legacy saves can start beyond a locked door, outside the new fence or inside masonry.
@@ -118,4 +100,56 @@ export function perimeter({town,zone,blocks,box,pole,height,scene,neon}){
    }else move(p,0,0)
  }
  return {sync,move,place,valid,gates}
+}
+
+export function movement(query,height){
+ function valid(x,z,r=.37){
+   return !query(x,z,r,b=>overlaps(b,x,z,r))
+ }
+ function move(o,dx,dz,r=.37){
+   const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4))
+   dx/=count;dz/=count
+   for(let j=0;j<count;j++){
+     const slope=Math.abs(height(o.x+dx,o.z+dz)-height(o.x,o.z))
+     if(slope>.84*Math.hypot(dx,dz)+1e-6){
+       const u=height(o.x+.11,o.z)-height(o.x-.11,o.z),v=height(o.x,o.z+.11)-height(o.x,o.z-.11)
+       const dot=(dx*u+dz*v)/(u*u+v*v||1)
+       const x=o.x+dx-dot*u,z=o.z+dz-dot*v
+       if(valid(x,z,r)&&Math.abs(height(x,z)-height(o.x,o.z))<=.84*Math.hypot(x-o.x,z-o.z)){o.x=x;o.z=z}
+       continue
+     }
+     let wall
+     if(!query(o.x+dx,o.z+dz,r,b=>overlaps(b,o.x+dx,o.z+dz,r)&&(wall=b))){o.x+=dx;o.z+=dz;continue}
+     let u=o.x-wall.x,v=o.z-wall.z
+     if(wall.sides){
+       let max=-Infinity
+       for(const p of wall.sides){
+         const s=o.x*p.u+o.z*p.v-p.k
+         if(s>max){max=s;u=p.u;v=p.v}
+       }
+     }else if(wall.hw){
+       const a=u*wall.c-v*wall.s,b=u*wall.s+v*wall.c
+       const x=a-clamp(a,-wall.hw,wall.hw),z=b-clamp(b,-wall.hd,wall.hd)
+       u=x*wall.c+z*wall.s;v=-x*wall.s+z*wall.c
+     }
+     const dot=(u*dx+v*dz)/(u*u+v*v||1)
+     const tx=dx-dot*u,tz=dz-dot*v
+     if(Math.hypot(tx,tz)>.0001&&valid(o.x+tx,o.z+tz,r)&&Math.abs(height(o.x+tx,o.z+tz)-height(o.x,o.z))<=.84*Math.hypot(tx,tz)){
+       o.x+=tx;o.z+=tz;continue
+     }
+     // Slide on the unblocked axis. Bisect the last step so contact is frame independent.
+     for(const [axis,d] of [['x',dx],['z',dz]]){
+       if(!d)continue
+       let lo=0,hi=1
+       for(let i=0;i<9;i++){
+         const t=i?(hi+lo)/2:1
+         const x=o.x+(axis==='x'?d*t:0),z=o.z+(axis==='z'?d*t:0)
+         if(valid(x,z,r)&&Math.abs(height(x,z)-height(o.x,o.z))<=.84*Math.abs(d*t)+1e-6){lo=t;if(t===1)break}
+         else hi=t
+       }
+       o[axis]+=lo*d
+     }
+   }
+ }
+ return {valid,move}
 }
