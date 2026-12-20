@@ -1,9 +1,10 @@
 import {display} from './display.js'
 import {director} from './scenes.js'
-import {roll,treasure} from './combat.js'
+import {roll,treasure,guard,resolveSwing,advanceHits} from './combat.js'
 import {station,accompany,poseHelpers} from './companions.js'
 import * as T from 'three'
 import {buildWorld} from './world.js'
+import {cameraSilhouette} from './solids.js'
 import {player,stepPlayer,models,gain} from './player.js'
 import {attack,effects,revive,bearing} from './combat.js'
 import {cast,projectiles} from './magic.js'
@@ -36,7 +37,7 @@ function controls(){
    if(g.director.skip())return
    if(g.mode==='acquired')return g.ui.back()
    if(g.finishing)return
-   if(g.freeze&&/^(Digit|KeyK|KeyL|Shift)/.test(c)){g.pending=c;return}
+   if(g.freeze&&/^(Digit|KeyK|KeyL|KeyF|Shift)/.test(c)){g.pending=c;return}
    if(g.mode==='dialog'&&['KeyE','Enter','Space'].includes(c)){interact(g);return}
    if(c==='Escape'){if(g.mode==='play')g.ui.menu();else g.ui.back();return}
    if(g.mode==='bag'&&(c==='Tab'||c==='KeyI')){g.ui.play();return}
@@ -47,7 +48,8 @@ function controls(){
    keys.add(c)
    if(/^Digit[3-5]$/.test(c))cast(g,+c.at(-1)-1)
    switch(c){
-     case 'KeyJ':g.attack();break
+     case 'KeyJ':g.attack(true);break
+     case 'KeyF':guard(g);break
      case 'Digit1':case 'KeyK':cast(g,0);break
      case 'Digit2':case 'KeyL':cast(g,1);break
      case 'ShiftLeft':case 'ShiftRight':
@@ -82,6 +84,7 @@ function controls(){
  view.oncontextmenu=e=>e.preventDefault()
  view.onpointerdown=e=>{
    if(g.mode!=='play'||e.pointerType==='touch'&&e.clientX<innerWidth*.38)return
+   if(e.pointerType==='mouse'&&e.button===2){press('KeyF');return}
    view.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,drag:false,id:e.pointerId}
  }
  view.onpointermove=e=>{
@@ -92,7 +95,7 @@ function controls(){
    g.yaw-=dx*.006;g.pitch=clamp(g.pitch+dy*.005,-.11,1)
  }
  view.onpointerup=e=>{
-   if(pointer?.id===e.pointerId&&!pointer.drag&&e.pointerType==='mouse'&&e.button===0)g.attack()
+   if(pointer?.id===e.pointerId&&!pointer.drag&&e.pointerType==='mouse'&&e.button===0)g.attack(true)
    pointer=null
  }
  view.onpointercancel=()=>pointer=null
@@ -100,6 +103,7 @@ function controls(){
 }
 const worlds=new Map()
 function switchWorld(zone){
+ g.sound.clear()
  if(g.world)g.scene.remove(g.world.scene)
  if(!worlds.has(zone))worlds.set(zone,buildWorld(g.mobile,zone))
  g.world=worlds.get(zone);g.world.activate();g.scene.add(g.world.scene)
@@ -118,13 +122,19 @@ async function start(data){
    g.director.art('newworld_sky')
    g.sound.song('newworld')
  }
- try{await g.actor.prepare()}catch(e){g.ui.title();g.ui.toast(g.s.fail);return}
+ try{
+   await g.actor.prepare(data,g.books)
+   if(!g.hero){
+     for(const name of ['hero','sage','smith']){g[name]=g.actor(name);g.scene.add(g[name].root)}
+     g.life=inhabitants(g)
+   }
+ }catch(e){g.ui.title();g.ui.toast(g.s.fail);return}
  g.p=player(data);g.started=true;saveTimer=0
  g.freeze=g.slow=g.trauma=g.red=g.shock=g.trail=g.cutSeconds=0
  g.finishing=g.pending=null;g.sceneLog=[];g.display.reset()
  enter(g.p.zone,true)
  if(!data){
-   g.director.run('intro',5.25,()=>{g.sound.song('field');g.ui.play()})
+   g.director.run('intro',4.85,()=>{g.sound.song('field');g.ui.play()})
  }else{
    g.sound.song('field')
    if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)finish(g)
@@ -133,6 +143,11 @@ async function start(data){
 function enter(zone,resume=false){
  const p=g.p
  if(zone>p.cleared||zone>=regions.length)return
+ const loading=g.actor.forLand(zone,g.books)
+ if(loading){
+   g.ui.panel('loading','<div class="loading">PPEL</div>')
+   return loading.then(()=>enter(zone,resume),()=>{g.ui.play();g.ui.toast(g.s.fail)})
+ }
  if(zone>=0||p.books.length)g.director.art('grimoire_page')
  if(zone>=0)g.director.art('manga_hero')
  if(zone===regions.length-1||p.cleared===regions.length){
@@ -143,12 +158,12 @@ function enter(zone,resume=false){
    Object.assign(p,at(zone<0?[0,64.5]:entrance),{angle:Math.PI,zone,defeated:[],portal:p.portals[zone]||null})
    g.sound.play('get')
  }
- Object.assign(p,{history:[],oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
+ Object.assign(p,{history:[],guard:0,parry:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
  g.restoring=0;g.manual=-9
  switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
- g.hazards=[];g.arrows=[];g.fx.step(99)
+ g.hazards=[];g.arrows=[];g.hits=[];g.fx.step(99)
  g.yaw=Math.PI;g.pitch=.41
  populate(g);station(g);g.commit();g.ui.setup();g.ui.play()
  if(zone>=0&&!p.books.includes(zone))g.ui.hint(1)
@@ -161,7 +176,9 @@ function frame(ms){
  const delta=stopped?0:slow?dt*.25:dt
  if(g.started&&!p.finished&&!['video','modal'].includes(g.mode)&&!stopped&&!slow&&!g.director.active)p.elapsed+=real
  if(g.director.active){
+   if(g.hero?.mask)g.hero.mask.level.value=0
    g.director.step(real)
+   g.sound.listen(g.cam,p,g.time,false)
    return
  }
  if(!g.started||active)g.time+=delta
@@ -177,7 +194,8 @@ function frame(ms){
    for(const e of g.foes){
      if(e.flash>0){e.flash=Math.max(0,e.flash-real);e.actor.pose(e,g.time)}
    }
-   if(delta){
+   advanceHits(g,dt)
+   if(delta&&!g.freeze){
      if(g.pending){const code=g.pending;g.pending=null;g.input.press(code);if(g.director.active)return}
      simulate(delta)
    }
@@ -214,15 +232,20 @@ function render(dt,real){
      g.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*7.4))
      if(!g.p.walk&&!g.p.slash&&!g.p.roll)g.p.angle=bearing(p,g.boss)
    }
-   g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2)
-   const k=restored(p)?1-g.restoring/4:p.zone<0?1:0
-   g.hero.pose(p,g.time);poseHelpers(g);g.life(p,g.time,k,!g.started)
-   g.world.lightScene(p,g.cam,g.time,!g.started,k)
+   g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2,dt)
+   const k=restored(p)?1-g.restoring/3.2:p.zone<0?1:0
+   if(g.hero){
+     g.hero.pose(p,g.time)
+     cameraSilhouette(g.hero,g.cam.userData.heroFade)
+     poseHelpers(g);g.life(p,g.time,k,!g.started)
+   }
+   g.world.lightScene(p,g.cam,g.time,!g.started,k,g.display.level)
    if(g.trauma>0&&g.mode==='play'){
      const amp=.027*g.trauma**2
      if(g.sound.settings.shake){g.cam.rotateZ(amp*Math.sin(last*.085));g.cam.rotateX(amp*Math.cos(last*.124));g.cam.rotateY(amp*Math.sin(last*.157))}
      g.trauma=Math.max(0,g.trauma-dt*1.95)
    }
+   g.sound.listen(g.cam,p,g.time,g.started&&g.mode==='play')
    g.display.draw(real)
    g.ui.tick()
  }
@@ -231,12 +254,13 @@ function expose(){
  if(new URLSearchParams(location.search).get('test')!=='1')return
  window.__game={
   inspect:()=>g,
+  panners:()=>g.sound.positions(),
   state:()=>({...g.p,freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
    music:g.sound.name,playing:g.sound.active?.name,paused:g.sound.paused,settings:g.sound.settings,
-   quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
+   quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero?.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
    armorDown:g.boss?.stripped,mist:g.boss?.mist,zones:g.hazards.filter(h=>h.type==='noise'&&h.delay<=0).length,
-   bossHP:g.boss?.hp??0,time:g.time,peak:g.peak||0,foes:g.foes.map(({kind,x,z,hp,state,boss,seen})=>({kind,x,z,hp,state,boss,seen}))}),
+   warnings:g.hazards.filter(h=>h.delay>0&&h.test(g.p)).map(h=>({delay:h.delay,red:h.red,type:h.type})),bossHP:g.boss?.hp??0,time:g.time,peak:g.peak||0,foes:g.foes.map(({kind,x,z,hp,state,boss,seen,timer,wind})=>({kind,x,z,hp,state,boss,seen,timer,wind}))}),
   teleport:(x,z,angle=Math.PI)=>{Object.assign(g.p,{x,z,angle});g.manual=-9;g.yaw=angle;g.pitch=.41;g.input.reset()},
   giveXP:n=>gain(g,n),
   giveMaterials:(gold,...ores)=>{g.p.gold+=gold;g.p.ores=ores;g.commit()},
@@ -249,9 +273,8 @@ async function init(){
  g.display=display(g,renderer);addEventListener('resize',resize)
  g.universe.add(g.scene);g.scene.add(g.cam);switchWorld(-1)
  ;[g.actor,g.books]=await Promise.all([models(),loadSpellbooks()])
- for(const name of ['hero','sage','smith']){g[name]=g.actor(name);g.scene.add(g[name].root)}
- g.life=inhabitants(g);g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
- g.attack=()=>attack(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);g.world.sync(g.p);save(g)}
+ g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
+ g.attack=buffer=>attack(g,buffer);g.resolveSwing=()=>resolveSwing(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);g.world.sync(g.p);save(g)}
  g.ui.title();expose()
  renderer.setAnimationLoop(frame)
 }

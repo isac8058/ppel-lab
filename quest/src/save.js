@@ -6,7 +6,7 @@ export function erase(){try{localStorage.removeItem(key)}catch{}}
 export function save(g){
  if(!g.started||g.p.dead)return
  const p=g.p
- const fields='x z angle level hp mp xp gold ores sword books stage zone cleared portal defeated finished kills elapsed deaths unsealed watched hints met healed charge portals special shown chests materials maxCombo opened staggerCounts certificateDate'.split(' ')
+ const fields='x z angle level hp mp xp gold ores sword books stage zone cleared portal defeated finished kills elapsed deaths unsealed watched hints met healed charge portals special shown chests materials maxCombo parries maxParries hitsTaken opened staggerCounts certificateDate'.split(' ')
  try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(fields.map(k=>[k,p[k]]))))}
  catch{g.ui.toast(g.s.saveError)}
 }

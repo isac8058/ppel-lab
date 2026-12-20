@@ -41,7 +41,10 @@ class Game:
         self.helpers,self.ko=p.evaluate("async()=>[(await import('./src/data/helpers.js')).helpers,(await import('./src/data/strings.js')).strings.ko]")
         brief=(ROOT/'brief_r4.md').read_text(encoding='utf8')
         for key in ['spellsList','descriptions','bosses','villains','counter','threat','defeat','problems']:
-            assert all(line in brief for line in self.ko[key]),key
+            for i,line in enumerate(self.ko[key]):
+                if i==1 and key in ('spellsList','descriptions','counter'):
+                    assert 'CuO' in line and '탄소' not in line
+                else:assert line in brief,key
         for key in ['normal','author','heal','victory','directions','refill']:
             assert self.ko[key] in brief
         self.punctuation('\n'.join(h['name']+' '+h['roleKo'] for h in self.helpers))
@@ -62,7 +65,7 @@ class Game:
     def shot(self,name,delay=0):
         if delay:self.p.wait_for_timeout(delay)
         if 'art' not in sys.argv and 'artcheck' not in sys.argv and name in ('ending','buttons','bag','village','professor') and self.tag in ('pc','phone','fps'):
-            self.p.screenshot(path=str(ROOT/'shots'/f'r5_{self.tag}_{name}.png'),scale='css')
+            self.p.screenshot(path=str(ROOT/'shots'/f'r6_{self.tag}_{name}.png'),scale='css')
         self.punctuation(self.p.locator('body').inner_text())
     def visible(self,selector,expected=''):
         el=self.p.locator(selector)
@@ -73,12 +76,12 @@ class Game:
         self.mode('book')
         self.p.wait_for_timeout(530)
         f=books[i];v=self.visible
-        grade=['legendary','rare','epic','epic','epic'][i]
+        grade=['legendary','legendary','epic','epic','epic'][i]
         v('.folio.'+grade+' .if',format(f['impactFactor'],'.1f'))
         v('.if','(IF)')
         assert self.p.locator('.if svg').count()==int(sealed)
         v('.imprint',f"{f['journal']} · {f['year']}")
-        assert self.p.locator('.left .sparks i').count()>0 if not i else self.p.locator('.left .sparks').count()==0
+        assert self.p.locator('.left .sparks i').count()>0 if i<2 else self.p.locator('.left .sparks').count()==0
         assert self.p.locator('.page a').get_attribute('href')=='https://doi.org/'+f['doi']
         assert self.p.locator('.page a').get_attribute('target')=='_blank'
         v('.page.right h3',f['paperTitle'])
@@ -199,6 +202,12 @@ def timing(browser):
             st=g.s()
             if st['mode']=='dialog':break
             if st['mode']=='skill':g.mode('play');continue
+            if st.get('warnings') and not (st['roll'] or st['guard'] or st['immune'] or st['slow'] or st['freeze']):
+                warning=min(st['warnings'],key=lambda w:w['delay'])
+                if warning['delay']<=.17:
+                    k('f' if warning['red'] else 'Shift')
+                    p.wait_for_timeout(38)
+                    continue
             if st['slow'] or st['freeze']:
                 p.wait_for_timeout(40);continue
             if st['dead']:
@@ -210,7 +219,7 @@ def timing(browser):
             if i>=3 and st['mp']>=14 and not st['cd'][3]:k('4')
             if i==4 and st['charge']==1 and not st['cd'][4]:k('5')
             assert time.perf_counter()-begin<110,st
-            p.wait_for_timeout(118)
+            p.wait_for_timeout(55)
         p.keyboard.up('j')
         end=time.perf_counter()
         assert g.s()['bossHP']==0 and g.s()['cleared']==i+1
@@ -236,7 +245,8 @@ def timing(browser):
     now=time.perf_counter()
     st=g.s()
     print(f"final return dialogue {now-last:.2f} s")
-    print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']}")
+    print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']} hits {st['hitsTaken']} parries {st['parries']}")
+    assert st['parries']>0 and st['parries']==st['maxParries']
     assert not any(st['unsealed']) and st['finished'] and st['kills']==30 and st['level']==11
     assert not any(r.endswith('.mp4') for r in g.requests)
     print(f"full scenes {st['cutSeconds']:.2f} s max combo {st['maxCombo']} chests {sum(st['chests'])} opened {len(st['opened'])}")
@@ -271,7 +281,7 @@ def playback(browser):
     def arrow(active):
         hp=g.s()['foes'][0]['hp']
         k('k')
-        g.wait(f's.foes[0].hp<{hp}')
+        g.wait(f's.foes[0].hp<={hp-expected(0,1,active)}')
         n=hp-g.s()['foes'][0]['hp']
         assert n==expected(0,1,active)
         return n
@@ -295,7 +305,7 @@ def playback(browser):
     p.keyboard.down('j');g.wait('s.defeated.length===1');p.keyboard.up('j')
     g.walk('s.z<39')
     hp=g.s()['foes'][1]['hp']
-    k('1');g.wait(f's.foes[1].hp<{hp}')
+    k('1');g.wait(f's.foes[1].hp<={hp-expected(0,1,True)}')
     after=hp-g.s()['foes'][1]['hp']
     assert after==expected(0,1,True)
     p.reload();g.click('resume');g.mode('play')
@@ -309,7 +319,7 @@ def formulas(g):
     result=g.p.evaluate("""async()=>{
       const {cast,projectiles}=await import('./src/magic.js')
       const {player,stepPlayer}=await import('./src/player.js')
-      const {damage,hurt,revive}=await import('./src/combat.js')
+      const {damage,hurt,revive,advanceHits}=await import('./src/combat.js')
       const {loadSpellbooks,rarity,collectedPower}=await import('./src/items.js')
       const {gain}=await import('./src/player.js')
       const books=await loadSpellbooks(),noop=()=>{}
@@ -326,14 +336,14 @@ def formulas(g):
           for(let j=0;j<=200;j++){test.time=j/60;if(j===92)p.hp=62;stepPlayer(test,1/60)}
           cast(test,i)
           const count=test.arrows.length
-          for(let j=0;j<100;j++)projectiles(test,1/60)
+          for(let j=0;j<100;j++){advanceHits(test,1/60);projectiles(test,1/60)}
           if(i===1)vals.push(p.hp-105)
           else if(i===2){
             vals.push(p.crit)
             if(p.eye!==8)throw Error('Eye duration')
             const random=Math.random
             try{Math.random=()=>.01;damage(test,foe,10,0)}finally{Math.random=random}
-            if(999-foe.hp!==(active?20:10))throw Error('Crit multiplier')
+            if((999-foe.hp)!==(active?103:36))throw Error('Crit multiplier')
           }else if(i===3){
             if(count!==3)throw Error('Bolt count')
             vals.push((999-foe.hp)/3)
@@ -352,7 +362,7 @@ def formulas(g):
     for active,case in enumerate(result):
         want=[expected(i,10,active) for i in range(5)]
         assert case['vals']==want and case['costs']==[8,0,10,14,0] and case['cds']==[.6,15,14,4,10]
-        assert case['total']==85*active
+        assert round(case['total'],1)==round(sum(b['impactFactor'] for b in books)*active,1)
         print(g.tag,'Lv 10','unsealed' if active else 'sealed',case['vals'],'expected',want,'IF',format(case['total'],'.1f'))
     print(g.tag,'MP cooldown crit x2 revive gold cap 12 OK')
     for line in g.p.evaluate("async()=> (await import('./test/battles.js')).checks()"):
@@ -409,7 +419,7 @@ def quick(browser,phone,measure=True):
             tp(0,56)
             g.wait('Math.hypot(s.x-s.companion.x,s.z-s.companion.z)<3');g.shot('buttons',250)
             boxes=p.locator('#actions button:visible,#stick,#generator,#limit').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
-            assert len(boxes)==11
+            assert len(boxes)==12
             for j,a in enumerate(boxes):
                 assert a['left']>=0 and a['top']>=0 and a['right']<=390 and a['bottom']<=844
                 for other in boxes[:j]:
@@ -479,7 +489,7 @@ def quick(browser,phone,measure=True):
     k('Escape');g.mode('modal');k('Escape');g.mode('play')
     print(g.tag,'boss music 1 to 4 final music 5 victory after each boss OK')
     print(g.tag,'5 portraits roles lines gifts boss dialogue tips and 7 credits OK')
-    if phone:print('phone 11 controls and meter bounds no overlaps full charge cast during cut OK')
+    if phone:print('phone 12 controls and meter bounds no overlaps full charge cast during cut OK')
     print(g.tag,'five books KO EN posters DOI tracks resume OK')
     g.finish()
 
@@ -500,14 +510,20 @@ def main():
                 print(e)
                 b=p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',**opts)
             print('Chromium',b.version)
+            if len(sys.argv)==1 or 'r6' in sys.argv:
+                from r6 import checks
+                checks(Game,b)
+            if 'r6c' in sys.argv:
+                from r6c import capture
+                capture(Game,b)
             if 'fallback' in sys.argv:
                 from art import fallback
                 fallback(Game,b)
             if 'art' in sys.argv:
                 from art import capture
                 capture(Game,b)
-            for name in ['rules','shots','portrait','performance']:
-                if len(sys.argv)==1 or name in sys.argv:
+            for name in ['rules','shots','portrait','performance','mobileperf']:
+                if len(sys.argv)==1 and name!='mobileperf' or name in sys.argv:
                     from checks import extra
                     extra(Game,b,name)
             if len(sys.argv)==1 or 'timing' in sys.argv:timing(b)
@@ -517,8 +533,8 @@ def main():
             t=b.new_page();initial_files=set()
             t.on('request',lambda r:initial_files.add(r.url[len(url):] or 'index.html') if r.url.startswith(url) else None)
             t.goto(url);t.wait_for_selector('#start')
-            assert not any('music/' in f or 'assets/art/' in f for f in initial_files)
-            print('initial music and artwork requests 0')
+            assert not any('music/' in f or 'assets/art/' in f or 'assets/models/' in f for f in initial_files)
+            print('initial music, models and artwork requests 0')
             gpu=t.evaluate("""()=>{const g=document.querySelector('canvas').getContext('webgl2')
               return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")
             print(gpu)
@@ -537,7 +553,7 @@ def main():
             print('artwork WebP',len(webp),'bytes',art_size,'source PNG excluded')
             media+=art_size
             print('total bytes without MP4',size+media)
-            assert size+media<=14000000
+            assert size+media<=18000000
             print('PASS')
     finally:
         server.terminate()

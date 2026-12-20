@@ -144,9 +144,26 @@ export function explosion(c,i,u,strong){
      shape(c,x*s,y*s,16,7+j%9,'#ee2432','#ffb28a')
      shape(c,x*(.24+u),y*(.24+u),7,6+j%8,'#111528','#ffd79f',a)
    }else if(i===1){
-     c.save();c.rotate(j*.264+sin(PI*u)*4)
-     const d=52+3.6*j
-     c.scale(1,.86);shape(c,d,0,6,7+j*.315,'#101526','#98dcff',a);c.restore()
+     if(j>=32)continue
+     const spin=sin(PI*u),d=74+7*j-49*spin,theta=j*.415+spin*5.1
+     c.save();c.scale(1,.84);c.rotate(theta);c.translate(d,0)
+     c.shadowColor='#32beff';c.shadowBlur=9
+     const k=cos(17*j+u*45)*13
+     if(j<31){
+       const dx=(d+7)*cos(.415)-d,dy=(d+7)*sin(.415)
+       const arc=new Path2D()
+       arc.moveTo(0,0);arc.lineTo(k+8,dy*.38);arc.lineTo(-k,dy*.58);arc.lineTo(dx,dy)
+       arc.moveTo(k+8,dy*.38);arc.lineTo(24+k,dy*.49);arc.lineTo(30+k,dy*.71)
+       arc.moveTo(-k,dy*.58);arc.lineTo(-k-14,dy*.62);arc.lineTo(-k-26,dy*.51)
+       poly(c,arc,null,'#008dff',5);poly(c,arc,null,'#c6ffff',1.85)
+     }
+     c.rotate(j*.9+u*3);c.scale(.58+j*.025,.58+j*.025)
+     c.shadowColor='#ff9933'
+     poly(c,'M-17 -9L-4 -23L18 -12L14 9L-3 22L-15 13Z','#4c2218','#ffc27a',1.6)
+     c.shadowBlur=0
+     poly(c,'M-12 -7L-3 -18L13 -9L10 7L-3 16L-11 9Z','#d85820')
+     poly(c,'M-12 -7L-3 -18L13 -9L2 -3Z','#ffde94')
+     poly(c,'M2 -3L13 -9L10 7L-3 16Z','#ff9227');c.restore()
    }else if(i===2&&j<16){
      function branch(x,y,l,a,n){
        c.beginPath();c.moveTo(x,y);x+=cos(a)*l;y+=sin(a)*l;c.lineTo(x,y)

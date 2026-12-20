@@ -2,6 +2,9 @@ from pathlib import Path
 import time,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def extra(Game,browser,name):
+    if name=='mobileperf':
+        benchmark(Game,browser,True)
+        return
     if name=='performance':
         for phone in [False,True]:benchmark(Game,browser,phone)
         return
@@ -28,7 +31,12 @@ def extra(Game,browser,name):
             p.z=e.z+2.3;p.x=e.x;e.hp=800;e.timer=2;p.angle=Math.PI
             g.attack()}''')
         out=p.evaluate("""()=>new Promise(resolve=>{
-          const first=__game.state()
+          let first
+          function begin(){
+            if(!__game.state().freeze)return requestAnimationFrame(begin)
+            first=__game.state()
+            read()
+          }
           let n=0,ok=true
           function read(){
             const s=__game.state()
@@ -36,7 +44,7 @@ def extra(Game,browser,name):
             if(s.elapsed!==first.elapsed||s.time!==first.time||s.foes.some((v,i)=>v.x!==first.foes[i].x||v.z!==first.foes[i].z))ok=false
             n++;requestAnimationFrame(read)
           }
-          read()
+          begin()
         })""")
         assert out[0]>=2 and out[1],out
         print('hit stop simulation clock elapsed clock all enemy positions unchanged',out[0],'samples OK')
@@ -58,7 +66,7 @@ def stage(g,i):
     g.wait(f's.blade==={i}')
 
 def shot(g,label):
-    g.p.screenshot(path=str(ROOT/'shots'/f'r5_{label}.png'),scale='css')
+    g.p.screenshot(path=str(ROOT/'shots'/f'r6_{label}.png'),scale='css')
     g.punctuation(g.p.locator('body').inner_text())
 
 def shots(g):
@@ -89,7 +97,7 @@ def shots(g):
                 p.evaluate("""j=>{const g=__game.inspect(),e=g.foes[1]
                   e.z=g.p.z-2.25;e.x=g.p.x;e.timer=3;g.p.perfect=!!j;g.p.combo=j?2:0;g.p.chain=.55
                 }""",j)
-                k('j');p.wait_for_timeout(76);shot(g,'hit'+str(j+1));p.wait_for_timeout(700)
+                k('j');p.wait_for_timeout(151);shot(g,'hit'+str(j+1));p.wait_for_timeout(700)
             p.evaluate("""async()=>{const g=__game.inspect();(await import('./src/combat.js')).hurt(g,7,0)}""")
             p.wait_for_timeout(36);shot(g,'hurt')
         if i<4:
@@ -146,7 +154,7 @@ def benchmark(Game,browser,phone):
     p.keyboard.up('j')
     fps,peak,levels,ratio,combo=metrics
     print(g.tag,'30 s combat CPU',4 if phone else 1,f'fps {fps:.2f} peak draws {peak} auto {levels} ratio {ratio:.2f} combo {combo}')
-    assert fps>=(30 if phone else 55) and combo>=10
+    assert fps>=(45 if phone else 55) and combo>=10
     g.finish()
 def mobile(Game,browser):
     g=Game(browser,'phone')

@@ -27,16 +27,21 @@
       "required": true,
       "where": "shrine",
       "spell": "memory_rewind",
-      "journal": "Carbon",
-      "year": 2024,
-      "impactFactor": 11.6,
-      "paperTitle": "Recent advancements in carbon-based materials for resistive switching applications",
-      "doi": "10.1016/j.carbon.2024.119320",
+      "journal": "Adv. Composites and Hybrid Materials",
+      "year": 2026,
+      "impactFactor": 21.8,
+      "paperTitle": "In-Situ polydopamine-decorated CuO composite hybrid memristor for nonvolatile memory and artificial synaptic applications",
+      "doi": "10.1007/s42114-026-02184-w",
       "filmTitle": {
         "ko": "전원을 꺼도 1이 남을까?",
         "en": "Will the 1 stay stored?"
       },
-      "stem": "memory"
+      "stem": "memory",
+      "filmDoi": "10.1016/j.carbon.2024.119320",
+      "filmNote": {
+        "ko": "메모리 땅 연구 영상",
+        "en": "Memory land research film"
+      }
     },
     {
       "id": "biosensor",

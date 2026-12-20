@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {hurt,bearing,impact} from './combat.js'
+import {hurt,bearing} from './combat.js'
 
 // The warning footprint doubles as the collision mask and the persistent noise field.
 export function signature(g,e,type){
@@ -7,14 +7,14 @@ export function signature(g,e,type){
  const radius=breath?7:type==='noise'?6: type==='cut'?12:8
  const x=e.x,z=e.z
  const geo=breath?new T.CircleGeometry(radius,48,-Math.PI/2-.79,1.58):new T.CircleGeometry(radius,64)
- const mesh=g.fx.make(e,geo,0xff2948,.47,.099)
+ const mesh=g.fx.make(e,geo,e.red?0xff1735:0xb831ff,.47,.099)
  mesh.rotation.set(-Math.PI/2,angle,0,'YXZ')
  const test=q=>Math.hypot(q.x-x,q.z-z)<=radius&&(!breath||Math.cos(bearing({x,z},q)-angle)>Math.cos(.79))
  const duration={breath:1.32,oblivion:1.42,veil:7,noise:9,cut:1.62}[type]
- const field={type,mesh,x,z,angle,test,delay:e.timer,life:duration,duration,radius,unique:true}
+ const field={owner:e,red:e.red,wind:e.timer,type,mesh,x,z,angle,test,delay:e.timer,life:duration,duration,radius,unique:true}
  g.hazards.push(field)
  const line=new T.Mesh(new T.RingGeometry(radius-.12,radius,64,1,breath?-Math.PI/2-.79:0,breath?1.58:Math.PI*2),
-   new T.MeshBasicMaterial({color:0xff8464,transparent:true,opacity:.94,depthWrite:false}))
+   new T.MeshBasicMaterial({color:e.red?0xff8464:0xe685ff,transparent:true,opacity:.94,depthWrite:false}))
  line.position.z=.02;mesh.add(line)
 }
 export function strike(g,h){
@@ -31,8 +31,8 @@ export function strike(g,h){
    }
    if(wave)for(const t of [.68,1.05,1.45])g.fx.ring(h,h.radius,0x9edcff,t)
  }else if(h.type==='veil')b.mist=h.duration
- else if(h.type==='cut'){p.cut=6;g.fx.ring(p,5,color,.81)}
- if(h.test(p)&&!p.immune)impact(g,bearing(b,p),true)
+ else if(h.type==='cut'&&h.test(p)&&!p.immune){p.cut=6;g.fx.ring(p,5,color,.81)}
+ if(h.test(p)&&!p.immune)hurt(g,+((5+p.zone)*1.8).toFixed(1),bearing(b,p),.73,false,true)
  g.ui.hint(5)
 }
 export function decay(g,dt){

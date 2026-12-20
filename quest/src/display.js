@@ -21,9 +21,9 @@ export function display(g,r){
     gl_FragColor=vec4(mix(vec3(l),c,1.12-.95*shock)*(1.-.36*smoothstep(.28,.77,d)),1.);}`
  })
  for(const pass of [base,bloom,grade,new OutputPass(),new FXAAPass()])composer.addPass(pass)
- let level,seconds,count
+ let level,seconds,count,lastScene,shadowFrame=0
  function resize(){
-   const ratio=Math.min(devicePixelRatio,g.mobile?1.5:1.75)*(level?.72:1)
+   const ratio=Math.min(devicePixelRatio,g.mobile?1.5:1.75)*(g.mobile?[1,.81,.72,.67][level]:level?.72:1)
    r.setPixelRatio(ratio);r.setSize(innerWidth,innerHeight,false)
    composer.setPixelRatio(ratio);composer.setSize(innerWidth,innerHeight)
    if(level>=2)bloom.setSize(innerWidth*ratio*.5,innerHeight*ratio*.5)
@@ -38,12 +38,17 @@ export function display(g,r){
    const tint=[[1,1,1],[1.1,.98,.86],[.85,.9,1.18],[.88,1.08,1],[.94,1,1.15],[1.11,.92,1.04]]
    grade.uniforms.tint.value.fromArray(tint[scene===g.universe?g.p.zone+1:0])
    grade.uniforms.shock.value=Math.min(1,(g.shock||0)*4)
+   // Reuse the depth map for a few frames on a slow phone. Keep all
+   // character, impact and camera updates on the display frame.
+   r.shadowMap.autoUpdate=!g.mobile||!level||scene!==g.universe
+   if(!r.shadowMap.autoUpdate)r.shadowMap.needsUpdate=shadowFrame++%[1,2,4,6][level]===0||scene!==lastScene
+   lastScene=scene
    r.info.reset();composer.render(dt)
    g.calls=r.info.render.calls;g.peak=Math.max(g.peak||0,g.calls)
    if(!document.hidden&&g.started&&g.mode==='play'&&!g.sound.settings.quality&&level<3){
      seconds+=dt;count++
-     if(seconds>=3){
-       if(count/seconds<(level?40:50)){level++;resize()}
+     if(seconds>=(g.mobile?1.5:3)){
+       if(count/seconds<(g.mobile?49:level?40:50)){level++;resize()}
        seconds=count=0
      }
    }

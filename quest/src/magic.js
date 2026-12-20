@@ -3,7 +3,7 @@ import * as T from 'three'
 import {height} from './world.js'
 import {maxHP} from './player.js'
 import {dist} from './data/regions.js'
-import {aim,damage,bearing} from './combat.js'
+import {aim,volley,bearing} from './combat.js'
 import {activePower} from './items.js'
 export const spells=[
  {mp:8,cd:.6,icon:'arrow'},{mp:12,cd:15,icon:'rewind'},{mp:10,cd:14,icon:'eye'},
@@ -19,12 +19,12 @@ export function cast(g,i){
  if(g.finishing)return
  if(!p.books.includes(i))return g.ui.toast(g.s.wait)
  g.ui.showPower(i)
- if(p.cd[i]||p.roll||p.dead)return
+ if(p.guard||p.cd[i]||p.roll||p.dead)return
  if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
  if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
  const strong=p.special>=1,cut=strong||!p.shown[i]
  const release=()=>perform(g,i,strong,cut)
- if(cut&&g.director)return g.director.run('skill',1.38,release,i)
+ if(cut&&g.director)return g.director.run('skill',1.19,release,i)
  release()
 }
 function perform(g,i,strong,cut){
@@ -34,15 +34,15 @@ function perform(g,i,strong,cut){
  if(strong)p.special=0
  if(cut){
    g.director?.burst(i,strong)
-   g.sound.play('boss',.43,1.2)
+   g.sound.play('boss',.43,1.2,p,true)
  }
- p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.28;g.sound.play('spell')
+ p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;g.sound.play('spell')
  if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
  if(first||strong)g.commit()
  const n=value(g,i)
- if(strong&&(i===1||i===2)){
+ if(i===1||i===2){
    if(i===2)p.eye=8
-   for(const e of g.foes)if(dist(p,e)<=8)damage(g,e,value(g,0),bearing(p,e),'magic',true)
+   for(const e of g.foes)if(dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
  }
  if(i===1){
    // MP is paid to cast. The stored state then replaces current resources and buffs.
@@ -56,11 +56,11 @@ function perform(g,i,strong,cut){
    p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
  }else if(i===4){
    p.charge=0;g.fx.lightning(p)
-   for(const e of g.foes)if(dist(p,e)<=6)damage(g,e,n,bearing(p,e),'magic',strong)
+   for(const e of g.foes)if(dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
  }else{
    const homing=i===3
    if(!homing){p.oxide=0;aim(g,23)}
-   const impacted=new Set()
+   const salvo={remaining:homing?3:1,targets:new Map()}
    for(const side of homing?[-1,0,1]:[0]){
      const m=new T.Group()
      for(let j=0;j<3;j++){
@@ -69,7 +69,7 @@ function perform(g,i,strong,cut){
        b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
      }
      g.scene.add(m)
-     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,strong,impacted,homing,side,target:nearest(g,p)})
+     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,strong,salvo,homing,side,target:nearest(g,p)})
    }
  }
 }
@@ -90,9 +90,11 @@ export function projectiles(g,dt){
        if(h.type!=='noise'||h.delay>0||(!h.test(b)&&!h.test(hit)))return true
        g.fx.remove(h.mesh);g.fx.ring(hit,5,0xffdb78,.6);return false
      })
-     damage(g,hit,b.power,b.angle,b.homing?'bolt':'magic',b.strong,false,!b.strong||!b.impacted.has(hit));b.impacted.add(hit);b.time=0
+     const targets=b.salvo.targets
+     targets.set(hit,(targets.get(hit)||0)+b.power);b.time=0
    }
    if(b.time>0&&!g.world.blocks.some(v=>v.h>1.1&&overlaps(v,b.x,b.z,.06)))return true
+   if(!--b.salvo.remaining)for(const [e,total] of b.salvo.targets)volley(g,e,total,bearing(g.p,e),b.homing?'bolt':'magic',b.strong)
    g.fx.remove(b.m);return false
  })
 }

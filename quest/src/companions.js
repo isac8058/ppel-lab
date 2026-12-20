@@ -6,14 +6,15 @@ import {bearing,damage} from './combat.js'
 // The portal and the helper both keep their final position across revisits.
 export function station(g){
  const p=g.p
- if(!g.team){
-   g.team=helpers.map(data=>{
-     const actor=g.actor(data.model)
-     actor.root.traverse(m=>m.castShadow=false)
-     g.scene.add(actor.root)
-     return {actor,data}
-   })
+ g.team??=[]
+ for(const data of helpers){
+   if(g.team.some(h=>h.data===data)||g.actor.available&&!g.actor.available(data.model))continue
+   const actor=g.actor(data.model)
+   actor.root.traverse(m=>m.castShadow=false)
+   g.scene.add(actor.root)
+   g.team.push({actor,data})
  }
+ g.team.sort((a,b)=>helpers.indexOf(a.data)-helpers.indexOf(b.data))
  for(const h of g.team)h.actor.root.visible=false
  const member=p.zone>=0?assigned(g.books[p.zone]):null
  g.locals=g.team.filter(h=>member?h.data===member:h.data.region==='village')
@@ -21,7 +22,8 @@ export function station(g){
  for(const h of g.locals){
    const town=h.data.line==='guide'?[-2.65,62.65]:[-1.92,74.7]
    const site=restored(p)?destination(p):null
-   const pos=site?{x:site.x-2.55,z:site.z+.6}:at(member?[1.09,65.65]:town)
+   const pos=site||at(member?[1.09,65.65]:town)
+   if(site)g.world.move(pos,-2.55,.6)
    Object.assign(h,pos,{walk:0,swing:0,cast:0,wait:0,angle:0})
    h.actor.root.visible=true
  }
@@ -32,7 +34,7 @@ export function poseHelpers(g){
    h.actor.root.visible=dist(h,g.p)<35
    if(!h.actor.root.visible)continue
    if(h!==g.companion||restored(g.p)||g.p.stage===2)h.angle=bearing(h,g.p)*(g.p.stage===2?.54:1)
-   h.actor.pose(h,g.time)
+   h.smile=g.mode==='dialog'||restored(g.p);h.actor.pose(h,g.time)
  }
 }
 export function accompany(g,dt){
@@ -57,14 +59,14 @@ export function accompany(g,dt){
    p.healed[p.zone]=true
    p.hp=+(p.hp+maxHP(p)*.3).toFixed(1);h.cast=.62
    g.fx.link(h,p,0x67ffd5);g.fx.ring(p,2.2,0x74ffb9,.8)
-   g.ui.say(h.data,g.s.heal);g.sound.play('get');g.commit()
+   g.ui.say(h.data,g.s.heal);g.sound.play('get',.55,1,h);g.commit()
  }
  const target=g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)&&dist(e,h)<=6.6&&dist(e,p)<7)
     .sort((a,b)=>dist(a,h)-dist(b,h))[0]
  if(!target)return
  h.angle=bearing(h,target)
  if(h.wait||h.cast)return
- h.swing=.5;h.wait=1.24
+ h.swing=.5;h.wait=1.24;g.sound.play('spell',.22,1.32,h)
  g.fx.link(h,target,0x8cfaff)
  damage(g,target,power(p)*.4,h.angle,'helper')
 }
