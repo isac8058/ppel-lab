@@ -40,8 +40,8 @@ export function gallery(g,kind){
    const o={x,z:0,angle:kind==='hero'||kind==='guide'?[0,.77,Math.PI][i]:kind==='mobile'?.29:kind==='back'?Math.PI:kind==='blades'?[.25,-.31,-.83][i]:0,
      sword:weapons?i:kind==='blades'?[2,3,4][i]:0,expression:kind==='faces'?i:kind==='mobile'?1:0,combo:1,slash:weapons?.084:0}
    if(kind==='motion')Object.assign(o,[{walk:1.4},{slash:.08,combo:3},{roll:.23},{guard:.25},{flash:.07},{cast:.5}][i],{expression:undefined})
+   o.unarmed=!weapons&&kind!=='motion'&&kind!=='blades'
    actor.pose(o,1.21);actor.root.position.y=0
-   if(name==='hero'&&!weapons&&kind!=='motion'&&kind!=='blades')actor.joint.ArmR.children.at(-1).visible=false
    if(weapons){fx.arc(o,blades[i].color);scene.children.at(-1).position.y=1.18}
  })
  fx.step(.132)

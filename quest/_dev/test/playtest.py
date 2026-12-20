@@ -4,8 +4,8 @@ import json,math,re,os,sys,subprocess,time,urllib.request
 from playwright.sync_api import sync_playwright,Error
 ROOT=Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-tmp=ROOT/'.work'
-tmp.mkdir(exist_ok=True)
+tmp=ROOT/'.work/r7'
+tmp.mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(tmp)
 sys.stdout.reconfigure(encoding='utf-8',line_buffering=True)
 port=int(os.environ.get('PPEL_TEST_PORT','8765'))
@@ -65,7 +65,7 @@ class Game:
     def shot(self,name,delay=0):
         if delay:self.p.wait_for_timeout(delay)
         if 'art' not in sys.argv and 'artcheck' not in sys.argv and name in ('ending','buttons','bag','village','professor') and self.tag in ('pc','phone','fps'):
-            self.p.screenshot(path=str(ROOT/'shots'/f'r6_{self.tag}_{name}.png'),scale='css')
+            self.p.screenshot(path=str(ROOT/'.work/r7'/f'r6_{self.tag}_{name}.png'),scale='css')
         self.punctuation(self.p.locator('body').inner_text())
     def visible(self,selector,expected=''):
         el=self.p.locator(selector)
@@ -123,7 +123,8 @@ class Game:
         self.visible('.conversation figcaption',self.s()['companion']['name'])
         h=next(h for h in self.helpers if h['region'] in (books[i]['region'],books[i]['id']))
         self.visible('.conversation figure small',h['roleKo'])
-        assert self.p.locator('.conversation img').get_attribute('src')==h['photo']
+        assert self.p.locator('.conversation img').get_attribute('src')=='assets/art/faces.webp'
+        assert self.p.locator('.conversation .cameo').get_attribute('data-model')==h['model']
         line=h['line'] if h.get('authorBook')==books[i]['id'] and h['line'] in ('author','writer') else 'normal'
         assert self.p.locator('.conversation p').text_content()==self.ko[line].format(role=h['roleKo'],name=h['name'],journal=books[i]['journal'])
         self.shot(f'helper{i+1}')
@@ -513,8 +514,8 @@ def main():
             if len(sys.argv)==1 or 'r6' in sys.argv:
                 from r6 import checks
                 checks(Game,b)
-            if 'r6c' in sys.argv:
-                from r6c import capture
+            if 'r6c' in sys.argv or 'r7' in sys.argv:
+                from r7 import capture
                 capture(Game,b)
             if 'fallback' in sys.argv:
                 from art import fallback
@@ -542,6 +543,12 @@ def main():
             print('normal URL test API absent')
             b.close()
             size=source.stat().st_size+(ROOT/'index.html').stat().st_size+sum(f.stat().st_size for d in ['vendor','src','assets/models','assets/sfx'] for f in (ROOT/d).rglob('*') if f.is_file())
+            archived=['hero','sage','smith','helper']+['fellow'+str(i) for i in range(7)]
+            old=sum((ROOT/'assets/models'/(n+'.glb')).stat().st_size for n in archived)
+            size-=old
+            media_cast=sum(f.stat().st_size for f in (ROOT/'assets/art/cast').iterdir() if f.is_file())
+            size+=media_cast
+            print('cast including coordinates',media_cast,'archived GLB excluded',old)
             initial=sum((ROOT/f).stat().st_size for f in initial_files)
             print('initial bytes',initial);assert initial<=4500000
             media=sum((ROOT/data['videoBase']/(f['stem']+suffix)).stat().st_size
@@ -552,7 +559,7 @@ def main():
             art_size=sum(f.stat().st_size for f in webp)
             print('artwork WebP',len(webp),'bytes',art_size,'source PNG excluded')
             media+=art_size
-            print('total bytes without MP4',size+media)
+            print('total bytes without MP4',size+media,'with archived models',size+media+old)
             assert size+media<=18000000
             print('PASS')
     finally:

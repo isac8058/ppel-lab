@@ -1,3 +1,4 @@
+import {portrait as cameo} from './portraits.js'
 import {certificate} from './certificate.js'
 import {helpers} from './data/helpers.js'
 import * as T from 'three'
@@ -101,7 +102,7 @@ export function makeUI(g){
    bindLang(()=>{setup();menu()});on('go',play);on('home',()=>{g.commit();title()});on('guide',()=>guide(menu))
  }
  function portrait(h,role=true){
-   return `<figure><img src="${h.photo}" alt=""><figcaption>${safe(h.name)}</figcaption>${role?'<small>'+safe(lang==='ko'?h.roleKo:h.roleEn)+'</small>':''}</figure>`
+   return `<figure>${role?cameo(h.model):`<img src="${h.photo}" alt="">`}<figcaption>${safe(h.name)}</figcaption>${role?'<small>'+safe(lang==='ko'?h.roleKo:h.roleEn)+'</small>':''}</figure>`
  }
  function dialog(who,lines,done=play){
    let i=0
@@ -110,8 +111,9 @@ export function makeUI(g){
      const head=person?s().helper:boss?s().bosses[g.p.zone]:s()[who]
      const linesLeft=lines.length>1?`<small>${i+1} / ${lines.length}</small>`:''
      const accept=person&&g.p.zone>=0
-     panel('dialog',`<article class="${person?'conversation':''}">
-       ${person?portrait(who):''}<div><header>${icon('star')}${head}${linesLeft}</header>
+     const face=person?portrait(who):who==='smith'||who==='sage'?'<figure>'+cameo(who)+'</figure>':''
+     panel('dialog',`<article class="${face?'conversation':''}">
+       ${face}<div><header>${icon('star')}${head}${linesLeft}</header>
        ${boss?'<div class="motive">'+s().villains[g.p.zone]+'</div>':''}
        <p>${safe(lines[i])}</p>${btn('next',(accept?s().take:s().next)+icon('right'),'bare')}</div></article>`,()=>advance())
      advance=()=>{if(++i<lines.length)show();else done()}

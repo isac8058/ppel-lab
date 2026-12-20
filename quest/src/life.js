@@ -125,7 +125,7 @@ export function inhabitants(g){
    drops.forEach((m,j)=>{const a=(t*1.47+j/6)%1;m.position.set(4+.32*sin(j),.96+a*.72-1.3*a*a,69.95+1.12*a)})
    residents.forEach((actor,i)=>{
      actor.root.visible=town&&!g.ceremony
-     if(town)actor.pose({x:i?7.9:-6.04,z:(i?72:63.4)+1.92*cos(t*.84),walk:t*4.7,angle:sin(t*.84)>0?PI:0,sword:0},t)
+     if(town)actor.pose({x:i?7.9:-6.04,z:(i?72:63.4)+1.92*cos(t*.84),walk:t*4.7,pace:.53,angle:sin(t*.84)>0?PI:0,sword:0},t)
    })
    bots.forEach((b,i)=>{
      b.root.visible=!g.ceremony&&(town||healed)
@@ -134,10 +134,10 @@ export function inhabitants(g){
      const pos=town?[{x:-1.00+.52*sin(a),z:69.5+2.12*cos(a),angle:.33*cos(a)},{x:4,z:69.56,angle:.16*sin(t)},{x:-8.65,z:66+sin(a),angle:.4}][i]:
        {x:o.x,z:o.z,angle:a+PI*.5}
      if(!town)g.world.move(pos,sin(a)*d,cos(a)*d)
-     b.pose({...pos,walk:t*5,smile:true},t+i)
+     b.pose({...pos,walk:t*5,pace:.44,smile:true},t+i)
    })
    g.sage.root.visible=town;g.smith.root.visible=town||(healed&&p.zone<4)
-   if(town)g.sage.pose({...at(village.sage),angle:-.24},t)
+   if(town)g.sage.pose({...at(village.sage),angle:-.24,smile:g.mode==='dialog'&&g.p.met},t)
    if(g.smith.root.visible){
      const pos=town?smithPos(p):{...o}
      if(!town)g.world.move(pos,2.38,.54)

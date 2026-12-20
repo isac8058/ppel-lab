@@ -45,22 +45,11 @@ import assert from 'node:assert/strict'
 
 // Test each collider independently so a neighbour cannot mask a broken one.
 // A radial binary search starts every push just short of the actual surface.
-// Read the rest bounds directly from the shipped GLB, including hair.
-const bytes=readFileSync(new URL('../assets/models/hero.glb',import.meta.url))
-const model=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
-const body=new T.Box3()
-for(const n of model.nodes){
- if(n.mesh==null)continue
- assert(!n.matrix&&!n.rotation&&!n.scale)
- for(const part of model.meshes[n.mesh].primitives){
-   const a=model.accessors[part.attributes.POSITION]
-   body.union(new T.Box3(new T.Vector3(...a.min),new T.Vector3(...a.max))
-     .translate(new T.Vector3(...(n.translation||[0,0,0]))))
- }
-}
-const corners=[]
-for(const x of [body.min.x,body.max.x])for(const y of [body.min.y,body.max.y])
- for(const z of [body.min.z,body.max.z])corners.push(new T.Vector3(x,y,z))
+// Measure the real camera-facing artwork, including the outer corners of
+// the trimmed hair and soles, at every camera position on the routes.
+const {cutout}=await import('../src/cutout.js')
+const sheet=JSON.parse(readFileSync(new URL('../assets/art/cast/hero.json',import.meta.url)))
+const hero=cutout('hero',{map:null,...sheet},()=>({equip(){},blade:new T.Group()}))
 const stats=['phone','pc'].map(screen=>({screen,count:0,opaque:0,faded:0,transition:0,max:0,maxWithTransition:0,over:0,near:0,inside:0}))
 let pushed=0,samples=0,objects=0,penetrations=0,inside=0
 for(let zone=-1;zone<=4;zone++){
@@ -152,8 +141,12 @@ for(let zone=-1;zone<=4;zone++){
      cam.updateMatrixWorld()
      const feet=height(p.x,p.z)
      let low=Infinity,high=-Infinity
-     for(const pt of corners){
-       local.set(p.x+pt.x,feet+pt.y,p.z+pt.z).project(cam)
+     hero.pose({...p,angle:Math.PI,sword:0},samples/60)
+     hero.root.billboard(cam)
+     hero.root.updateMatrixWorld(true)
+     const mesh=hero.paper,geo=mesh.geometry
+     for(let i=0;i<geo.drawRange.count;i++){
+       local.fromBufferAttribute(geo.attributes.position,geo.index.getX(i)).applyMatrix4(mesh.matrixWorld).project(cam)
        low=Math.min(low,local.y)
        high=Math.max(high,local.y)
      }
