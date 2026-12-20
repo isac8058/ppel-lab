@@ -64,7 +64,7 @@ export function laboratory(g){
    circuit.material.emissiveIntensity=k*.7;glow.intensity=k*4.2
    rings.forEach((m,j)=>{m.scale.setScalar(.001+k*(1+.03*sin(27*u+j)));m.rotation.y=j>1?sin(u*19)*.45:0})
    door.scale.setScalar(k);door.material.emissiveIntensity=.37+walk*.63
-   actor.pose({x:0,z:3.89-4.3*walk,angle:PI,sword:0,walk:u*59},u*5)
+   actor.pose({x:0,z:3.89-4.3*walk,angle:PI,sword:0,walk:u*59,pace:.65},u*5)
    actor.root.position.y=.27+.4*walk;actor.root.visible=u>.235&&walk<.97
    actor.root.scale.setScalar(.91*ease(u,.235,.315))
    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
@@ -104,8 +104,7 @@ export function workshop(g,tier){
    const lift=ease(u,.38,.69),turn=ease(u,.4,.89),strike=Math.min(3,u*8.1)
    if(Math.floor(strike)>knocks){knocks++;g.sound.play('forge')}
    const phase=strike%1
-   smith.pose({x:.44-1.52*lift,z:-.44,angle:0},u)
-   smith.joint.ArmR.rotation.x=-.64-1.66*Math.sin(phase*PI)
+   smith.pose({x:.44-1.52*lift,z:-.44,angle:0,swing:phase*.5},u)
    old.position.set(-.41,1.14,.52);old.rotation.z=-PI/2
    old.visible=u<.443;old.scale.setScalar(1-ease(u,.36,.452))
    old.traverse(m=>{if(m.isMesh)m.material.emissive.setScalar(ease(u,.28,.44)*6)})

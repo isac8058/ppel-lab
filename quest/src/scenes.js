@@ -36,7 +36,7 @@ function square(g,kind,u,dt,c){
  const {cam,p}=g,w=innerWidth,h=innerHeight,t=u*5
  const opening=kind==='intro',sky=kind==='contact'
  g.ceremony=!opening
- g.hero.pose(p,t);g.life(p,t,1,false)
+ g.hero.pose(opening?{...p,surprise:true}:p,t);g.life(p,t,1,false)
  for(const a of g.team)a.actor.root.visible=false
  if(!opening){
    g.hero.root.position.set(-.72,0,71.5);g.hero.root.rotation.y=PI
@@ -152,7 +152,7 @@ export function director(g){
  }
  function clear(){
    burstAge=0;vfx.hidden=true;g.trail=0
-   for(const {root,mat} of ghosts){g.scene.remove(root);mat.dispose()}
+   for(const {root,mat} of ghosts){g.scene.remove(root);root.geometry.dispose();mat.dispose()}
    ghosts.length=0
  }
  function skip(){
@@ -199,8 +199,12 @@ export function director(g){
  const ghosts=[]
  function afterimage(){
    for(let j=0;j<3;j++){
-     const root=g.hero.root.clone(),mat=new T.MeshBasicMaterial({color:0x46bfff,transparent:true,opacity:.45,depthWrite:false,blending:T.AdditiveBlending})
-     root.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=false}})
+     const paper=g.hero.paper
+     const mat=new T.MeshBasicMaterial({map:paper.material.map,color:0x46bfff,side:T.DoubleSide,transparent:true,opacity:.45,depthWrite:false,blending:T.AdditiveBlending})
+     const root=new T.Mesh(paper.geometry.clone(),mat)
+     root.quaternion.copy(g.cam.quaternion)
+     root.position.copy(g.hero.root.position)
+     root.frustumCulled=false
      g.scene.add(root);ghosts.push({root,mat,j})
    }
  }
@@ -209,8 +213,9 @@ export function director(g){
      g.trail=Math.max(0,g.trail-dt)
      for(const {root,mat,j} of ghosts){
        if(.4-g.trail<j*.091)root.position.copy(g.hero.root.position)
+       root.quaternion.copy(g.cam.quaternion)
        mat.opacity=g.trail*.95
-       if(!g.trail){g.scene.remove(root);mat.dispose()}
+       if(!g.trail){g.scene.remove(root);root.geometry.dispose();mat.dispose()}
      }
      if(!g.trail)ghosts.length=0
    }

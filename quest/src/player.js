@@ -1,4 +1,4 @@
-import {dress,outline} from './portraits.js'
+import {cutout,loadCutout,people} from './cutout.js'
 import {helpers,assigned} from './data/helpers.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -26,8 +26,10 @@ export function gain(g,n){
 export async function models(){
  const loader=new GLTFLoader()
  const lib={},requests={}
- const load=keys=>Promise.all(keys.map(key=>requests[key]??=loader.loadAsync('./assets/models/'+key+'.glb')
-   .then(g=>lib[key]=g.scene).catch(e=>{delete requests[key];throw e})))
+ const request=key=>people.includes(key)?loadCutout(key):
+   loader.loadAsync('./assets/models/'+key+'.glb').then(g=>g.scene)
+ const load=keys=>Promise.all(keys.map(key=>requests[key]??=request(key)
+   .then(data=>lib[key]=data).catch(e=>{delete requests[key];throw e})))
  let faces
  const villageParty=helpers.filter(h=>h.region==='village').map(h=>h.model)
  actor.available=name=>!!lib[name]
@@ -48,7 +50,6 @@ export async function models(){
  }
  const steps=new T.DataTexture(new Uint8Array([35,89,179,249]),4,1,T.RedFormat)
  steps.minFilter=steps.magFilter=T.NearestFilter;steps.needsUpdate=true
- const brownInk=outline()
  const line=new T.MeshBasicMaterial({color:0x322037,side:T.BackSide})
  line.onBeforeCompile=shader=>{
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
@@ -72,19 +73,42 @@ export async function models(){
    return b
  }
  return actor
+ function weapon(mount){
+   let blade,tier=-1
+   const dustPose=new T.Object3D()
+   function equip(o,t){
+       if(o.sword!==tier){
+         if(blade){mount.remove(blade);blade.dust.geometry.dispose();blade.dust.dispose();blade.traverse(v=>{if(v.isMesh)v.material.dispose()})}
+         tier=o.sword;blade=actor.sword(tier)
+         const geo=[new T.OctahedronGeometry(),new T.OctahedronGeometry(),new T.BoxGeometry(),new T.BoxGeometry(),new T.RingGeometry(.68,1,6)][tier]
+         const dust=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:new T.Color(blades[tier].color).multiplyScalar(3.7)}),4+tier*3)
+         dust.frustumCulled=false;blade.add(dust);blade.dust=dust
+         mount.add(blade)
+       }
+       const d=blade.dust,temp=dustPose
+       for(let j=0;j<d.count;j++){
+         const u=(t*.5+j*.618)%1,r=.12+.04*tier
+         temp.position.set(r*Math.sin(j*3+t),.32+u*(1+tier*.22),r*Math.cos(j*4+t))
+         temp.rotation.set(0,t+j,tier===2?0:j*.83)
+         temp.scale.set(...[[.022,.022,.022],[.031,.078,.03],[.012,.32,.012],[.104,.022,.062],[.062,.062,.062]][tier]).multiplyScalar(Math.sin(u*Math.PI))
+         temp.updateMatrix();d.setMatrixAt(j,temp.matrix)
+       }
+       d.instanceMatrix.needsUpdate=true
+   }
+   return {equip,get tier(){return tier},get blade(){return blade}}
+ }
  function actor(name){
+   if(people.includes(name))return cutout(name,lib[name],weapon)
    const root=new T.Group(),body=lib[name].clone(),joint={},mat=new T.MeshToonMaterial({vertexColors:true,gradientMap:steps})
    // Invisible actors remain available for the next trip to town. Their
    // joint matrices can wait until the hierarchy is visible again.
    root.updateMatrixWorld=function(force){
      if(this.visible)T.Group.prototype.updateMatrixWorld.call(this,force)
    }
-   const dustPose=new T.Object3D()
    root.add(body)
    body.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.receiveShadow=true;joint[o.name.slice(name.length)]=o}})
-   const face=joint.Face?dress(joint,mat,name,faces):null
    for(const o of Object.values(joint)){
-     const shell=new T.Mesh(o.geometry,face?brownInk:line)
+     const shell=new T.Mesh(o.geometry,line)
      shell.name='Outline';o.add(shell)
    }
    if(joint.Hood)joint.Hair.attach(joint.Hood)
@@ -92,15 +116,14 @@ export async function models(){
    const boss=regions.some(r=>r.boss===name),machine=['bat','drone','wolf'].includes(name)
    const shadow=new T.Mesh(new T.CircleGeometry(boss?1.68:.63,16),new T.MeshBasicMaterial({color:0x251831,opacity:.21,transparent:true,depthWrite:false}))
    shadow.rotation.x=-Math.PI/2;shadow.position.y=.044;root.add(shadow)
-   let blade,tier=-1
-   const hero=name==='hero',bat=name==='bat',hover=name==='drone'
+   const bat=name==='bat',hover=name==='drone'
    const spot=new T.Mesh(new T.OctahedronGeometry(boss?.42:.19),new T.MeshBasicMaterial({color:0xfff769}))
    spot.visible=false;root.add(spot)
-   if(!face){
+   {
      mat.onBeforeCompile=shader=>{
        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
         'outgoingLight+=vec3(.34,.76,1.)*.32*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>')
-       shader.uniforms.pulse={value:face?0:.36}
+       shader.uniforms.pulse={value:.36}
        mat.userData.pulse=shader.uniforms.pulse
        shader.fragmentShader='uniform float pulse;\n'+shader.fragmentShader.replace('#include <color_fragment>',
         '#include <color_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.57,0.94,max(diffuseColor.r,diffuseColor.g))*pulse;')
@@ -127,34 +150,17 @@ export async function models(){
        shadow.material.opacity=hidden?.04:.21
      }
      const step=o.walk?Math.sin(o.walk)*.65:0
-     const prep=o.winding?Math.min(1,(.25-o.slash)*10):0
      const sw=o.slash&&!o.winding?Math.sin(Math.PI*o.slash/.15):0
-     const guard=o.guard||o.parry,wind=o.wind?1-o.wind/o.windLength:0
-     if(face){
-       const blink=(t+Math.abs(o.x)*.17)%3.87<.126
-       const expression=o.expression??(o.flash||o.dead?3:o.cast||o.parry?2:blink?4:o.smile||o.swing?1:0)
-       face.map.offset.set((expression%2)*.5,(2-Math.floor(expression/2))/3)
-       face.emissive.setScalar(o.flash?.07:0)
-       const sway=Math.sin(t*2.8+.46),stride=o.walk?Math.sin(o.walk-.4):0
-       joint.Face.rotation.set(.026*sin2(t)-(o.cast?.139:0)+.076*prep+(guard?.12:0),
-          .045*Math.sin(t*1.4)-.19*sw,.028*Math.sin(t*2)-.04*stride)
-       joint.Hair.rotation.copy(joint.Face.rotation)
-       joint.Hair.rotation.x+=.013*sway+.032*stride
-       joint.Hair.rotation.z+=.011*sin2(t)
-       joint.Cape.rotation.set(.041*sway+(o.walk?.35+.09*stride:0)+(o.cast?.19:0)+.11*sw,
-          .045*Math.sin(t*2.4)+.11*stride,.031*sway)
-
-     }
+     const wind=o.wind?1-o.wind/o.windLength:0
      const action=o.swing?Math.sin(o.swing/.5*Math.PI):0
      root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=o.angle||0
-     if(o.flash>0)mat.emissive.setScalar(face?.16:2.14)
+     if(o.flash>0)mat.emissive.setScalar(2.14)
      else if(o.wind)mat.emissive.setHex(o.red?0xff0922:0x9e19ff).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
      else mat.emissive.setHex(boss?0x10091a:0)
      const squash=Math.sin(Math.PI*Math.min(1,(o.squash||0)/.23))
      body.scale.set(1+.19*squash,1-.32*squash,1+.19*squash)
-     if(hero)body.visible=true
      body.rotation.z=o.state==='recoil'?.18*Math.cos(t*23):0
-     if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:face?0:.09
+     if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.09
      if(machine)mat.userData.diode.scale.setScalar(.9+.39*Math.sin(t*12))
      if(o.memory)mat.color.set(0x8ed5ff)
      spot.visible=!!o.weak;spot.rotation.y=t*4
@@ -163,13 +169,8 @@ export async function models(){
        joint.ArmL.rotation.x=-.63+.47*Math.sin(t*3)
        joint.ArmR.rotation.x=-.63-.47*Math.sin(t*3)
      }
-     body.position.y=(bat||hover?1+.182*Math.sin(6*t):face?-.028*Math.abs(step):.018+.035*sin2(t)+Math.abs(step)*.103)+(o.lift||0)
+     body.position.y=(bat||hover?1+.182*Math.sin(6*t):.018+.035*sin2(t)+Math.abs(step)*.103)+(o.lift||0)
      body.rotation.x=(o.flash?-.15:0)+(o.fall||0)*1.57-.18*wind+(o.state==='recoil'?-.39:0)
-     if(face){
-       body.scale.y+=.007*sin2(t)
-       body.rotation.x+=(o.walk?.087:0)+(o.cast?-.067:0)+.105*sw
-       if(o.flash)body.rotation.z=-.096
-     }
      if(o.roll){const a=(1-o.roll/.45)*Math.PI*2;body.rotation.x=a;body.position.y+=1.097*(1-Math.cos(a));body.position.z=-1.097*Math.sin(a)}
      else body.position.z=0
      if(name==='slime')body.scale.y+=.075*Math.sin(4*t)+(o.lift||0)*.21
@@ -179,51 +180,14 @@ export async function models(){
        joint.ArmR.rotation.x=step*.71-sw*(o.combo===3?2.24:1.67)-action*1.94
        joint.ArmR.rotation.z=-.103-sw*(o.combo===2?-.69:.84)-action*.88
        body.rotation.y=sw*(o.combo===2?-1.01:o.combo===3?2.2:1.01)+action*.81
-       if(face){
-         joint.ArmL.rotation.z=.123+.025*sin2(t)+(o.cast?.58:0)+.35*sw
-         joint.ArmR.rotation.z=(name==='sage'?-.06:-.15)-.025*sin2(t)-(o.cast?.42:0)-.32*prep-sw*(o.combo===2?-.69:.84)-action*.23
-         joint.ArmR.rotation.x+=.62*prep-(o.cast?1.02:0)
-         if(o.roll){
-           joint.LegL.rotation.x=-.69;joint.LegR.rotation.x=-.82
-           joint.ArmL.rotation.x=-.81;joint.ArmR.rotation.x=-.92
-         }
-         body.rotation.y+=prep*(o.combo===2?.71:-.71)
-         if(guard){
-           joint.ArmR.rotation.set(-1.29,0,.425)
-           joint.ArmL.rotation.set(-1.04,0,-.395)
-           body.rotation.y=-.43;body.rotation.x+=.125
-         }
-       }
      }
      if(bat){joint.ArmL.rotation.z=.66*Math.sin(14*t);joint.ArmR.rotation.z=-joint.ArmL.rotation.z}
-     if(hero){
-       if(o.sword!==tier){
-         if(blade){joint.ArmR.remove(blade);blade.dust.geometry.dispose();blade.dust.dispose();blade.traverse(v=>{if(v.isMesh)v.material.dispose()})}
-         tier=o.sword;blade=actor.sword(tier)
-         const geo=[new T.OctahedronGeometry(),new T.OctahedronGeometry(),new T.BoxGeometry(),new T.BoxGeometry(),new T.RingGeometry(.68,1,6)][tier]
-         const dust=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:new T.Color(blades[tier].color).multiplyScalar(3.7)}),4+tier*3)
-         dust.frustumCulled=false;blade.add(dust);blade.dust=dust
-         joint.ArmR.add(blade);blade.position.set(-.032,-.481,.079)
-       }
-       blade.rotation.set(.73+sw*1.56-.91*prep,0,.83-sw*.26)
-       if(guard)blade.rotation.set(1.65,0,-.89)
-       const d=blade.dust,temp=dustPose
-       for(let j=0;j<d.count;j++){
-         const u=(t*.5+j*.618)%1,r=.12+.04*tier
-         temp.position.set(r*Math.sin(j*3+t),.32+u*(1+tier*.22),r*Math.cos(j*4+t))
-         temp.rotation.set(0,t+j,tier===2?0:j*.83)
-         temp.scale.set(...[[.022,.022,.022],[.031,.078,.03],[.012,.32,.012],[.104,.022,.062],[.062,.062,.062]][tier]).multiplyScalar(Math.sin(u*Math.PI))
-         temp.updateMatrix();d.setMatrixAt(j,temp.matrix)
-       }
-       d.instanceMatrix.needsUpdate=true
-
-     }
      if(boss){
        body.rotation.z=o.stagger?.32:.033*Math.sin(3*t)
        if(o.stagger>0){body.rotation.x=1.16;body.position.y=.45}
      }
    }
-   return {root,pose,joint,body,get tier(){return tier}}
+   return {root,pose,joint,body}
  }
 }
 const sin2=t=>Math.sin(t*2.55)
@@ -242,6 +206,7 @@ export function stepPlayer(g,dt){
  const len=Math.hypot(x,y)
  if(len>.08&&!p.roll&&!p.slash&&!p.cast)p.angle=g.yaw-Math.atan2(x,y)
  const speed=p.guard?0:p.roll?11:len>.08?(p.slash?3.72:5.6)*Math.min(len,1):0
+ p.pace=Math.min(1,speed/5.6)
  p.walk=speed?p.walk+dt*11:0
  if(speed){
    const a=p.roll?p.angle:g.yaw-Math.atan2(x,y)

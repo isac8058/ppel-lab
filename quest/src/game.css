@@ -552,3 +552,5 @@ body:has(.dialog) #generator,body:has(.dialog) #help{display:none}
  .folio:has(.filmNote) .page.right{gap:.36rem}
  #beats:not(:empty){padding:.2em 0;background:radial-gradient(ellipse,#1625479e 28%,transparent 74%)}
 }
+.cameo{width:100%;max-width:10.25rem;aspect-ratio:1;position:relative;display:block;overflow:hidden;margin:0 auto .42rem;background:radial-gradient(ellipse,#fff0bf 0%,#76d7d066 48%,transparent 71%)}
+.cameo img{width:400%;height:300%;max-width:none;aspect-ratio:auto;position:absolute;margin:0;border:0;box-shadow:none;border-radius:0}

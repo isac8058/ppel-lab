@@ -34,6 +34,8 @@ export function display(g,r){
    level=g.sound.settings.quality===2?3:0;seconds=count=0;resize()
  }
  function draw(dt,scene=g.universe,cam=g.cam){
+   const actors=scene===g.universe?g.scene:scene
+   for(const obj of actors.children)if(obj.visible)obj.billboard?.(cam)
    base.scene=scene;base.camera=cam
    const tint=[[1,1,1],[1.1,.98,.86],[.85,.9,1.18],[.88,1.08,1],[.94,1,1.15],[1.11,.92,1.04]]
    grade.uniforms.tint.value.fromArray(tint[scene===g.universe?g.p.zone+1:0])

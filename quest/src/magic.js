@@ -36,7 +36,7 @@ function perform(g,i,strong,cut){
    g.director?.burst(i,strong)
    g.sound.play('boss',.43,1.2,p,true)
  }
- p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;g.sound.play('spell')
+ p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;p.shout=strong;g.sound.play('spell')
  if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
  if(first||strong)g.commit()
  const n=value(g,i)

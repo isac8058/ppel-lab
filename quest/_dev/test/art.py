@@ -3,7 +3,7 @@ from checks import stage, ROOT
 
 
 def snap(g, name, review=False):
-    folder = '.work' if review else 'shots'
+    folder = '.work/r7'
     g.p.screenshot(path=str(ROOT/folder/f'r6_art_{name}.png'), scale='css')
     g.punctuation(g.p.locator('body').inner_text())
 
@@ -19,7 +19,7 @@ def capture(Game, browser):
             g.wait(f's.sceneProgress>{threshold}')
             snap(g, ('phone_' if phone else '') + name, phone)
         g.mode('play')
-        assert len({r for r in g.requests if '/assets/art/' in r}) == 3
+        assert len({r for r in g.requests if '/assets/art/' in r and '/cast/' not in r}) == 3
         for i in ([4] if phone else range(5)):
             stage(g,i)
             p.wait_for_function("['manga_hero','grimoire_page'].every(k=>__game.inspect().director.art(k).naturalWidth>0)")
@@ -47,7 +47,7 @@ def capture(Game, browser):
         g.visible('#certificate')
         p.wait_for_function("Array.from(document.querySelectorAll('.portraits img')).filter(i=>i.naturalWidth).length===7")
         paths=[r.split('/assets/art/')[1] for r in g.requests if '/assets/art/' in r]
-        assert set(paths)=={f.name for f in (ROOT/'assets/art').glob('*.webp')},paths
+        assert set(paths)=={f.name for f in (ROOT/'assets/art').glob('*.webp')}|{'cast/'+f.name for f in (ROOT/'assets/art/cast').iterdir()},paths
         assert p.evaluate("""async()=>Object.keys((await import('./src/config.js')).config.art).every(k=>{
           const im=__game.inspect().director.art(k)
           return im.complete&&im.naturalWidth>0

@@ -43,18 +43,21 @@ def close_view(p):
     p.wait_for_timeout(600)
     probe=p.evaluate("""()=>{
        const g=__game.inspect(),hero=g.hero,parts=[]
-       const head=hero.joint.Face.getWorldPosition(g.cam.position.clone())
+       // The camera follows a point on the upright actor. The screen-facing
+       // head is tilted with the camera and is farther away on a steep hill.
+       const head=hero.root.localToWorld(g.cam.position.clone().set(0,1.575,0))
+       const face=hero.head.getWorldPosition(g.cam.position.clone())
        const lens=g.cam.getWorldPosition(g.cam.position.clone())
        hero.body.traverse(o=>{
          if(o.isMesh&&o.material.customProgramCacheKey().includes('cameraSilhouette'))parts.push(o.name)
        })
-       return {distance:head.distanceTo(lens),mask:hero.mask.level.value,parts,
-         shared:g.sage.joint.Hair.material.customProgramCacheKey().includes('cameraSilhouette')}
+       return {distance:head.distanceTo(lens),card:face.distanceTo(lens),mask:hero.mask.level.value,parts,
+         shared:g.sage.paper.material.customProgramCacheKey().includes('cameraSilhouette')}
     }""")
     assert probe['distance']<2 and probe['mask']>.7 and not probe['shared'],probe
-    parts={'hero'+joint for joint in ('','Face','Hair','ArmR','ArmL','LegR','LegL','Cape')}
-    assert parts|{'sword0'}<=set(probe['parts']) and probe['parts'].count('Outline')==len(parts),probe
-    print('close camera',probe['distance'],'m, hair, face and all outlines masked')
+    assert {'hero','sword0'}<=set(probe['parts']),probe
+    assert p.evaluate('()=>__game.inspect().hero.paper.geometry.drawRange.count>=36')
+    print('close camera',probe['distance'],'m, portrait',probe['card'],'m, all cutouts and sword masked')
     p.evaluate("""()=>{__game.teleport(0,76);__game.inspect().manual=__game.inspect().time}""")
     p.wait_for_function('__game.inspect().hero.mask.level.value===0',timeout=2500)
 
@@ -69,18 +72,10 @@ def ridges(Game,browser):
             stand_at_ridge(p,point)
         metrics=p.evaluate("""async()=>{
           const T=await import('three'),g=__game.inspect(),cam=g.cam
-          const box=new T.Box3(),v=new T.Vector3(),local=new T.Matrix4()
-          local.copy(g.hero.root.matrixWorld).invert()
-          for(const part of Object.values(g.hero.joint)){
-            const pos=part.geometry.attributes.position
-            for(let i=0;i<pos.count;i++){
-              box.expandByPoint(v.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld).applyMatrix4(local))
-            }
-          }
+          const m=g.hero.paper,v=new T.Vector3(),geo=m.geometry
           let lo=1,hi=-1
-          for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
-          for(const z of [box.min.z,box.max.z]){
-            v.set(x,y,z).applyMatrix4(g.hero.root.matrixWorld).project(cam)
+          for(let i=0;i<geo.drawRange.count;i++){
+            v.fromBufferAttribute(geo.attributes.position,geo.index.getX(i)).applyMatrix4(m.matrixWorld).project(cam)
             lo=Math.min(v.y,lo);hi=Math.max(v.y,hi)
           }
           return {fraction:(hi-lo)/2,discard:g.hero.mask.level.value,altitude:cam.position.y-g.hero.root.position.y,
@@ -89,7 +84,7 @@ def ridges(Game,browser):
         print(label,metrics)
         assert metrics['fraction']<=.35 and metrics['discard']==0
         assert all(abs(a-metrics[k])<.001 for k,a in zip(('x','z','yaw','pitch'),(*point,.55)))
-        p.screenshot(path=str(Path(__file__).resolve().parents[1]/'shots'/f'r6b_{label}.png'),scale='css')
+        p.screenshot(path=str(Path(__file__).resolve().parents[1]/'.work/r7'/f'r6b_{label}.png'),scale='css')
         g.punctuation(p.locator('body').inner_text())
         g.finish()
 

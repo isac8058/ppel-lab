@@ -66,7 +66,7 @@ def stage(g,i):
     g.wait(f's.blade==={i}')
 
 def shot(g,label):
-    g.p.screenshot(path=str(ROOT/'shots'/f'r6_{label}.png'),scale='css')
+    g.p.screenshot(path=str(ROOT/'.work/r7'/f'r6_{label}.png'),scale='css')
     g.punctuation(g.p.locator('body').inner_text())
 
 def shots(g):
