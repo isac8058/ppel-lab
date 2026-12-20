@@ -46,7 +46,8 @@ export function rollEdges(image,views,size){
 // Work in local YZ. The shoulder passes below the hip halfway through
 // the turn. At either end the feet are under the pelvis again.
 export function tuckSkeleton(o,frame){
- const t=.45-o.roll,k=ease(t/.06)*ease(o.roll/.08)
+ const remaining=o.bump?Math.max(0,o.bump.pose-(o.bump.pose-o.roll)*Math.max(1,o.bump.pose/.14)):o.roll
+ const t=.45-remaining,k=ease(t/.06)*ease(remaining/.08)
  const ramp=x=>x<=0?0:x<.04?x*x/.08:x-.02
  const turn=Math.min(1,(ramp(t-.02)-ramp(t-.37))/.35)
  const c=cos(turn*2*PI),s=sin(turn*2*PI),base=mix(1.08,.61,k)

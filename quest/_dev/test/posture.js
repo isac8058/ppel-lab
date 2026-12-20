@@ -53,7 +53,7 @@ export async function measure(g){
  for(let i=1;i<=240;i++){
    const j=play(idle,{},i/120),k=play(guard,{guard:true},i/120)
    const tip=point(0).applyQuaternion(guard.frame.blade.rotation).add(k.wristR)
-   const restTip=point(0).applyQuaternion(idle.frame.blade.rotation).add(j.wristR)
+   const restTip=point(0).applyQuaternion(idle.frame.blade.rotation).add(idle.frame.blade.grip)
    idleEnd.push((restTip.z-j.toeR.z)*100);idleHeight.push(100*restTip.y)
    idleElbow.push(deg*sub(j.elbowR,j.shoulderR).angleTo(sub(j.wristR,j.elbowR)))
    pulse.push(k.pelvis.z*100);tilt.push(deg*Math.asin(sub(tip,k.wristR).normalize().y))
@@ -142,18 +142,25 @@ export async function measure(g){
    const high=max(...pts.map(p=>p.y))
    const end=new T.Box3().setFromPoints(pts.filter(p=>p.y>high-.00001)).getCenter(V())
    const tip=()=>end.clone().applyMatrix4(blade.matrixWorld)
-   const ground=[],rear=[],flat=[],side=[]
+   const ground=[],rear=[],flat=[],side=[],socket=[]
    for(let i=0;i<cycles*2;i++){
      const t=i*period/cycles,z=-56-5.6*t
      play(a,{sword,z},t+2)
      if(i<cycles)continue
      const p=tip(),d=sub(p,a.blade.getWorldPosition(V()))
      ground.push(100*(p.y-height(p.x,p.z)))
+     if(a.sheath){
+       socket.push(p.distanceTo(a.sheath.localToWorld(end.clone())))
+       socket.push(a.blade.getWorldPosition(V()).distanceTo(a.sheath.getWorldPosition(V())))
+     }
      flat.push(deg*atan2(d.x,-d.y));side.push(deg*atan2(-d.y,d.z))
      rear.push(deg*atan2(d.x,-d.y*cos(.41)+d.z*sin(.41)))
    }
    out.swords.push({cm:min(...ground),flat:range(flat),rear:range(rear),side:range(side)})
-   assert(min(...ground)>=25&&min(...rear,...flat)>=35&&max(...rear,...flat)<=55&&min(...side)>=15&&max(...side)<=25,'sword '+sword)
+   // On a back mount the tip points left of the grip. The old trailing
+   // sword pointed to the right. Test the appropriate rigid attachment.
+   if(a.sheath)assert(min(...ground)>=25&&max(...socket)<1e-5&&max(...rear,...flat)<0&&min(...side)>0&&max(...side)<90,'scabbard '+sword)
+   else assert(min(...ground)>=25&&min(...rear,...flat)>=35&&max(...rear,...flat)<=55&&min(...side)>=15&&max(...side)<=25,'sword '+sword)
    for(const angle of [0,PI*.25,PI*.5,PI*.75,PI,-PI*.75,-PI*.5,-PI*.25]){
      const test=(o,t,label)=>{
        play(a,{angle,sword,...o},t)

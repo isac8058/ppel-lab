@@ -1,3 +1,4 @@
+import {dissolve} from './bodies.js'
 import {assigned} from './data/helpers.js'
 import {regions,dist} from './data/regions.js'
 import {spells} from './magic.js'
@@ -44,6 +45,7 @@ export function illusions(g,b,count){
    g.scene.add(actor.root)
    const c={...o,home:o,kind:b.kind,clone:true,owner:b,actor,order:b.order,stageIndex:b.stageIndex,seal:b.seal,angle:b.angle,hp:1,wind:0,swing:0,timer:1,mist:1}
    actor.pose(c,g.time);g.foes.splice(g.foes.indexOf(b),0,c);b.copies.push(c)
+   dissolve(g)
  }
 }
 function clean(g,b){

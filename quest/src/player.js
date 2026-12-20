@@ -1,3 +1,5 @@
+import {scabbard} from './scabbard.js'
+import {travel,friction,dissolve} from './bodies.js'
 import {creature} from './creature.js'
 import {cutout,loadCutout,people} from './cutout.js'
 import {helpers,assigned} from './data/helpers.js'
@@ -70,9 +72,12 @@ export async function models(){
    const b=lib['sword'+i].clone()
    b.traverse(v=>{if(v.isMesh){
      v.material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:[.84,.34,.26,.37,.2][i],metalness:[.03,.41,.55,.46,.5][i]})
+     const lit=b.userData.lit={value:1}
      v.material.onBeforeCompile=shader=>{
+       shader.uniforms.lit=lit
+       shader.fragmentShader='uniform float lit;\n'+shader.fragmentShader
        shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*smoothstep(.48,.9,max(diffuseColor.g,diffuseColor.r))*'+(i?1.42+i*.29:0).toFixed(2)+';')
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=lit*diffuseColor.rgb*smoothstep(.48,.9,max(diffuseColor.g,diffuseColor.r))*'+(i?1.42+i*.29:0).toFixed(2)+';')
      }
      v.material.customProgramCacheKey=()=>'blade'+i
      v.castShadow=true
@@ -81,12 +86,14 @@ export async function models(){
  }
  return actor
  function weapon(mount){
-   let blade,tier=-1
+   let blade,sheath,tier=-1
    const dustPose=new T.Object3D()
    function equip(o,t){
        if(o.sword!==tier){
          if(blade){mount.remove(blade);blade.dust.geometry.dispose();blade.dust.dispose();blade.traverse(v=>{if(v.isMesh)v.material.dispose()})}
+         if(sheath){mount.remove(sheath);sheath.geometry.dispose();sheath.material.dispose()}
          tier=o.sword;blade=actor.sword(tier)
+         sheath=scabbard(tier,steps,line);mount.add(sheath)
          const geo=[new T.OctahedronGeometry(),new T.OctahedronGeometry(),new T.BoxGeometry(),new T.BoxGeometry(),new T.RingGeometry(.68,1,6)][tier]
          const dust=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:new T.Color(blades[tier].color).multiplyScalar(3.7)}),4+tier*3)
          dust.frustumCulled=false;blade.add(dust);blade.dust=dust
@@ -102,7 +109,7 @@ export async function models(){
        }
        d.instanceMatrix.needsUpdate=true
    }
-   return {equip,get tier(){return tier},get blade(){return blade}}
+   return {equip,get sheath(){return sheath},get tier(){return tier},get blade(){return blade}}
  }
  function actor(name){
    if(people.includes(name))return cutout(name,lib[name],weapon)
@@ -198,6 +205,14 @@ export function moveAngle(g){
 }
 export function stepPlayer(g,dt){
  const p=g.p,k=g.input.keys,rolling=Math.min(p.roll,dt),swing=p.slash
+ friction(g,p,dt)
+ if(p.bump?.left>0){
+   const hit=p.bump,end=Math.max(0,hit.left-dt)
+   const back=.25*(hit.left**2-end**2)/.105**2
+   travel(g,p,back*hit.x,back*hit.z,'kick')
+   hit.left=end
+ }
+ dissolve(g)
  p.contactPhase=null
  for(const f of ['roll','immune','slash','chain','eye','flash','cast','buffer','recovery'])p[f]=Math.max(0,p[f]-dt)
  if(swing&&!p.slash)p.recovery=.102
@@ -216,7 +231,7 @@ export function stepPlayer(g,dt){
    const a=rolling?p.angle:direction
    const distance=speed*(rolling||dt)
    const {x:oldX,z:oldZ}=p
-   g.world.move(p,Math.sin(a)*distance,Math.cos(a)*distance)
+   if(!rolling||!p.bump)travel(g,p,Math.sin(a)*distance,Math.cos(a)*distance,rolling?'roll':'walk')
    if(rolling&&Math.hypot(p.x-oldX,p.z-oldZ)>.001){
      for(const remaining of [.39,.265,.14,.045]){
        if(p.roll<=remaining&&p.roll+rolling>remaining)g.fx?.rollDust?.(p)
@@ -238,7 +253,7 @@ export function stepPlayer(g,dt){
  if(k.has('KeyJ')||p.buffer){
    if(!speed&&g.boss?.seen){
      const b=g.boss,d=Math.hypot(b.x-p.x,b.z-p.z)
-     if(d>3.55)g.world.move(p,4.7*dt*(b.x-p.x)/d,4.7*dt*(b.z-p.z)/d)
+     if(d>3.55)travel(g,p,4.7*dt*(b.x-p.x)/d,4.7*dt*(b.z-p.z)/d)
    }
    g.attack()
  }

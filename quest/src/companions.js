@@ -1,5 +1,7 @@
+import {follow,resetWalk} from './locomotion.js'
+import {placeFree} from './bodies.js'
 import {helpers,assigned} from './data/helpers.js'
-import {at,dist,destination,restored,clamp} from './data/regions.js'
+import {at,dist,destination,restored} from './data/regions.js'
 import {maxHP,power} from './player.js'
 import {bearing,damage} from './combat.js'
 
@@ -26,6 +28,7 @@ export function station(g){
    const pos=site||at(member?[1.09,65.65]:town)
    if(site)g.world.move(pos,-2.55,.6)
    Object.assign(h,pos,{walk:0,swing:0,cast:0,wait:0,angle:0})
+   placeFree(g,h);resetWalk(h,p)
    h.actor.root.visible=true
  }
 }
@@ -34,7 +37,7 @@ export function poseHelpers(g){
    if(!g.started){h.actor.root.visible=false;continue}
    h.actor.root.visible=dist(h,g.p)<35
    if(!h.actor.root.visible)continue
-   if(!h.walk&&(h!==g.companion||restored(g.p)||g.p.stage===2))h.angle=bearing(h,g.p)
+   if(!h.walk&&(h!==g.companion||g.p.stage===2))h.angle=bearing(h,g.p)
    h.guard=h===g.companion&&g.foes.some(e=>e.hp>0&&(e.x-h.x)**2+(e.z-h.z)**2<64)
    h.talking=g.mode==='dialog';h.smile=h.talking||restored(g.p)
    h.actor.pose(h,g.time+(g.talkClock||0))
@@ -43,20 +46,10 @@ export function poseHelpers(g){
 export function accompany(g,dt){
  const p=g.p,h=g.companion
  if(!h||!p.books.includes(p.zone)||p.dead)return
- const won=restored(p),o=won?destination(p):p
- const goal=won?{x:o.x-2.55,z:o.z+.6}:{
-   x:clamp(p.x+1.79*Math.cos(g.yaw)-.54*Math.sin(g.yaw),-12,12),
-   z:p.z-1.79*Math.sin(g.yaw)-.54*Math.cos(g.yaw)}
- if(!won&&p.z>-49)goal.x=clamp(goal.x,-3.85,3.85)
- const d=dist(goal,h)
+ const won=restored(p)
+ follow(g,h,dt)
  h.swing=Math.max(0,h.swing-dt);h.cast=Math.max(0,h.cast-dt)
  h.wait=Math.max(0,h.wait-dt)
- if(d>.06){
-   h.angle=bearing(h,goal)
-   const step=d>35?d:Math.min(d,dt*(won?6.4:7.6))
-   g.world.move(h,Math.sin(h.angle)*step,Math.cos(h.angle)*step)
-   h.walk=1
- }else h.walk=0
  if(won){h.cast=g.restoring>1?1:0;return}
  if(p.hp<maxHP(p)*.4&&!p.healed[p.zone]){
    p.healed[p.zone]=true
@@ -68,7 +61,6 @@ export function accompany(g,dt){
     .sort((a,b)=>dist(a,h)-dist(b,h))[0]
  if(!target)return
  const aim=bearing(h,target)
- if(!h.walk)h.angle=aim
  if(h.wait||h.cast)return
  h.swing=.5;h.wait=1.24;g.sound.play('spell',.22,1.32,h)
  g.fx.link(h,target,0x8cfaff)

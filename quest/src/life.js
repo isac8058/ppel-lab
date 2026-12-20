@@ -1,3 +1,5 @@
+import {resetWalk,patrol,approach} from './locomotion.js'
+import {placeFree} from './bodies.js'
 import * as T from 'three'
 import {dist,at,clamp,village,restored,destination,smithPos} from './data/regions.js'
 import {bearing} from './combat.js'
@@ -56,6 +58,37 @@ export function inhabitants(g){
  box(arm,1.191,-.137,0,.451,.612,.472,0x364766)
  const residents=[g.actor('smith'),g.actor('hero')]
  for(const actor of residents){actor.root.scale.setScalar(.89);actor.root.traverse(o=>o.castShadow=false);scene.add(actor.root)}
+ let villagePeople,workers,smith,sage,spirit
+ g.settleTown=()=>{
+   g.people=[]
+   villagePeople=[];workers=[];smith=sage=spirit=null
+   if(g.p.zone>=0)return
+   sage={...at(village.sage),kind:'sage',angle:-.24}
+   smith={...smithPos(g.p),kind:'smith',angle:0}
+   for(const h of [sage,smith]){placeFree(g,h);g.people.push(h)}
+   for(const [x,z,r] of [[-1,69.5,2.12],[4,69.56,0],[-8.65,66,1]]){
+     const h={x,z,homeX:x,homeZ:z,r,angle:0,direction:1,kind:'helper',smile:true}
+     resetWalk(h,g.p);placeFree(g,h);g.people.push(h);workers.push(h)
+   }
+   residents.forEach((actor,i)=>{
+     const homeX=i?7.9:-6.04,homeZ=i?72:63.4
+     const h={actor,x:homeX,z:homeZ,homeX,homeZ,kind:'resident',angle:PI,direction:-1,sword:0}
+     resetWalk(h,g.p);placeFree(g,h);g.people.push(h);villagePeople.push(h)
+   })
+ }
+ g.walkTown=dt=>{
+   for(const h of villagePeople)patrol(g,h,dt)
+   for(const [i,h] of workers.entries()){
+     if(g.p.zone<0){
+       if(h.r)patrol(g,h,dt)
+       else h.angle=.16*sin(g.time)
+     }else{
+       const goal=destination(g.p),a=g.time*.73+i*2.1,d=4.66+i*.77
+       g.world.move(goal,sin(a)*d,cos(a)*d)
+       approach(g,h,dt,goal,5)
+     }
+   }
+ }
  const path=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0x84ffff}),42)
  const plant=new T.InstancedMesh(bead,new T.MeshBasicMaterial(),560)
  const cap=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshLambertMaterial({flatShading:true}),95)
@@ -100,10 +133,20 @@ export function inhabitants(g){
    for(const m of [plant,cap]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
  }
  return (p,t,k,title)=>{
+   if(!villagePeople)g.settleTown()
    const town=p.zone<0,healed=restored(p)&&k>.46
    const goal=title?null:target(g)
    sprite.visible=!g.ceremony&&!title&&p.met&&g.mode!=='dialog'
-   sprite.position.set(p.x-(town?-1.02:.93)*cos(g.yaw),height(p.x,p.z)+2.136+.108*sin(t*3),p.z+(town?-1.02:.93)*sin(g.yaw))
+   const sx=p.x-(town?-1.02:.93)*cos(g.yaw),sz=p.z+(town?-1.02:.93)*sin(g.yaw)
+   if(!spirit||t<spirit.t||dist(p,spirit)>35)spirit={x:sx,z:sz,t,vx:0,vz:0}
+   const dt=Math.min(.06,t-spirit.t),decay=Math.exp(-16*dt)
+   spirit.t=t
+   for(const [axis,goal] of [['x',sx],['z',sz]]){
+     const off=spirit[axis]-goal,v=spirit['v'+axis]+16*off
+     spirit[axis]=goal+(off+v*dt)*decay
+     spirit['v'+axis]=(v-16*(off+v*dt))*decay
+   }
+   sprite.position.set(spirit.x,height(spirit.x,spirit.z)+2.136+.108*sin(t*3),spirit.z)
    sprite.rotation.set(0,g.yaw-PI,.103*sin(t*2));halo.rotation.y=t
    path.count=0
    if(sprite.visible&&goal&&!g.boss?.seen&&!g.restoring){
@@ -130,22 +173,29 @@ export function inhabitants(g){
    drops.forEach((m,j)=>{const a=(t*1.47+j/6)%1;m.position.set(4+.32*sin(j),.96+a*.72-1.3*a*a,69.95+1.12*a)})
    residents.forEach((actor,i)=>{
      actor.root.visible=town&&!g.ceremony
-     if(town)actor.pose({x:i?7.9:-6.04,z:(i?72:63.4)+1.92*cos(t*.84),angle:sin(t*.84)>0?PI:0,sword:0},t)
+     if(town&&villagePeople[i])actor.pose(villagePeople[i],t)
    })
    bots.forEach((b,i)=>{
      b.root.visible=!g.ceremony&&(town||healed)
      if(!b.root.visible)return
      const a=t*.73+i*2.1,d=4.66+i*.77
-     const pos=town?[{x:-1.00+.52*sin(a),z:69.5+2.12*cos(a),angle:Math.atan2(.52*cos(a),-2.12*sin(a))},{x:4,z:69.56,angle:.16*sin(t)},{x:-8.65,z:66+sin(a),angle:cos(a)<0?PI:0}][i]:
-       {x:o.x,z:o.z,angle:a+PI*.5}
-     if(!town)g.world.move(pos,sin(a)*d,cos(a)*d)
-     b.pose({...pos,smile:true},t+i)
+     if(!workers[i]){
+       const h={...o,kind:'helper',smile:true,angle:a+PI*.5}
+       g.world.move(h,sin(a)*d,cos(a)*d)
+       placeFree(g,h);resetWalk(h,g.p)
+       g.people.push(h);workers[i]=h
+     }
+     b.pose(workers[i],t+i)
    })
    g.sage.root.visible=town;g.smith.root.visible=town||(healed&&p.zone<4)
-   if(town)g.sage.pose({...at(village.sage),angle:-.24,smile:g.mode==='dialog'&&g.p.met,talking:g.mode==='dialog'},t+(g.talkClock||0))
+   if(town)g.sage.pose({...sage,angle:-.24,smile:g.mode==='dialog'&&g.p.met,talking:g.mode==='dialog'},t+(g.talkClock||0))
    if(g.smith.root.visible){
-     const pos=town?smithPos(p):{...o}
-     if(!town)g.world.move(pos,2.38,.54)
+     if(!smith){
+       smith={...o,kind:'smith'}
+       g.world.move(smith,2.38,.54)
+       placeFree(g,smith);g.people.push(smith)
+     }
+     const pos=smith
      g.smith.pose({...pos,angle:town?0:bearing(pos,p),swing:g.mode!=='dialog'&&(t%1.5)<.5?t%1.5:0,talking:g.mode==='dialog'},t+(g.talkClock||0))
    }
    cap.visible=plant.visible=!p.duel

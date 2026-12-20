@@ -2,6 +2,7 @@ import * as T from 'three'
 import {ease,mix,limit} from './motion.js'
 import {skeleton,cuff} from './skeleton.js'
 import {rollingPose,rollEdges,tuckSkeleton} from './roll.js'
+import {tuckMount} from './scabbard.js'
 import {height} from './world.js'
 
 export const people=['hero','sage','smith','helper',...Array.from({length:7},(_,i)=>'fellow'+i)]
@@ -94,7 +95,7 @@ export function cutout(name,{map,size,views},weapon){
    state=o;time=t
    blinkOffset??=Math.abs(o.x)*.17
    frame=solve(o,t,Math.max(.01,root.scale.x))
-   if(hero&&o.roll>0)tuckSkeleton(o,frame)
+   if(hero&&o.roll>0){tuckSkeleton(o,frame);tuckMount(o,frame,root.scale.x)}
    root.position.set(o.x,height(o.x,o.z),o.z)
    root.rotation.y=frame.g.heading
    shadow.position.x=frame.J.pelvis.x;shadow.position.z=frame.J.pelvis.z
@@ -102,7 +103,7 @@ export function cutout(name,{map,size,views},weapon){
  }
  // A shared strip at the elbow or knee prevents the two halves from
  // separating. Fade the miter towards the middle of a tightly folded joint.
- function limb(slot,grid,A,B,C,D,flip,wide,leg,footAcross,open=0){
+ function limb(slot,grid,A,B,C,D,flip,wide,leg,footAcross,open=0,boot,glove){
    const nx=B.x-A.x,ny=B.y-A.y,mx=C.x-B.x,my=C.y-B.y
    const l1=Math.hypot(nx,ny),l2=Math.hypot(mx,my)
    const ax=-ny/Math.max(l1,.0001),ay=nx/Math.max(l1,.0001)
@@ -124,7 +125,11 @@ export function cutout(name,{map,size,views},weapon){
        y=mix(B.y,C.y,l)+mix(by*d,footAcross.y*offset,t)
        z=mix(B.z,C.z,l)+footAcross.z*offset*t
        if(f>=.735){
-         x+=h*(D.x-C.x);y+=h*(D.y-C.y);z+=h*(D.z-C.z)
+         // Deform the ankle cuff above the boot, keeping the sole rigid.
+         const lock=ease((f-.735)/.095)
+         x+=h*(D.x-C.x)+(1-h)*lock*(boot.x-C.x)
+         y+=h*(D.y-C.y)+(1-h)*lock*(boot.y-C.y)
+         z+=h*(D.z-C.z)+(1-h)*lock*(boot.z-C.z)
        }
      }else{
        const upper=f<=joint,t=upper?f/joint:(f-joint)/(end-joint)
@@ -134,6 +139,10 @@ export function cutout(name,{map,size,views},weapon){
        x=mix(p.x,q.x,t)+d*mix(a,jx,j)
        y=mix(p.y,q.y,t)+.017*spread+d*mix(b,jy,j)
        z=mix(p.z,q.z,t)
+       if(glove&&!upper){
+         const k=Math.max(0,Math.min(t/.62,(1-t)/.38))
+         x+=k*glove.x;y+=k*glove.y;z+=k*glove.z
+       }
      }
      pos.setXYZ(n,x,y,z);uv.setXY(n,u/size[0],1-v/size[1])
    }
@@ -175,6 +184,7 @@ export function cutout(name,{map,size,views},weapon){
    for(const key in J)Q[key]=flat(J[key])
    if(hero&&o.roll>0){
      sword.blade.visible=false
+     if(sword.sheath)sword.sheath.visible=false
      rig.position.set(0,0,0)
      const tuck=rollPose(root,cam,o,frame,Q)
      shadow.scale.setScalar(1-.16*tuck);shadow.material.opacity=.24
@@ -203,7 +213,15 @@ export function cutout(name,{map,size,views},weapon){
      blade.position.copy(frame.blade.grip).applyQuaternion(inverse)
      blade.quaternion.copy(inverse).multiply(frame.blade.rotation)
      blade.visible=!o.unarmed&&!o.dead
-     Q.wristR.copy(blade.position)
+     if(sword.sheath){
+       const {sheath,out}=frame.blade
+       sword.sheath.position.copy(sheath.grip).applyQuaternion(inverse)
+       sword.sheath.quaternion.copy(inverse).multiply(sheath.rotation)
+       sword.sheath.visible=blade.visible
+       sword.sheath.aperture(out)
+       blade.userData.lit.value=ease(out)
+       blade.dust.visible=out>.4
+     }
      const cloth=mesh.cape||sheets[2].cape
      const base=Q.neck.clone().lerp(Q.chest,.45)
      const wind=frame.flap,ripple=frame.wave
@@ -233,11 +251,12 @@ export function cutout(name,{map,size,views},weapon){
      const half=abs(lateral)
      if(side)axis.multiplyScalar(Math.min(1.13,1/Math.max(.1,half)))
      else axis.multiplyScalar(Math.min(1.11,1/abs(front)))
-     limb(j,mesh.legs[j],hip,knee,ankle,sole,mirror,width,true,axis)
+     const boot=project(V(0,f.heel,-.018*H/2.15)).add(sole)
+     limb(j,mesh.legs[j],hip,knee,ankle,sole,mirror,width,true,axis,0,boot)
      const prop=sage&&j===(view===0?0:1)||smith&&j===(view===2?1:0)
      const armIndex=side&&(sage||smith)?(prop?0:1):index
      const key=armIndex?'L':'R',A=Q['shoulder'+key].clone(),B=Q['elbow'+key].clone(),C=Q['wrist'+key].clone()
-     A.lerp(Q.chest,.18*frame.attack)
+     A.lerp(Q.chest,.18*frame.attack+(sage?.12*g.weight:0))
      if(side){
        const layer=(near?1:-1)*.153
        A.z=Q.chest.z+layer;B.z=mix(B.z,A.z,.73)
@@ -257,7 +276,35 @@ export function cutout(name,{map,size,views},weapon){
        patch(p,A,mirror*(smith?-.52*frame.smithing-.115*g.stride:.038*g.stride),unit*mirror,unit*pitchY,tiltZ)
        for(let i=(2+j)*verts;i<(3+j)*verts;i++){pos.setXYZ(i,A.x,A.y,A.z);uv.setXY(i,0,0)}
      }else{
-       limb(2+j,mesh.arms[side&&hero?0:j],A,B,C,null,mirror,width,false,null,armIndex?frame.handOpen:0)
+       const glove=hero&&!armIndex&&frame.blade.cuff?
+         flat(frame.blade.cuff).sub(C.clone().lerp(B,.38)):null
+       limb(2+j,mesh.arms[side&&hero?0:j],A,B,C,null,mirror,width,false,null,armIndex?frame.handOpen:0,null,glove)
+     }
+   }
+   // Billboards rotate towards the camera. Keep their rear contour
+   // in front of the actual pack, especially in a three-quarter view.
+   if(hero&&!o.unarmed&&frame.blade.out<.42){
+     const {sheath}=frame.blade
+     const n=project(V(0,0,1).applyQuaternion(sheath.rotation))
+     const start=project(sheath.grip).dot(n)-sheath.thickness-.012
+     const amount=1-ease(frame.blade.out/.42)
+     const along=V(0,0,Math.sign(n.z)/Math.max(.32,abs(n.z)))
+     const shift=along.addScaledVector(n,1-along.dot(n))
+     // Near a front or back view, correct depth alone so the painted
+     // knee keeps the same silhouette on steep ground.
+     const smooth=shift.clone().lerp(n,.65*(1-ease((abs(n.z)-.45)/.4)))
+     const point=V()
+     const bind=(i,k=1)=>{
+       point.fromBufferAttribute(pos,i)
+       const d=n.dot(point)-start
+       if(d<=0)return
+       point.addScaledVector(i<first?smooth:shift,-d*amount*k)
+       pos.setXYZ(i,point.x,point.y,point.z)
+     }
+     for(let i=first;i<first+4;i++)bind(i)
+     for(let j=0;j<2;j++)for(let i=0;i<verts;i++){
+       const f=mesh.legs[j][i].f
+       if(f<.71)bind(i+j*verts,1-ease((f-.47)/.24))
      }
    }
    if(hero&&frame.handOpen>.01){
@@ -292,7 +339,7 @@ export function cutout(name,{map,size,views},weapon){
    geo.setDrawRange(0,start+(count-first)/4*6)
    pos.needsUpdate=uv.needsUpdate=true
  }
- return {root,body,pose,paper,head,parts,get blade(){return sword?.blade},get gait(){return frame?.g},
+ return {root,body,pose,paper,head,parts,get blade(){return sword?.blade},get sheath(){return sword?.sheath},get gait(){return frame?.g},
    get frame(){return frame},get projected(){return projected},
    get tier(){return sword?.tier},get view(){return view},get expression(){return expression}}
 }
