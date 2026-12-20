@@ -33,7 +33,7 @@ export function poseHelpers(g){
    if(!g.started){h.actor.root.visible=false;continue}
    h.actor.root.visible=dist(h,g.p)<35
    if(!h.actor.root.visible)continue
-   if(h!==g.companion||restored(g.p)||g.p.stage===2)h.angle=bearing(h,g.p)*(g.p.stage===2?.54:1)
+   if(!h.walk&&(h!==g.companion||restored(g.p)||g.p.stage===2))h.angle=bearing(h,g.p)
    h.smile=g.mode==='dialog'||restored(g.p);h.actor.pose(h,g.time)
  }
 }
@@ -50,9 +50,9 @@ export function accompany(g,dt){
  h.wait=Math.max(0,h.wait-dt)
  if(d>.06){
    h.angle=bearing(h,goal)
-   const step=Math.min(d,dt*(won?6.4:7.6))
-   g.world.move(h,Math.sin(h.angle)*(d>15?d:step),Math.cos(h.angle)*(d>15?d:step))
-   h.walk+=dt*10
+   const step=d>35?d:Math.min(d,dt*(won?6.4:7.6))
+   g.world.move(h,Math.sin(h.angle)*step,Math.cos(h.angle)*step)
+   h.walk=1
  }else h.walk=0
  if(won){h.cast=g.restoring>1?1:0;return}
  if(p.hp<maxHP(p)*.4&&!p.healed[p.zone]){
@@ -64,9 +64,10 @@ export function accompany(g,dt){
  const target=g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)&&dist(e,h)<=6.6&&dist(e,p)<7)
     .sort((a,b)=>dist(a,h)-dist(b,h))[0]
  if(!target)return
- h.angle=bearing(h,target)
+ const aim=bearing(h,target)
+ if(!h.walk)h.angle=aim
  if(h.wait||h.cast)return
  h.swing=.5;h.wait=1.24;g.sound.play('spell',.22,1.32,h)
  g.fx.link(h,target,0x8cfaff)
- damage(g,target,power(p)*.4,h.angle,'helper')
+ damage(g,target,power(p)*.4,aim,'helper')
 }

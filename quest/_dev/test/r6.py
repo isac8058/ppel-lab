@@ -99,7 +99,7 @@ def checks(Game,browser):
         assert not any('/king.glb' in r or '/fellow5.glb' in r for r in g.requests)
         if phone:
             p.evaluate("""()=>{const g=__game.inspect();g.p.met=true;g.commit();g.ui.play()}""")
-            shot(g,'guard_help')
+            shot(g,'dodge_help')
         stage(g,1)
         p.evaluate('()=>__game.inspect().ui.book(1)')
         g.check_book(1)
@@ -140,17 +140,13 @@ def checks(Game,browser):
         g.wait("s.foes[0].state==='ready'&&s.foes[0].timer<.38")
         shot(g,prefix+'warn')
         g.wait('s.foes[0].timer<.14')
-        if phone:
-            rect=p.locator('#guard').bounding_box()
-            p.touchscreen.tap(rect['x']+20,rect['y']+20)
-        else:p.mouse.click(629,400,button='right')
-        g.wait('s.parries>0',2200)
-        shot(g,prefix+'parry')
-        assert g.s()['hp']==73.44,g.s()
-        g.k('j');g.wait("s.foes[0].hp<26")
-        assert g.s()['foes'][0]['hp']==0
-        assert p.evaluate("JSON.parse(localStorage.getItem('ppel.quest.v3')).maxParries===1")
-        print(prefix,'guard 60 to 73.44 HP and counter, saved parry OK')
+        if phone:g.click('roll')
+        else:g.k('Shift')
+        g.wait('s.perfectDodges>0',2200)
+        shot(g,prefix+'dodge')
+        assert g.s()['hp']==65.6,g.s()
+        assert p.evaluate("JSON.parse(localStorage.getItem('ppel.quest.v3')).maxPerfectDodges===1")
+        print(prefix,'dodge 60 to 65.6 HP and saved count OK')
         stage(g,1)
         info=p.evaluate("""async()=>{
           const g=__game.inspect(),s=g.sound,e=g.foes[0]

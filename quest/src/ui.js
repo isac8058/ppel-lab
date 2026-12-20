@@ -24,7 +24,6 @@ const view=$('veil'),hud=$('hud')
 export function makeUI(g){
  let floats=[],advance,timeout,powerTimer,revealTimer,lang=initialLanguage,labels=[],back,stopWatching,hintTimer
  const s=()=>g.s
- const guardName=()=>lang==='ko'?'막기':'Guard'
  function language(l){
    lang=l;g.s=strings[l];document.documentElement.lang=l;document.title=g.s.title
  }
@@ -64,26 +63,26 @@ export function makeUI(g){
  }
  const close=()=>orb('close','close',s().close)
  function guide(done){
-   const a=s(),pairs=[[a.move,g.mobile?a.stick:'WASD   ·   ↑ ↓ ← →'],[a.look,g.mobile?a.tap:a.drag],[a.hit,g.mobile?icon('sword'):'J   ·   '+a.left],[a.spells,g.mobile?spells.map(e=>icon(e.icon)).join(''):'1 ~ 5 · K · L'],[a.roll,g.mobile?icon('roll'):'Shift'],[guardName(),g.mobile?icon('shield'):'F · '+(lang==='ko'?'마우스 오른쪽':'Right click')],[a.use,g.mobile?icon('talk'):'E'],[a.bag,g.mobile?icon('bag'):'Tab   ·   I'],[a.menu,g.mobile?icon('menu'):'Esc']]
+   const a=s(),pairs=[[a.move,g.mobile?a.stick:'WASD   ·   ↑ ↓ ← →'],[a.look,g.mobile?a.tap:a.drag],[a.hit,g.mobile?icon('sword'):'J   ·   '+a.left],[a.spells,g.mobile?spells.map(e=>icon(e.icon)).join(''):'1 ~ 5 · K · L'],[a.roll,g.mobile?icon('roll'):'Shift'],[a.use,g.mobile?icon('talk'):'E'],[a.bag,g.mobile?icon('bag'):'Tab   ·   I'],[a.menu,g.mobile?icon('menu'):'Esc']]
    panel('modal',`<section>${close()}<h2>${icon('pad')}${a.guide}</h2>${pairs.map(([k,v])=>row(k,v)).join('')}<p class="hold">${a.hold}</p></section>`,done)
  }
  function row(k,v){return `<div class="row"><span>${k}</span><b>${v}</b></div>`}
  function play(){
    panel('play','');tick()
-   if(g.p.zone===-1&&!g.p.hints.guard&&g.p.met){
-     g.p.hints.guard=true;guardTip()
+   if(g.p.zone===-1&&!g.p.hints.dodge&&g.p.met){
+     g.p.hints.dodge=true;dodgeTip()
    }
    if(g.p.met&&!g.p.hints.hello){g.p.hints.hello=true;hint(0)}
-   if(g.p.zone===0&&g.p.stage===3&&!g.p.defeated.length&&!g.p.hints.fieldGuard){
-     g.p.hints.fieldGuard=true;guardTip()
+   if(g.p.zone===0&&g.p.stage===3&&!g.p.defeated.length&&!g.p.hints.fieldDodge){
+     g.p.hints.fieldDodge=true;dodgeTip()
    }
  }
- function guardTip(){
-   const el=$('guardTip')
-   el.textContent=lang==='ko'?'붉게 빛날 때 막기를 누르면 패링, HP가 찹니다.':'Press guard as it glows red to parry and restore HP.'
+ function dodgeTip(){
+   const el=$('dodgeTip')
+   el.textContent=lang==='ko'?'붉게 빛날 때 구르면 완벽 회피, HP가 조금 찹니다.':'Roll as it glows red for a perfect dodge and a little HP.'
    el.hidden=false
-   $('guard')?.classList.add('point')
-   setTimeout(()=>{el.hidden=true;$('guard')?.classList.remove('point')},4700)
+   $('roll')?.classList.add('point')
+   setTimeout(()=>{el.hidden=true;$('roll')?.classList.remove('point')},4700)
  }
  function menu(){
    const a=s()
@@ -323,12 +322,12 @@ export function makeUI(g){
    <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
    <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
-   <div id="labels"></div><div id="beats"></div><div id="guardTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
+   <div id="labels"></div><div id="beats"></div><div id="dodgeTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
    <div id="hint" hidden></div><div id="actions">${spells.map(({icon:k},i)=>`<button id="spell${i}" class="orb spell" aria-label="${a.spellsList[i]}">${icon(k)}<small>${i+1}</small><em>${icon('lock')}</em><b id="cd${i}"></b></button>`).join('')}
-    ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('guard','shield',guardName())+orb('use','talk',a.use):''}</div>
+    ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('use','talk',a.use):''}</div>
     ${g.mobile?'<div id="stick"><i></i></div>':''}`
    bindSound();on('bag',bag);on('menu',menu)
-   for(const [id,code] of Object.entries({spell0:'Digit1',spell1:'Digit2',spell2:'Digit3',spell3:'Digit4',spell4:'Digit5',guard:'KeyF',roll:'ShiftLeft',use:'KeyE',hit:'KeyJ'})){
+   for(const [id,code] of Object.entries({spell0:'Digit1',spell1:'Digit2',spell2:'Digit3',spell3:'Digit4',spell4:'Digit5',roll:'ShiftLeft',use:'KeyE',hit:'KeyJ'})){
      const el=$(id);if(!el)continue
      el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);g.input.press(code)}
      el.onlostpointercapture=()=>g.input.keys.delete(code)
@@ -438,7 +437,7 @@ export function makeUI(g){
  function tick(){
    if(hud.hidden||!$('meters'))return
    const p=g.p,b=g.boss
-   // Keep projected labels and guard feedback at display speed. Refresh
+   // Keep projected labels and dodge feedback at display speed. Refresh
    // static gauges on changes, with a timer for cooldowns and distance.
    const now=performance.now()
    const refresh=!g.mobile||!g.display.level||now>=nextPanel||
@@ -527,7 +526,6 @@ export function makeUI(g){
        $('spell4').classList.toggle('charging',n<100)
      }
    }
-   $('guard')?.classList.toggle('blocking',p.guard>0||p.parry>0)
    occupied.length=0
    for(const {o,key,h,el} of labels){
      if(g.restoring&&!o.data||dist(p,o)>15||(b?.seen&&o.level&&!o.minion)||o.hp===0||g.mode!=='play'){if(!el.hidden)el.hidden=true;continue}

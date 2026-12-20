@@ -6,12 +6,12 @@ export function board(g,kind){
  const names=kind==='sage'?Array(8).fill('sage'):kind==='motion'?Array(12).fill('hero'):people
  const side=Math.PI/2,back=Math.PI
  const labels=kind==='sage'?['정면','옆모습','뒷모습','기쁨','기합','아픔','놀람','눈 감음']:kind==='motion'?
-    ['대기','걷기','달리기','검 당기기','첫 베기','둘째 베기','셋째 베기','구르기','막기','피격','시전','필살기']:cast
+    ['대기','걷기','달리기','검 당기기','첫 베기','둘째 베기','셋째 베기','구르기','착지','피격','시전','필살기']:cast
  const poses=kind==='motion'?[
-   {},{walk:1.35,pace:.48,angle:side},{walk:-1.46,pace:1,angle:side},
+   {},{previewStep:1.35,pace:.48,angle:side},{previewStep:-1.46,pace:1,angle:side},
    {slash:.161,winding:true,combo:1},{slash:.076,combo:1,angle:side},
    {slash:.083,combo:2},{slash:.065,combo:3,angle:side},{roll:.25,angle:side},
-   {guard:.2},{flash:.08},{cast:.42},{cast:.46,shout:true,sword:0}]:
+   {roll:.03,angle:side},{flash:.08},{cast:.42},{cast:.46,shout:true,sword:0}]:
    kind==='sage'?[{},{angle:side},{angle:back},...[1,2,3,4,5].map(expression=>({expression}))]:[]
  const rows=kind==='motion'?2:1,cols=names.length/rows
  const w=innerWidth,h=innerHeight,span=rows*(kind==='motion'?3.93:3.68),width=span*w/h

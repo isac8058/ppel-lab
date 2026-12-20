@@ -1,6 +1,6 @@
 import {display} from './display.js'
 import {director} from './scenes.js'
-import {roll,treasure,guard,resolveSwing,advanceHits} from './combat.js'
+import {roll,treasure,threats,resolveSwing,advanceHits} from './combat.js'
 import {station,accompany,poseHelpers} from './companions.js'
 import * as T from 'three'
 import {buildWorld} from './world.js'
@@ -37,7 +37,7 @@ function controls(){
    if(g.director.skip())return
    if(g.mode==='acquired')return g.ui.back()
    if(g.finishing)return
-   if(g.freeze&&/^(Digit|KeyK|KeyL|KeyF|Shift)/.test(c)){g.pending=c;return}
+   if(g.freeze&&/^(Digit|KeyK|KeyL|Shift)/.test(c)){g.pending=c;return}
    if(g.mode==='dialog'&&['KeyE','Enter','Space'].includes(c)){interact(g);return}
    if(c==='Escape'){if(g.mode==='play')g.ui.menu();else g.ui.back();return}
    if(g.mode==='bag'&&(c==='Tab'||c==='KeyI')){g.ui.play();return}
@@ -49,7 +49,6 @@ function controls(){
    if(/^Digit[3-5]$/.test(c))cast(g,+c.at(-1)-1)
    switch(c){
      case 'KeyJ':g.attack(true);break
-     case 'KeyF':guard(g);break
      case 'Digit1':case 'KeyK':cast(g,0);break
      case 'Digit2':case 'KeyL':cast(g,1);break
      case 'ShiftLeft':case 'ShiftRight':
@@ -84,7 +83,7 @@ function controls(){
  view.oncontextmenu=e=>e.preventDefault()
  view.onpointerdown=e=>{
    if(g.mode!=='play'||e.pointerType==='touch'&&e.clientX<innerWidth*.38)return
-   if(e.pointerType==='mouse'&&e.button===2){press('KeyF');return}
+   if(e.pointerType==='mouse'&&e.button!==0)return
    view.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,drag:false,id:e.pointerId}
  }
  view.onpointermove=e=>{
@@ -158,8 +157,8 @@ function enter(zone,resume=false){
    Object.assign(p,at(zone<0?[0,64.5]:entrance),{angle:Math.PI,zone,defeated:[],portal:p.portals[zone]||null})
    g.sound.play('get')
  }
- Object.assign(p,{history:[],guard:0,parry:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
- g.restoring=0;g.manual=-9
+ Object.assign(p,{history:[],perfect:false,contactPhase:null,recovery:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
+ g.stroke=null;g.restoring=0;g.manual=-9
  switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
@@ -260,7 +259,7 @@ function expose(){
    quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero?.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
    armorDown:g.boss?.stripped,mist:g.boss?.mist,zones:g.hazards.filter(h=>h.type==='noise'&&h.delay<=0).length,
-   warnings:g.hazards.filter(h=>h.delay>0&&h.test(g.p)).map(h=>({delay:h.delay,red:h.red,type:h.type})),bossHP:g.boss?.hp??0,time:g.time,peak:g.peak||0,foes:g.foes.map(({kind,x,z,hp,state,boss,seen,timer,wind})=>({kind,x,z,hp,state,boss,seen,timer,wind}))}),
+   warnings:threats(g).map(h=>({delay:h.delay,type:h.type})),bossHP:g.boss?.hp??0,time:g.time,peak:g.peak||0,foes:g.foes.map(({kind,x,z,hp,state,boss,seen,timer,wind})=>({kind,x,z,hp,state,boss,seen,timer,wind}))}),
   teleport:(x,z,angle=Math.PI)=>{Object.assign(g.p,{x,z,angle});g.manual=-9;g.yaw=angle;g.pitch=.41;g.input.reset()},
   giveXP:n=>gain(g,n),
   giveMaterials:(gold,...ores)=>{g.p.gold+=gold;g.p.ores=ores;g.commit()},

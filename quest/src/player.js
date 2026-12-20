@@ -9,8 +9,8 @@ export const maxHP=p=>100+12*(p.level-1),maxMP=p=>40+6*(p.level-1)
 export const need=p=>100
 export const power=p=>4+2*(p.level-1)+blades[p.sword].attack
 export function player(data={}){
- return {parries:0,maxParries:0,hitsTaken:0,shown:[],chests:[],special:0,materials:0,maxCombo:0,opened:data.books?.slice()||[],staggerCounts:[],streak:0,lastHit:-10,...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
-  guard:0,parry:0,buffer:0,roll:0,immune:0,slash:0,chain:0,combo:0,cd:regions.map(()=>0),eye:0,crit:0,history:[],dead:0,flash:0,walk:0,cast:0}
+ return {perfectDodges:0,maxPerfectDodges:0,hitsTaken:0,shown:[],chests:[],special:0,materials:0,maxCombo:0,opened:data.books?.slice()||[],staggerCounts:[],streak:0,lastHit:-10,...at(village.spawn),angle:Math.PI,level:1,hp:100,mp:40,xp:0,gold:0,ores:[],zone:-1,cleared:0,portal:null,defeated:[],elapsed:0,deaths:0,unsealed:[],watched:{},hints:{},kills:0,sword:0,books:[],stage:0,finished:false,met:!!data.books?.length,healed:[],portals:{[data.zone]:data.portal},charge:0,...data,oxide:0,cut:0,forgot:0,
+  perfect:false,recovery:0,buffer:0,roll:0,immune:0,slash:0,chain:0,combo:0,cd:regions.map(()=>0),eye:0,crit:0,history:[],dead:0,flash:0,walk:0,cast:0}
 }
 export function gain(g,n){
  const p=g.p
@@ -150,16 +150,15 @@ export async function models(){
        shadow.material.opacity=hidden?.04:.21
      }
      const step=o.walk?Math.sin(o.walk)*.65:0
-     const sw=o.slash&&!o.winding?Math.sin(Math.PI*o.slash/.15):0
      const wind=o.wind?1-o.wind/o.windLength:0
      const action=o.swing?Math.sin(o.swing/.5*Math.PI):0
-     root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=o.angle||0
+     root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=(o.walk?o.travel:o.angle)||0
      if(o.flash>0)mat.emissive.setScalar(2.14)
-     else if(o.wind)mat.emissive.setHex(o.red?0xff0922:0x9e19ff).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
+     else if(o.wind)mat.emissive.setHex(0xff0922).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
      else mat.emissive.setHex(boss?0x10091a:0)
      const squash=Math.sin(Math.PI*Math.min(1,(o.squash||0)/.23))
      body.scale.set(1+.19*squash,1-.32*squash,1+.19*squash)
-     body.rotation.z=o.state==='recoil'?.18*Math.cos(t*23):0
+     body.rotation.z=0
      if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.09
      if(machine)mat.userData.diode.scale.setScalar(.9+.39*Math.sin(t*12))
      if(o.memory)mat.color.set(0x8ed5ff)
@@ -170,16 +169,14 @@ export async function models(){
        joint.ArmR.rotation.x=-.63-.47*Math.sin(t*3)
      }
      body.position.y=(bat||hover?1+.182*Math.sin(6*t):.018+.035*sin2(t)+Math.abs(step)*.103)+(o.lift||0)
-     body.rotation.x=(o.flash?-.15:0)+(o.fall||0)*1.57-.18*wind+(o.state==='recoil'?-.39:0)
-     if(o.roll){const a=(1-o.roll/.45)*Math.PI*2;body.rotation.x=a;body.position.y+=1.097*(1-Math.cos(a));body.position.z=-1.097*Math.sin(a)}
-     else body.position.z=0
+     body.rotation.x=(o.flash?-.15:0)+(o.fall||0)*1.57-.18*wind
      if(name==='slime')body.scale.y+=.075*Math.sin(4*t)+(o.lift||0)*.21
      if(joint.LegL){
        joint.LegL.rotation.x=step;joint.LegR.rotation.x=-step
        joint.ArmL.rotation.x=-step*.71-(o.cast?1.47:0)-action*.88
-       joint.ArmR.rotation.x=step*.71-sw*(o.combo===3?2.24:1.67)-action*1.94
-       joint.ArmR.rotation.z=-.103-sw*(o.combo===2?-.69:.84)-action*.88
-       body.rotation.y=sw*(o.combo===2?-1.01:o.combo===3?2.2:1.01)+action*.81
+       joint.ArmR.rotation.x=step*.71-wind*.84-action*1.94
+       joint.ArmR.rotation.z=-.103-wind*.37-action*.88
+       body.rotation.y=action*.35
      }
      if(bat){joint.ArmL.rotation.z=.66*Math.sin(14*t);joint.ArmR.rotation.z=-joint.ArmL.rotation.z}
      if(boss){
@@ -191,34 +188,48 @@ export async function models(){
  }
 }
 const sin2=t=>Math.sin(t*2.55)
+function movement(g){
+ const k=g.input.keys
+ const x=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft'))+g.input.x
+ const y=Number(k.has('KeyW')||k.has('ArrowUp'))-Number(k.has('KeyS')||k.has('ArrowDown'))+g.input.y
+ const len=Math.hypot(x,y)
+ return {len,a:g.yaw-Math.atan2(x,y)}
+}
+export function moveAngle(g){
+ const {len,a}=movement(g)
+ return len>.08?a:null
+}
 export function stepPlayer(g,dt){
- const p=g.p,k=g.input.keys
- for(const f of ['roll','immune','slash','chain','eye','flash','cast','guard','parry','buffer'])p[f]=Math.max(0,p[f]-dt)
- if(p.winding&&p.slash<=.15)g.resolveSwing()
+ const p=g.p,k=g.input.keys,rolling=Math.min(p.roll,dt),swing=p.slash
+ p.contactPhase=null
+ for(const f of ['roll','immune','slash','chain','eye','flash','cast','buffer','recovery'])p[f]=Math.max(0,p[f]-dt)
+ if(swing&&!p.slash)p.recovery=.102
  p.cd=p.cd.map(c=>Math.max(0,c-dt))
  p.mp=Math.min(maxMP(p),p.mp+Math.max(0,dt-p.cut)*1.8)
  p.cut=Math.max(0,p.cut-dt);p.forgot=Math.max(0,p.forgot-dt)
  const {hp,mp,eye,crit,immune,chain,combo}=p
  p.history.push({time:g.time,hp,mp,eye,crit,immune,chain,combo})
  while(p.history.length>1&&p.history[1].time<=g.time-3)p.history.shift()
- const x=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft'))+g.input.x
- const y=Number(k.has('KeyW')||k.has('ArrowUp'))-Number(k.has('KeyS')||k.has('ArrowDown'))+g.input.y
- const len=Math.hypot(x,y)
- if(len>.08&&!p.roll&&!p.slash&&!p.cast)p.angle=g.yaw-Math.atan2(x,y)
- const speed=p.guard?0:p.roll?11:len>.08?(p.slash?3.72:5.6)*Math.min(len,1):0
+ const {len,a:direction}=movement(g)
+ if(len>.08&&!rolling&&!p.slash&&!p.cast)p.angle=direction
+ const speed=rolling?11:len>.08?(p.slash?3.72:5.6)*Math.min(len,1):0
  p.pace=Math.min(1,speed/5.6)
- p.walk=speed?p.walk+dt*11:0
+ p.walk=speed>0
  if(speed){
-   const a=p.roll?p.angle:g.yaw-Math.atan2(x,y)
+   const a=rolling?p.angle:direction
+   const distance=speed*(rolling||dt)
    const {x:oldX,z:oldZ}=p
-   g.world.move(p,Math.sin(a)*speed*dt,Math.cos(a)*speed*dt)
+   g.world.move(p,Math.sin(a)*distance,Math.cos(a)*distance)
    if(p.books.includes(4)){
-     const walked=Math.min(speed*dt,Math.hypot(p.x-oldX,p.z-oldZ))
+     const walked=Math.min(distance,Math.hypot(p.x-oldX,p.z-oldZ))
      p.charge=Math.min(1,p.charge+walked/(5.6*6))
      if(p.charge>1-1e-9)p.charge=1
    }
  }
- if((k.has('KeyJ')||p.buffer)&&!p.guard){
+ if(g.stroke&&p.slash<=.15)g.resolveSwing()
+ if(rolling&&!p.roll&&g.boss?.seen&&g.time-(g.manual??-9)>1.7)
+   p.angle=Math.atan2(g.boss.x-p.x,g.boss.z-p.z)
+ if(k.has('KeyJ')||p.buffer){
    if(!speed&&g.boss?.seen){
      const b=g.boss,d=Math.hypot(b.x-p.x,b.z-p.z)
      if(d>3.55)g.world.move(p,4.7*dt*(b.x-p.x)/d,4.7*dt*(b.z-p.z)/d)

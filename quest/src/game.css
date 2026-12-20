@@ -264,7 +264,7 @@ body:has(.dialog) #hint{display:none}
 #hud.mobile #actions{height:11rem;width:min(94vw,24rem);bottom:2.25rem;right:3vw}
 #hud.mobile #actions .spell{bottom:11rem;width:3.61rem;right:calc((4 - var(--i))*4.38rem + .38rem)}
 #spell0{--i:0}#spell1{--i:1}#spell2{--i:2}#spell3{--i:3}#spell4{--i:4}
-#hud.mobile #actions #roll{bottom:.6rem;right:6.49rem}
+#hud.mobile #actions #roll{bottom:1.22rem;right:6.38rem;width:4.45rem}
 #hud.mobile #actions #use{bottom:6.23rem;right:1rem;width:3.83rem}
 #hud.mobile #actions small{font-size:.72em}
 #hud.mobile #actions em{font-size:.82em}
@@ -526,12 +526,11 @@ body:has(.dialog) #generator,body:has(.dialog) #help{display:none}
 .filmTitle,.filmLink{display:flex;align-items:center;gap:.5em;padding:.45em .2em;flex-wrap:wrap}
 .filmTitle .filmNote,.filmLink{color:#ffe390}
 .screen:has(.filmLink) video{max-height:62vh}
-#hud.mobile #actions #guard{bottom:5.65rem;right:6.42rem;width:3.62rem;background:radial-gradient(#25899b,#113454);color:#fdf7d4}
-#hud.mobile #actions #guard:is(.point,.blocking){box-shadow:0 0 15px 4px #87fff1,inset 0 0 14px #83f7ff}
-#guard.point:before{content:'↓';position:absolute;bottom:100%;color:#fff683;text-shadow:0 1px 3px #132633;font-size:2rem;animation:point .55s infinite alternate}
+#hud.mobile #actions #roll.point{box-shadow:0 0 15px 4px #87fff1,inset 0 0 14px #83f7ff}
+#roll.point:before{content:'↓';position:absolute;bottom:100%;color:#fff683;text-shadow:0 1px 3px #132633;font-size:2rem;animation:point .55s infinite alternate}
 @keyframes point{to{transform:translateY(-.4rem)}}
-#guardTip{left:50%;top:32%;transform:translateX(-50%);padding:.5em .85em;text-align:center;background:#0f2637ef;border-radius:1em;line-height:1.45;color:#fff2bc;max-width:95vw;width:max-content;text-wrap:balance}
-.mobile #guardTip{top:29%;font-size:.96rem}
+#dodgeTip{left:50%;top:32%;transform:translateX(-50%);padding:.5em .85em;text-align:center;background:#0f2637ef;border-radius:1em;line-height:1.45;color:#fff2bc;max-width:95vw;width:max-content;text-wrap:balance}
+.mobile #dodgeTip{top:29%;font-size:.96rem}
 #beats{top:35%;left:65%;pointer-events:none;transform:translateX(-50%);color:#fff6d2;font:italic 900 1.28rem Arial,sans-serif;text-shadow:0 2px 2px #34111b,0 0 4px #431230;white-space:pre;text-align:center}
 #beats b{display:inline-block;background:linear-gradient(95deg,#39172b00,#39172bdf 14% 85%,#39172b00);color:#ffe073;padding:.2em 1em;letter-spacing:.04em;font-size:1.24em}
 #beats div{display:grid;grid-template-columns:repeat(4,4.05em);grid-auto-rows:2.27em;place-items:center}
@@ -542,11 +541,11 @@ body:has(.dialog) #generator,body:has(.dialog) #help{display:none}
 .float.heal{left:43%;top:48%;font-size:2.1rem;color:#79ffc1;text-shadow:1px 2px 2px #09282c,0 0 9px #07472c}
 @media(max-aspect-ratio:1/1){
  #beats{font-size:.99rem;top:39%;left:42%}
- #guard.point:before{bottom:82%}
+ #roll.point:before{bottom:82%}
 }
 
 #hud:has(#beats:not(:empty)) .tag,#hud:has(#beats:not(:empty)) .float:is(.hit,.critical){visibility:hidden}
-#hud:has(#guardTip:not([hidden])) .tag:not(.enemy){visibility:hidden}
+#hud:has(#dodgeTip:not([hidden])) .tag:not(.enemy){visibility:hidden}
 @media(max-aspect-ratio:1/1){
  .folio:has(.filmNote) .page{padding-block:max(1.1rem,5.25%)}
  .folio:has(.filmNote) .page.right{gap:.36rem}
