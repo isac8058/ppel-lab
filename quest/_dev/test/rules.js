@@ -1,4 +1,4 @@
-import {resolveSwing,advanceHits,guard,parry,roll,treasure,hurt,stagger,damage,attack,effects} from '../src/combat.js'
+import {resolveSwing,advanceHits,roll,treasure,hurt,stagger,damage,attack,effects} from '../src/combat.js'
 import {cast,projectiles} from '../src/magic.js'
 import {player,stepPlayer,power} from '../src/player.js'
 import {buildWorld} from '../src/world.js'
@@ -24,7 +24,7 @@ export async function rules(){
      attack(g)
      eq(prior,e.hp,'windup')
      g.resolveSwing=()=>resolveSwing(g)
-     stepPlayer(g,.101)
+     stepPlayer(g,.101);eq(prior,e.hp,"not yet at centre");stepPlayer(g,.064)
      eq(prior-e.hp,power(p)*[1,1.13,1.5][i],'swing')
      eq(g.freeze,i===2?.11:.07,'pause')
      eq(e.flash,.08,'flash')
@@ -36,17 +36,50 @@ export async function rules(){
    eq(hurt(g,4,0),false,'early');stepPlayer(g,.002);eq(hurt(g,4,0),true,'after')
    result.push('hits 70 70 110 ms flash 80 ms finisher x1.5 combo 3 then 1 immune 600 ms OK')
  }
- for(const delay of [.151,.15,.01]){
-   const g=setup(),e=g.foes[0]
-   g.hazards.push({delay,test:()=>true})
-   roll(g)
-   eq(!!g.p.perfect,delay<=.15,'roll window')
-   if(delay<=.15){
-     eq(g.slow,.4,'dodge slow');g.p.roll=0;attack(g);resolveSwing(g)
-     eq(2000-e.hp,18,'counter');eq(g.freeze,.11,'crit stop');eq(g.p.perfect,false,'spent')
+ {
+   const g=setup(),p=g.p,e=g.foes[0]
+   function target(a,d){
+     const heading=a*Math.PI/180
+     return {...e,x:d*Math.sin(heading),z:d*Math.cos(heading)}
    }
+   p.angle=0
+   g.foes=[target(0,3.9),target(61,.7),target(-58,2.2),target(179,.2),target(20,2.5)]
+   attack(g)
+   eq(p.angle,-58*Math.PI/180,'closest eligible forward enemy')
+   p.angle=p.slash=0;g.foes=[target(40,4.001),target(-60.01,1)]
+   attack(g);eq(p.angle,0,'outside assist')
+   for(const combo of [1,2,3]){
+     g.freeze=0;p.angle=p.slash=0;p.chain=1;p.combo=combo-1
+     const edge=Math.acos(combo===3?-.46:.09)*180/Math.PI
+     const radius=combo===3?4.04:3.45
+     g.foes=[target(0,1.83),target(edge-.1,radius-.01),target(-edge+.1,2.17),
+       target(edge+.1,2),target(-edge-.1,2),target(0,radius+.01)]
+     const sparks=[]
+     g.fx.spark=v=>sparks.push(v)
+     g.resolveSwing=()=>resolveSwing(g)
+     attack(g)
+     for(let i=0;i<15;i++)stepPlayer(g,1/60)
+     eq(g.foes.map(f=>Number(f.hp<2000)).join(''),'111000','sector '+combo)
+     eq(sparks.length,3,'one strike per foe')
+     eq(Math.atan2(sparks[0].x,sparks[0].z)*180/Math.PI,(combo===2?1:-1)*(edge-.1),'leading edge')
+     eq(Math.atan2(sparks[1].x,sparks[1].z),0,'centre spark')
+   }
+   result.push('forward aim, distance and both edges of all three sectors, spark order OK')
  }
- result.push('perfect dodge 151 ms miss 150 ms and 10 ms success x2 once 400 ms slow OK')
+ for(const mobile of [false,true])for(const extra of [-.12,0,.001]){
+   const g=setup(),p=g.p,e=g.foes[0],attackId={}
+   g.mobile=mobile;p.hp=51;g.resolveSwing=()=>resolveSwing(g)
+   for(let i=0;i<2;i++)g.hazards.push({delay:(mobile?.25:.2)+extra,attack:attackId,test:()=>true})
+   roll(g)
+   eq(p.perfect,extra<=0,'roll window');eq(p.hp,extra<=0?56:51,'recovery')
+   if(extra>0)continue
+   eq(g.slow,.4,'slow');eq(p.perfectDodges,1,'once per wave')
+   p.roll=p.immune=0;roll(g);eq(p.hp,56,'no repeat')
+   p.roll=0;attack(g);stepPlayer(g,.17)
+   eq(2000-e.hp,18,'counter');eq(g.freeze,.11,'crit stop');eq(p.perfect,false,'spent')
+   stepPlayer(g,.09);eq(2000-e.hp,18,'one strike')
+ }
+ result.push('dodge 200 and 250 ms inclusive, outside by 1 ms, 5% HP once, x2 once, 400 ms slow OK')
  {
    const g=setup(),e=g.boss=g.foes[0]
    Object.assign(e,{boss:true,poise:100,breaks:0,max:e.hp,stagger:0,swing:0})
@@ -87,39 +120,40 @@ export async function rules(){
    eq(events.length,8,'charged hits')
    eq(events[7][1]>events[6][1],true,'charged finisher')
  }
- for(const mobile of [false,true])for(const late of [false,true]){
-   const g=setup(),p=g.p,e=g.foes[0];g.mobile=mobile;p.hp=51
-   guard(g);stepPlayer(g,(mobile?.25:.2)+(late?.001:0))
-   eq(parry(g,e),!late,'parry window')
-   if(late){
-     roll(g);eq(p.roll,0,'early lock')
-     hurt(g,8,0);eq(p.hp,43,'early damage')
-   }else{
-     eq(p.hp,63,'heal');eq(g.slow,.35,'guard slow');eq(e.riposte,1.2,'counter time')
-     attack(g);resolveSwing(g);eq(2000-e.hp,22.5,'riposte');eq(e.riposte,0,'spent')
-   }
- }
- result.push('parry window 200 and 250 ms, 12 HP, early lock and x2.5 counter OK')
- for(const zone of [0,1,2,3,4])for(const defend of ['guard','roll','none']){
+ for(const zone of [0,1,2,3,4])for(const avoid of [false,true]){
    const g=setup(),p=g.p,e=g.boss=g.foes[0]
    Object.assign(p,{zone,stage:7,hp:70})
    Object.assign(e,{boss:true,phase:0,state:'idle',timer:0,poise:100,breaks:0,max:e.hp,stagger:0,swing:0})
    updateEnemies(g,.01)
    const mark=g.hazards[0]
-   eq(mark.red,zone<=1,'colour');eq(mark.delay,.9,'signature warning')
-   eq(mark.test(p),true,'in field')
-   updateEnemies(g,.79)
-   if(defend==='guard')guard(g)
-   if(defend==='roll')roll(g)
+   eq(mark.mesh.material.color.getHex(),0xff1735,'red');eq(mark.delay,.9,'signature warning')
+   eq(mark.test(p),true,'in field');updateEnemies(g,.79)
+   if(avoid)roll(g)
    updateEnemies(g,.12)
-   const parried=zone<=1&&defend==='guard'
-   eq(p.parries,+parried,'boss parry')
-   eq(e.poise,parried?52:100,'boss poise')
-   eq(p.hp,parried?82:defend==='roll'?70:70-(5+zone)*1.8,'signature damage')
-   eq(p.hitsTaken,parried||defend==='roll'?0:1,'boss contact')
-   if(parried){eq(e.state,'recoil','recoil');eq(g.hazards.length,0,'cancel field')}
+   eq(e.poise,100,'wait for counter')
+   eq(p.hp,avoid?75:70-(5+zone)*1.8,'signature damage')
+   eq(p.hitsTaken,avoid?0:1,'boss contact')
+   if(avoid){
+     p.roll=0;g.resolveSwing=()=>resolveSwing(g)
+     attack(g);stepPlayer(g,.17);eq(e.poise,52,'counter stagger')
+   }
  }
- result.push('five bosses guard, roll, direct damage, purple and red marks, poise loss 48 OK')
+ result.push('five boss strikes, red warning, direct damage, dodge then critical stagger 48 OK')
+ for(const side of [0,2]){
+   const g=setup(),p=g.p,e=g.foes[0]
+   Object.assign(e,{state:'ready',timer:.055,x:side,angle:0,attack:{},z:-2.1})
+   p.hp=98;g.input.x=1;roll(g)
+   eq(p.perfect,!side,'leap transverse distance')
+   eq(p.hp,side?98:100,'cap')
+   eq(p.angle,Math.PI/2,'roll follows movement input')
+   let distance=0
+   g.world.move=(o,x,z)=>{distance+=Math.hypot(x,z);o.x+=x;o.z+=z}
+   for(let i=0;i<12;i++)stepPlayer(g,.039)
+   eq(distance,4.95,'one roll')
+   g.input.x=0;stepPlayer(g,.039)
+   eq(distance,4.95,'no movement on landing')
+ }
+ result.push('leap direction, recovery cap, sideways input, exact roll distance, no drift OK')
  const full=setup()
  for(let i=0;i<125;i++)damage(full,full.foes[0],.1,0)
  eq(full.p.special,1,'meter')

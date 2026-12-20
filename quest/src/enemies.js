@@ -1,7 +1,7 @@
 import {signature,strike,decay,animateField} from './signatures.js'
 import * as T from 'three'
 import {regions,arena,at,dist,restored} from './data/regions.js'
-import {bearing,hurt,parry} from './combat.js'
+import {bearing,hurt} from './combat.js'
 export function populate(g){
  for(const e of g.foes)g.scene.remove(e.actor.root)
  g.foes=[];g.boss=null
@@ -17,11 +17,19 @@ export function populate(g){
  g.boss=spawn({kind:r.boss,level:r.level,hp:r.hp,...at(arena)},-1,true)
 }
 function move(g,e,d){
+ const {x,z}=e
  g.world.move(e,d*Math.sin(e.angle),d*Math.cos(e.angle),e.boss?1.18:.42)
+ if(e.state==='idle'){
+   const moved=dist(e,{x,z})
+   if(moved>.00001){
+     e.travel=Math.atan2(e.x-x,e.z-z)
+     e.walk=(e.walk||0)+moved*(e.boss?1.48:3.82)
+   }
+ }
 }
 // The shape drawn and the hit test share the same origin, angle and dimensions.
-function telegraph(g,e,red,duration){
- e.wind=duration;e.windLength=duration;e.red=red
+function telegraph(g,e,duration){
+ e.wind=duration;e.windLength=duration;e.attack={dodged:false};e.walk=0
  g.sound.play('warn',e.boss?.8:.57,e.boss?.7:1.08,e)
 }
 function fill(h){
@@ -36,15 +44,14 @@ function fill(h){
 }
 function warn(g,e){
  const p=g.p,attacks=regions[p.zone].attacks,cycle=[attacks[0],'sweep',...attacks.slice(1)],type=cycle[e.phase++%cycle.length]
- const red=['breath','oblivion','rush','sweep'].includes(type)
  e.state=type;e.timer=type===attacks[0]?.9:type==='sweep'?.65:.78
- telegraph(g,e,red,e.timer)
+ telegraph(g,e,e.timer)
  if(type===attacks[0])return signature(g,e,type)
  function mark(o,geo,angle,test,delay=0,life=.22){
-   const mesh=g.fx.make(o,geo,red?0xff1735:0xb831ff,.55,.088+g.hazards.length*.005)
+   const mesh=g.fx.make(o,geo,0xff1735,.55,.088+g.hazards.length*.005)
    mesh.rotation.order='YXZ';mesh.rotation.x=-Math.PI/2;mesh.rotation.y=angle
    mesh.visible=!delay
-   g.hazards.push({mesh,test,wind:e.timer,red,delay:e.timer+delay,life,cd:0,type,owner:e})
+   g.hazards.push({mesh,test,wind:e.timer,attack:e.attack,delay:e.timer+delay,life,cd:0,type,owner:e})
  }
  const circle=(x,z,r,inner=0,delay=0,life)=>mark({x,z},new T.RingGeometry(inner,r,52),0,
    q=>{const d=Math.hypot(q.x-x,q.z-z);return d<=r&&d>=inner},delay,life)
@@ -84,7 +91,7 @@ function bossAI(g,e,d,dt){
  }
  if(e.state==='idle'){
    e.angle=bearing(e,p)
-   if(d>3.39){move(g,e,dt*4.8);e.walk+=dt*7}
+   if(d>3.39){move(g,e,dt*4.8)}
    else e.walk=0
    if(e.timer<=0&&d<6)warn(g,e)
  }else if(e.state==='charge'){
@@ -104,7 +111,6 @@ function smallAI(g,e,d,dt){
    if(d>1)move(g,e,dt*(fly?9:6))
    if(d<1.58&&!e.touched){
      e.touched=true
-     if(parry(g,e))return
      hurt(g,+((4+e.level)*1.6).toFixed(1),e.angle)
    }
    if(e.timer<=0){e.state='idle';e.timer=1.6;e.lift=0}
@@ -113,15 +119,15 @@ function smallAI(g,e,d,dt){
    if(e.timer<=0){e.state='leap';e.timer=.415;e.touched=false;g.sound.play('cry',.38,fly?1.17:.64,e)}
  }else if(d<10&&dist(e,e.home)<16){
    e.angle=bearing(e,p)
-   if(d>2.42){move(g,e,dt*2.88);e.walk+=dt*11}
+   if(d>2.42){move(g,e,dt*2.88)}
    else if(e.timer<=0){
      e.state='ready';e.timer=fly?.58:.54
-     telegraph(g,e,true,e.timer)
+     telegraph(g,e,e.timer)
      const reach=(fly?9:6)*.415
      const o={x:e.x+Math.sin(e.angle)*reach/2,z:e.z+Math.cos(e.angle)*reach/2}
      const mesh=g.fx.make(o,new T.PlaneGeometry(3.16,reach+3.16),0xff132e,.38,.105)
      mesh.rotation.set(-Math.PI/2,e.angle,0,'YXZ')
-     g.hazards.push({owner:e,melee:true,red:true,type:'leap',mesh,delay:e.timer,wind:e.timer,test:()=>false})
+     g.hazards.push({owner:e,melee:true,type:'leap',mesh,delay:e.timer,wind:e.timer,test:()=>false})
    }
  }else if(dist(e,e.home)>.21){
    e.angle=bearing(e,e.home);move(g,e,dt*2.55)
@@ -141,7 +147,6 @@ export function updateEnemies(g,dt){
    if(h.fill)h.fill.visible=false
    if(!h.fired){
      h.fired=true
-     if(h.red&&h.test(p)&&parry(g,h.owner)){g.fx.remove(h.mesh);return false}
      g.sound.play(h.unique?'boss':'heavy',h.unique?.75:.36,1,h.unique?h.owner:h.mesh.position,h.unique)
      if(h.unique)strike(g,h)
    }
@@ -159,18 +164,17 @@ export function updateEnemies(g,dt){
  })
  for(const e of g.foes){
    const d=dist(p,e)
-   e.wind=Math.max(0,(e.wind||0)-dt);e.riposte=Math.max(0,(e.riposte||0)-dt)
+   e.travel=null
+   e.wind=Math.max(0,(e.wind||0)-dt)
    e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.squash=Math.max(0,(e.squash||0)-dt)
    if(e.hp<=0)e.fall=Math.min(1,e.fall+dt*2.33)
    else if(e.stagger){
      e.stagger=Math.max(0,e.stagger-dt)
      if(e.stagger<1e-8){e.stagger=0;e.poise=100;e.state='idle';e.timer=1.1}
    }
-   else if(e.state==='recoil'){
-     if(e.timer<=0){e.state='idle';e.timer=.6}
-   }
    else if(e.boss)bossAI(g,e,d,dt)
    else if(d<36||dist(e,e.home)>.25)smallAI(g,e,d,dt)
+   if(e.travel==null||e.state!=='idle')e.walk=0
    if(e.hp>0&&d<15&&e.walk&&e.state==='idle'&&g.time>=(e.stepAt||0)){
      g.sound.play('step',e.boss?.47:.26,e.boss?.67:1.2,e)
      e.stepAt=g.time+(e.boss?.44:.33)

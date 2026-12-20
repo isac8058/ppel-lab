@@ -40,10 +40,10 @@ def capture(Game,b):
            g.yaw=Math.PI+(g.mobile?2.645:2.54);g.pitch=g.mobile?.085:.295
            g.companion.wait=4;e.timer=.7;g.display.reset()}""")
         g.wait("s.foes[0].state==='ready'&&s.foes[0].timer<.39")
-        g.k('f');g.wait('s.guard>0')
+        g.wait('s.foes[0].timer<.11');g.k('Shift');g.wait('s.roll>0')
         save(label+'battle')
         if not phone:
-            g.wait('!s.guard&&!s.parry&&!s.freeze');p.wait_for_timeout(260)
+            g.wait('!s.roll&&!s.freeze');p.wait_for_timeout(260)
             g.k('3');g.mode('skill');g.wait('s.sceneProgress>.48');save('special');g.mode('play')
             stage(g,4)
             test_poses(p)
@@ -83,26 +83,26 @@ def test_poses(p):
            a.root.billboard(cam)
            const p=a.paper.geometry.attributes.position
            if(!p.array.every(Number.isFinite))throw Error(name)
-           return [a.view,a.expression,p.getX(0),p.getY(0)]
+           return [a.view,a.expression,p.getX(0),p.getY(0),p.getZ(0),p.getY(112),p.getZ(112)]
          }
          const expressions=[pose(),pose({smile:true}),pose({cast:.3}),pose({flash:.08}),pose({surprise:true}),pose({},3.91),pose({},4.07),pose({},7.76),pose({},7.96)]
          if(expressions.map(x=>x[1]).join()!=='0,1,2,3,4,5,0,5,0')throw Error(name+' expressions')
          for(const [angle,view] of [[0,0],[1.57,1],[-1.57,1],[Math.PI,2]]){
-           const left=pose({angle,walk:1.4}),right=pose({angle,walk:4.5})
+           const left=pose({angle,previewStep:1.4}),right=pose({angle,previewStep:4.5})
            if(left[0]!==view||left.slice(2).join()===right.slice(2).join())throw Error(name+' step')
          }
          const geometry=a.paper.geometry
          const faces=new Set()
          for(let expression=0;expression<6;expression++){
-           pose({expression})
-           const uv=geometry.attributes.uv,j=geometry.drawRange.count/6*4-4
+           pose({expression,previewStep:0})
+           const uv=geometry.attributes.uv,j=geometry.index.getX(geometry.drawRange.count-6)
            faces.add([uv.getX(j),uv.getY(j)].join())
          }
          if(faces.size!==6)throw Error(name+' repeated face')
          if(name==='hero'){
            const shapes=new Set()
-           for(const o of [{},{walk:1,pace:.47},{walk:1,pace:1},{slash:.2,winding:true},
-             ...[1,2,3].map(combo=>({slash:.075,combo})),{roll:.22},{guard:.2},
+           for(const o of [{},{previewStep:1,pace:.47},{previewStep:1,pace:1},{slash:.2,winding:true},
+             ...[1,2,3].map(combo=>({slash:.075,combo})),{roll:.22},{roll:.035},
              {flash:.08},{cast:.4},{cast:.4,shout:true}]){
              pose(o)
              shapes.add(geometry.attributes.position.array.slice(0,geometry.drawRange.count*2).join())
@@ -111,7 +111,7 @@ def test_poses(p):
          }
          for(let i=0;i<100;i++){
            cam.rotation.set(.9*Math.sin(i),i*.3,.01,'YXZ')
-           pose({walk:i*.3,slash:.002*i,combo:1+i%3})
+           pose({previewStep:i*.3,slash:.002*i,combo:1+i%3})
            const q=a.root.quaternion.clone().multiply(a.body.quaternion)
            if(q.angleTo(cam.quaternion)>1e-5)throw Error('oblique billboard')
          }

@@ -1,7 +1,8 @@
+import {reach,halfArc,atAngle,cut,wrap,progress} from './motion.js'
 import * as T from 'three'
 import {dist,at,entrance,regions} from './data/regions.js'
 import {height} from './world.js'
-import {power,gain,maxHP,maxMP} from './player.js'
+import {moveAngle,power,gain,maxHP,maxMP} from './player.js'
 import {loot,blades} from './items.js'
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
 export function aim(g,r){
@@ -18,64 +19,92 @@ export function aim(g,r){
 export function attack(g,buffer=false){
  const p=g.p
  if(g.finishing||g.restoring||p.dead||g.mode!=='play')return
- if(g.freeze||p.slash||p.roll||p.guard){if(buffer)p.buffer=.21;return}
- aim(g,4.4)
- p.combo=p.chain?(p.combo%3)+1:1;p.chain=.91;p.slash=.25;p.winding=true;p.buffer=0
-}
-export function resolveSwing(g){
- const p=g.p
- p.winding=false
- aim(g,4.4)
- g.sound.play('swing');g.fx.arc(p,blades[p.sword].color)
+ if(g.freeze||p.slash||p.roll){if(buffer)p.buffer=.21;return}
+ let nearest=4,heading=p.angle
  for(const e of g.foes){
-   const r=(e.boss?4.65:3.45)+(p.combo===3?.59:0)
-   if(e.hp>0&&dist(e,p)<r&&Math.cos(bearing(p,e)-p.angle)>(p.combo===3?-.46:.09)){
-     const counter=e.riposte>0
-     damage(g,e,power(p)*[0,1,1.13,1.5][p.combo]*(counter?1.25:1),p.angle,'sword',false,counter||p.perfect)
-     if(counter){e.riposte=0;g.fx.ring(e,3.8,0xffda64,.55);shake(g,.53)}
+   if(!e.hp||e.boss&&!e.seen)continue
+   const d=dist(p,e),a=bearing(p,e)
+   if(d<=nearest&&Math.abs(wrap(a-p.angle))<=Math.PI/3){
+     nearest=d;heading=a
    }
  }
- p.perfect=false
+ p.angle=heading
+ p.previousCombo=p.recovery>.065?p.combo:0
+ p.combo=p.chain?(p.combo%3)+1:1;p.chain=.91;p.slash=.25;p.winding=true;p.buffer=0
+ // Keep the heading through the stroke, even if another action turns the caster.
+ g.stroke={combo:p.combo,angle:heading,hits:new Set(),cursor:-1}
 }
-export function guard(g){
- const p=g.p
- if(p.guard||p.roll||p.dead||g.finishing||g.restoring)return
- p.slash=0;p.winding=false;p.guard=.35
-}
-export function parry(g,e){
- const p=g.p
- if(!p.guard||.35-p.guard>(g.mobile?.25:.2)+1e-7||p.immune||p.dead)return false
- const hp=p.hp
- p.hp=Math.min(maxHP(p),+(hp+maxHP(p)*.12).toFixed(2))
- p.parries++;p.maxParries=Math.max(p.maxParries,p.parries)
- p.guard=0;p.parry=.29;p.immune=.36;p.angle=bearing(p,e)
- g.slow=.35;shake(g,.52)
- e.wind=0;e.lift=0;e.walk=0;e.swing=0;e.touched=true;e.riposte=1.2
- if(e.boss)stagger(g,e,48)
- if(!e.stagger){e.state='recoil';e.timer=1.2}
- g.fx.spark(p,0xffd263,true);g.fx.ring(p,2.6,0x67ffcc,.51)
- g.sound.play('clang',.86);g.sound.play('metal',.66,1.45)
- g.ui.float(p,'+'+(+(p.hp-hp).toFixed(2))+' HP','heal',2.48)
- if(g.mobile&&navigator.vibrate)navigator.vibrate(32)
- g.commit()
- return true
+export function resolveSwing(g){
+ const {p,stroke}=g
+ if(!stroke)return
+ const {angle,combo,hits}=stroke
+ if(p.winding){
+   p.winding=false
+   stroke.critical=p.perfect;p.perfect=false
+   g.sound.play('swing');g.fx.arc(p,stroke)
+ }
+ const end=progress(p.slash)
+ for(const e of g.foes){
+   if(!e.hp||e.boss&&!e.seen||hits.has(e))continue
+   const a=bearing(p,e),relative=wrap(a-angle),d=dist(p,e)
+   if(d>=reach(combo,e.boss)||Math.abs(relative)>=halfArc(combo))continue
+   const u=atAngle(combo,relative)
+   if(u>end||u<stroke.cursor)continue
+   hits.add(e)
+   // Hold the blade on the contact point during hit stop, even at low fps.
+   p.contactPhase??=u
+   const edge=cut(combo,u,p.sword)
+   const range=Math.min(d,Math.max(edge.r,d-(e.boss?1.4:.49)))
+   if(range>edge.r){
+     const from={x:p.x+edge.r*Math.sin(a),z:p.z+edge.r*Math.cos(a)}
+     g.fx.extend(from,range-edge.r,a,edge.tip.y,blades[p.sword].color)
+   }
+   const contact={x:p.x+range*Math.sin(a),z:p.z+range*Math.cos(a),y:edge.tip.y,angle:a}
+   damage(g,e,power(p)*[0,1,1.13,1.5][combo],a,'sword',false,stroke.critical,true,null,contact)
+ }
+ stroke.cursor=end
+ stroke.visibleUntil=p.contactPhase??end
+ if(end===1)g.stroke=null
 }
 export function shake(g,n){
  g.trauma=Math.min(1,(g.trauma||0)+n)
 }
+// A delayed wave, grid and bloom can each contain several overlapping marks.
+// All pieces of one warning share a single reward.
+export function threats(g){
+ const p=g.p,list=[]
+ for(const h of g.hazards){
+   if(h.delay>0&&!h.fired&&!h.melee&&!h.attack?.dodged&&h.owner?.hp!==0&&h.test(p))
+     list.push({delay:h.delay,attack:h.attack||h,type:h.type})
+ }
+ for(const e of g.foes){
+   if(!e.hp||e.boss||e.attack?.dodged||!['leap','ready'].includes(e.state)||e.state==='leap'&&e.touched)continue
+   // Entry into the moving contact disc, including the transverse offset.
+   const x=p.x-e.x,z=p.z-e.z,dx=Math.sin(e.angle),dz=Math.cos(e.angle)
+   const along=x*dx+z*dz,cross=x*dz-z*dx
+   if(Math.abs(cross)>=1.58)continue
+   const half=Math.sqrt(1.58**2-cross*cross)
+   if(along< -half)continue
+   const travel=Math.max(0,along-half)/(['bat','drone'].includes(e.kind)?9:6)
+   if(travel>(e.state==='ready'?.415:e.timer))continue
+   list.push({delay:travel+(e.state==='ready'?e.timer:0),attack:e.attack||e,type:'leap'})
+ }
+ return list
+}
 export function roll(g){
  const p=g.p
- if(p.guard||p.roll||p.immune||g.freeze||g.finishing)return
- const danger=g.hazards.some(h=>h.delay>0&&h.delay<=.15&&h.test(p))||g.foes.some(e=>{
-   if(!e.hp||e.boss||e.touched&&e.state==='leap'||!['leap','ready'].includes(e.state))return false
-   const wait=e.state==='ready'?e.timer:0
-   const eta=wait+Math.max(0,dist(e,p)-1.58)/(['bat','drone'].includes(e.kind)?9:6)
-   return eta<=.15&&eta<=(wait?wait+.415:e.timer)
- })
- g.sound.play('roll');p.roll=.45;p.immune=.69;p.slash=0;p.winding=false
- if(danger){
-   p.perfect=true;g.slow=.4;g.ui.toast(g.s.perfect);g.trail=.4;g.director?.afterimage();g.sound.play('cut')
- }
+ if(p.roll||p.immune||p.dead||g.freeze||g.finishing)return
+ const danger=threats(g).filter(h=>h.delay<=(g.mobile?.25:.2)+1e-8)
+ p.angle=moveAngle(g)??p.angle
+ g.sound.play('roll');p.roll=.45;p.immune=.69;p.recovery=0;p.slash=0;p.winding=false;g.stroke=null
+ if(!danger.length)return
+ for(const h of danger)h.attack.dodged=true
+ const old=p.hp
+ p.hp=Math.min(maxHP(p),+(old+maxHP(p)*.05).toFixed(2))
+ p.perfectDodges++;p.maxPerfectDodges=Math.max(p.maxPerfectDodges,p.perfectDodges)
+ p.perfect=true;g.slow=.4;g.ui.toast(g.s.perfect);g.trail=.4;g.director?.afterimage();g.sound.play('cut')
+ if(p.hp>old)g.ui.float(p,'+'+(+(p.hp-old).toFixed(2))+' HP','heal',2.48)
+ g.commit()
 }
 export function treasure(g){
  const p=g.p
@@ -134,7 +163,7 @@ export function advanceHits(g,dt){
    return h.index<h.count&&h.e.hp>0
  })
 }
-export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit=true,hit=null){
+export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit=true,hit=null,contact=null){
  const p=g.p
  if(!e.hp||e.boss&&!e.seen)return
  const sword=source==='sword',helper=source==='helper'
@@ -146,7 +175,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  if(!helper){
    p.streak=g.time-p.lastHit<=2?p.streak+1:1;p.lastHit=g.time;p.maxCombo=Math.max(p.maxCombo,p.streak)
    p.special=Math.min(1,p.special+(sword?.008:.012/(hit?.count||1)))
-   if(e.hp&&breakHit)stagger(g,e,strong?54:hit?2.6:last?4.6:2.6)
+   if(e.hp&&breakHit)stagger(g,e,sword&&forced?48:strong?54:hit?2.6:last?4.6:2.6)
    shake(g,hit?(last?.89:.19):strong?.77:crit?.62:last?.47:sword?.31:.2)
    if(sword){
      g.freeze=Math.max(g.freeze||0,last||crit?.11:.07)
@@ -165,7 +194,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
    g.sound.play(helper?'cut':'hit',helper?.18:.52,1,e)
    g.ui.float(e,(crit?'✦ ':'')+n,crit?'critical':'hit',e.boss?2.85:1.56)
  }
- g.fx.spark(e,hit?0x86ebff:blades[p.sword].color,last||!hit&&(crit||strong))
+ g.fx.spark(contact||e,hit?0x86ebff:blades[p.sword].color,last||!hit&&(crit||strong))
  const push=hit?(last?.28:.055)*(e.boss?.26:1):e.boss?.046:helper?.08:last?.61:.27
  g.world.move(e,push*Math.sin(a),push*Math.cos(a),e.boss?1.18:.42)
  e.actor?.pose(e,g.time)
@@ -228,13 +257,14 @@ export function effects(scene){
    const m=make(o,new T.RingGeometry(.86,1,36),col,.82,.13);m.rotation.x=-Math.PI/2
    anim(m,t,u=>{m.scale.setScalar(r*u);m.material.opacity=1-u})
  }
- function arc(o,col){
-   const tier=o.sword,wide=o.combo===3,dir=o.combo===2?-1:1
-   const r=(wide?3.15:2.53)+tier*.135,angle=(wide?4.34:2.54)*(tier?1:.77)
-   const vertices=[],colors=[]
+ function arc(o,stroke){
+   const tier=o.sword,combo=o.combo,wide=combo===3
+   const angle=halfArc(combo)*2,r=1.8+tier*.237
+   const vertices=[],colors=[],samples=[],origin={x:o.x,z:o.z},yaw=o.angle
    function vertex(t,dr,y,c){
-     const a=(t-.5)*angle
-     vertices.push((r+dr)*Math.sin(a),y+.45*Math.sin(a*1.3),(r+dr)*Math.cos(a))
+     const {a,r,tip}=cut(combo,t,tier)
+     samples.push({t,x:(r+dr)*Math.sin(a),y:y+tip.y,z:(r+dr)*Math.cos(a)})
+     vertices.push(0,0,0)
      colors.push(c.r,c.g,c.b)
    }
    function ribbon(n,offset,y,width,color,bright,pattern=0){
@@ -281,13 +311,42 @@ export function effects(scene){
    }
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-   const m=make(o,geo,0xffffff,.95,1.18),a=o.angle
-   m.material.vertexColors=true;m.rotation.y=a
-   anim(m,.52,u=>{m.rotation.y=a+(.18-(1-u)**4*.56)*dir*angle;m.material.opacity=.97*(1-u*u)})
+   const m=make(o,geo,0xffffff,.95)
+   m.material.vertexColors=true;m.rotation.y=yaw;m.frustumCulled=false
+   // Anchor each strip in the world as the moving player sweeps past it.
+   // Pausing for an impact pauses the leading edge as well.
+   const xyz=geo.attributes.position,live=typeof stroke==='object'
+   let last=-1
+   function paint(){
+     if(last===1)return
+     const end=live?Math.max(0,stroke.visibleUntil??stroke.cursor):1
+     if(end===last)return
+     const {tip}=cut(combo,end,tier)
+     const dx=o.x-origin.x,dz=o.z-origin.z
+     const x=dx*Math.cos(yaw)-dz*Math.sin(yaw),z=dz*Math.cos(yaw)+dx*Math.sin(yaw)
+     const dy=height(o.x,o.z)-m.position.y
+     for(let i=0;i<samples.length;i++){
+       const v=samples[i]
+       if(v.t<=last)continue
+       const q=v.t<=end?v:tip
+       xyz.setXYZ(i,q.x+x,q.y+dy,q.z+z)
+     }
+     xyz.needsUpdate=true;last=end
+   }
+   paint()
+   anim(m,.52,u=>{paint();m.material.opacity=.97*(1-u*u)})
+ }
+ // A short streak connects a distant enemy's surface to the metal tip.
+ // This keeps the original reach, including on the short wooden sword.
+ function extend(from,length,yaw,y,color){
+   const m=make(from,new T.CylinderGeometry(.016,.08,length,7),color,.86,y)
+   m.rotation.set(Math.PI/2,yaw,0,'YXZ')
+   m.translateY(length/2);m.material.color.multiplyScalar(3.1)
+   anim(m,.37,u=>{m.material.opacity=.86*(1-u);m.scale.x=m.scale.z=1-u})
  }
  function spark(o,color=0xffba35,big=false){
    const m=new T.InstancedMesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial(),big?36:21)
-   m.position.set(o.x,height(o.x,o.z)+(o.boss?2:1.14),o.z);scene.add(m)
+   m.position.set(o.x,height(o.x,o.z)+(o.y??(o.boss?2:1.14)),o.z);scene.add(m)
    const tmp=new T.Object3D()
    for(let j=0;j<m.count;j++)m.setColorAt(j,new T.Color(j%4?color:0xfff6bb).multiplyScalar(4))
    function burst(u){
@@ -301,7 +360,7 @@ export function effects(scene){
    }
    burst(.025);m.material.transparent=true;m.material.depthWrite=false
    anim(m,.49,u=>{burst(u);m.material.opacity=1-u*u})
-   const flash=make(o,new T.RingGeometry(.926,1,48),color,1,o.boss?2:1.14)
+   const flash=make(o,new T.RingGeometry(.926,1,48),color,1,o.y??(o.boss?2:1.14))
    flash.material.color.multiplyScalar(4);flash.rotation.y=o.angle||0
    anim(flash,.47,u=>{flash.scale.setScalar(.17+u*(big?2.7:1.66));flash.material.opacity=1-u})
  }
@@ -332,5 +391,5 @@ export function effects(scene){
    m.scale.set(.09,.09,a.distanceTo(b)/2)
    anim(m,.45,u=>{m.material.opacity=1-u;m.scale.x=m.scale.y=.1*(1-u)})
  }
- return {arc,ring,beam,spark,remove,make,step,lightning,link}
+ return {arc,extend,ring,beam,spark,remove,make,step,lightning,link}
 }

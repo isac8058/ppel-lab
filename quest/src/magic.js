@@ -19,7 +19,7 @@ export function cast(g,i){
  if(g.finishing)return
  if(!p.books.includes(i))return g.ui.toast(g.s.wait)
  g.ui.showPower(i)
- if(p.guard||p.cd[i]||p.roll||p.dead)return
+ if(p.cd[i]||p.roll||p.dead)return
  if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
  if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
  const strong=p.special>=1,cut=strong||!p.shown[i]
@@ -50,6 +50,7 @@ function perform(g,i,strong,cut){
    if(prior){
      for(const key of ['hp','mp','eye','crit','immune','combo','chain'])p[key]=prior[key]
    }
+   if(g.stroke)p.combo=g.stroke.combo
    p.forgot=0;p.hp=Math.min(maxHP(p),p.hp+n)
    g.fx.ring(p,2.5,0x75ffbf,.7)
  }else if(i===2){
@@ -60,6 +61,8 @@ function perform(g,i,strong,cut){
  }else{
    const homing=i===3
    if(!homing){p.oxide=0;aim(g,23)}
+   const shotAngle=p.angle
+   if(g.stroke)p.angle=g.stroke.angle
    const salvo={remaining:homing?3:1,targets:new Map()}
    for(const side of homing?[-1,0,1]:[0]){
      const m=new T.Group()
@@ -69,7 +72,7 @@ function perform(g,i,strong,cut){
        b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
      }
      g.scene.add(m)
-     g.arrows.push({x:p.x,z:p.z,angle:p.angle+side*.92,m,time:1.65,power:n,strong,salvo,homing,side,target:nearest(g,p)})
+     g.arrows.push({x:p.x,z:p.z,angle:shotAngle+side*.92,m,time:1.65,power:n,strong,salvo,homing,side,target:nearest(g,p)})
    }
  }
 }

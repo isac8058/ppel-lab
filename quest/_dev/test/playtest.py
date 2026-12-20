@@ -177,6 +177,11 @@ def timing(browser):
         g.walk('s.z<57')
         g.shot(f'{i+1}_before')
         for j in range(5):
+            # On the long stretches use the same forward roll as a player.
+            if j:
+                p.keyboard.down('w')
+                g.wait('!s.slash&&!s.immune&&!s.freeze&&!s.cast&&Math.cos(s.angle)<-.96')
+                k('Shift')
             g.walk(f"Math.hypot(s.foes[{j}].x-s.x,s.foes[{j}].z-s.z)<3.24")
             if j==1:
                 k('1');g.mode('play')
@@ -203,10 +208,10 @@ def timing(browser):
             st=g.s()
             if st['mode']=='dialog':break
             if st['mode']=='skill':g.mode('play');continue
-            if st.get('warnings') and not (st['roll'] or st['guard'] or st['immune'] or st['slow'] or st['freeze']):
+            if st.get('warnings') and not (st['roll'] or st['immune'] or st['slow'] or st['freeze']):
                 warning=min(st['warnings'],key=lambda w:w['delay'])
                 if warning['delay']<=.17:
-                    k('f' if warning['red'] else 'Shift')
+                    k('Shift')
                     p.wait_for_timeout(38)
                     continue
             if st['slow'] or st['freeze']:
@@ -214,7 +219,7 @@ def timing(browser):
             if st['dead']:
                 p.keyboard.up('j');g.wait('!s.dead')
                 g.walk("s.mode==='dialog'");k('e');fight();continue
-            if i==0 and st['mp']>=8 and not st['cd'][0] and (st['oxide'] or st['armorDown']<.5):k('1')
+            if st['mp']>=8 and not st['cd'][0] and (i==0 or st['mp']>=28):k('1')
             if i==1 and st['forgot'] and st['mp']>=12 and not st['cd'][1]:k('2')
             if i==2 and st['mist'] and st['mp']>=10 and not st['cd'][2]:k('3')
             if i>=3 and st['mp']>=14 and not st['cd'][3]:k('4')
@@ -246,8 +251,8 @@ def timing(browser):
     now=time.perf_counter()
     st=g.s()
     print(f"final return dialogue {now-last:.2f} s")
-    print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']} hits {st['hitsTaken']} parries {st['parries']}")
-    assert st['parries']>0 and st['parries']==st['maxParries']
+    print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']} hits {st['hitsTaken']} perfectDodges {st['perfectDodges']}")
+    assert st['perfectDodges']>0 and st['perfectDodges']==st['maxPerfectDodges']
     assert not any(st['unsealed']) and st['finished'] and st['kills']==30 and st['level']==11
     assert not any(r.endswith('.mp4') for r in g.requests)
     print(f"full scenes {st['cutSeconds']:.2f} s max combo {st['maxCombo']} chests {sum(st['chests'])} opened {len(st['opened'])}")
@@ -420,7 +425,7 @@ def quick(browser,phone,measure=True):
             tp(0,56)
             g.wait('Math.hypot(s.x-s.companion.x,s.z-s.companion.z)<3');g.shot('buttons',250)
             boxes=p.locator('#actions button:visible,#stick,#generator,#limit').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
-            assert len(boxes)==12
+            assert len(boxes)==11
             for j,a in enumerate(boxes):
                 assert a['left']>=0 and a['top']>=0 and a['right']<=390 and a['bottom']<=844
                 for other in boxes[:j]:
@@ -490,7 +495,7 @@ def quick(browser,phone,measure=True):
     k('Escape');g.mode('modal');k('Escape');g.mode('play')
     print(g.tag,'boss music 1 to 4 final music 5 victory after each boss OK')
     print(g.tag,'5 portraits roles lines gifts boss dialogue tips and 7 credits OK')
-    if phone:print('phone 12 controls and meter bounds no overlaps full charge cast during cut OK')
+    if phone:print('phone 11 controls and meter bounds no overlaps full charge cast during cut OK')
     print(g.tag,'five books KO EN posters DOI tracks resume OK')
     g.finish()
 
@@ -517,6 +522,9 @@ def main():
             if 'r6c' in sys.argv or 'r7' in sys.argv:
                 from r7 import capture
                 capture(Game,b)
+            if 'r6d' in sys.argv:
+                from r6d import checks as movement
+                movement(Game,b)
             if 'fallback' in sys.argv:
                 from art import fallback
                 fallback(Game,b)
@@ -560,7 +568,7 @@ def main():
             print('artwork WebP',len(webp),'bytes',art_size,'source PNG excluded')
             media+=art_size
             print('total bytes without MP4',size+media,'with archived models',size+media+old)
-            assert size+media<=18000000
+            assert size+media+old<=18000000
             print('PASS')
     finally:
         server.terminate()

@@ -66,14 +66,14 @@ def capture(Game, browser):
                 labels.push({text:String(text),x:x*a+e,y:y*d+f,w,
                   top:y*d+f-m.actualBoundingBoxAscent,bottom:y*d+f+m.actualBoundingBoxDescent})
               }
-              certificate({s:strings[lang],director:g.director,p:{...g.p,maxParries:123}},paper)
-              const row=labels.find(t=>/^(Parries|패링) +123$/.test(t.text))
+              certificate({s:strings[lang],director:g.director,p:{...g.p,maxPerfectDodges:123}},paper)
+              const row=labels.find(t=>/^(Perfect dodges|완벽 회피) +123$/.test(t.text))
               if(!row||labels.some(t=>t!==row&&Math.abs(t.x-row.x)<t.w+row.w&&
-                 t.bottom>row.top&&t.top<row.bottom))throw Error('Parry row collision '+lang)
+                 t.bottom>row.top&&t.top<row.bottom))throw Error('Dodge row collision '+lang)
             }
           }finally{doc.lang=initial}
         }""")
-        print(g.tag,'KO EN certificate parry row clear')
+        print(g.tag,'KO EN certificate dodge row clear')
         snap(g,'phone_certificate' if phone else 'certificate')
         with p.expect_download() as dl:g.click('download')
         assert dl.value.path().read_bytes()[:8] == bytes.fromhex('89504e470d0a1a0a')
