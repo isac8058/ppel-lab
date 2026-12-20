@@ -34,7 +34,9 @@ export function poseHelpers(g){
    h.actor.root.visible=dist(h,g.p)<35
    if(!h.actor.root.visible)continue
    if(!h.walk&&(h!==g.companion||restored(g.p)||g.p.stage===2))h.angle=bearing(h,g.p)
-   h.smile=g.mode==='dialog'||restored(g.p);h.actor.pose(h,g.time)
+   h.guard=h===g.companion&&g.foes.some(e=>e.hp>0&&(e.x-h.x)**2+(e.z-h.z)**2<64)
+   h.talking=g.mode==='dialog';h.smile=h.talking||restored(g.p)
+   h.actor.pose(h,g.time+(g.talkClock||0))
  }
 }
 export function accompany(g,dt){

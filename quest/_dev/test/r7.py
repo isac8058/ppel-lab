@@ -105,7 +105,9 @@ def test_poses(p):
              ...[1,2,3].map(combo=>({slash:.075,combo})),{roll:.22},{roll:.035},
              {flash:.08},{cast:.4},{cast:.4,shout:true}]){
              pose(o)
-             shapes.add(geometry.attributes.position.array.slice(0,geometry.drawRange.count*2).join())
+             const {start,count}=geometry.drawRange,xyz=geometry.attributes.position
+             const used=new Set(geometry.index.array.subarray(start,start+count))
+             shapes.add(Array.from(used,i=>[xyz.getX(i),xyz.getY(i),xyz.getZ(i)]).join())
            }
            if(shapes.size!==12)throw Error('Repeated action')
          }

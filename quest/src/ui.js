@@ -13,6 +13,7 @@ import {height} from './world.js'
 import {icon,crest} from './icons.js'
 import {blades,collectedPower} from './items.js'
 import {spells,value} from './magic.js'
+import {rank as specialRank,minions} from './special.js'
 import {bearing,noisy} from './combat.js'
 const $=id=>document.getElementById(id)
 const btn=(id,text,cls='')=>`<button id="${id}" class="${cls}">${text}</button>`
@@ -319,11 +320,11 @@ export function makeUI(g){
    <div id="task">${icon('star')}<b id="goal"></b></div><div id="route"><span id="bearing">➤</span><span id="metersLeft"></span></div>
    <div id="help" hidden></div><div id="tools">${soundButton()}${orb('bag','bag',a.bag)}${orb('menu','menu',a.menu)}</div>
    <div id="map"><canvas width="240" height="240" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
-   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
+   <div id="boss" hidden><b>${a.bosses[g.p.zone]||''} · Lv ${regions[g.p.zone]?.level||1}</b><span id="adds" hidden></span><div class="bar hp"><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
    <div id="generator" hidden>${icon('storm')}<span>${a.charge}</span><div class="bar"><i id="fill"></i></div><b id="percent"></b></div>
-   <div id="labels"></div><div id="beats"></div><div id="dodgeTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
-   <div id="hint" hidden></div><div id="actions">${spells.map(({icon:k},i)=>`<button id="spell${i}" class="orb spell" aria-label="${a.spellsList[i]}">${icon(k)}<small>${i+1}</small><em>${icon('lock')}</em><b id="cd${i}"></b></button>`).join('')}
+   <div id="labels"></div><div id="beats"></div><div id="together" hidden></div><div id="dodgeTip" hidden></div><div id="prompt"></div><div id="spellPower" role="status" hidden></div>
+   <div id="hint" hidden></div><div id="actions">${spells.map(({icon:k},i)=>`<button id="spell${i}" class="orb spell" aria-label="${a.spellsList[i]}">${icon(k)}<small>${i+1}</small><em>${icon('lock')}</em><b id="cd${i}"></b><span class="stars" aria-hidden="true"></span><span class="flames" aria-hidden="true"></span></button>`).join('')}
     ${g.mobile?orb('hit','sword',a.hit)+orb('roll','roll',a.roll)+orb('use','talk',a.use):''}</div>
     ${g.mobile?'<div id="stick"><i></i></div>':''}`
    bindSound();on('bag',bag);on('menu',menu)
@@ -341,12 +342,24 @@ export function makeUI(g){
  function label(cls){
    const el=document.createElement('div');el.className=cls;$('labels').append(el);return el
  }
+ function together(n){
+   const badge=$('together')
+   badge.textContent=n+s().together
+   badge.hidden=false
+   badge.animate([{scale:'.62',opacity:0},{scale:'1.14',opacity:1,offset:.11},{scale:'1',offset:.22},{opacity:1,offset:.78},{opacity:0}],{duration:1680}).onfinish=()=>badge.hidden=true
+ }
  function impacts(hit,n,last){
    const rack=$('beats')
+   if(rack.main&&rack.main!==hit&&performance.now()<rack.until&&!hit.strong)return
+   if(hit.strong){
+     rack.main=hit
+     rack.until=performance.now()+(last?730:270)
+   }
    clearTimeout(rack.expiry);rack.expiry=setTimeout(()=>rack.replaceChildren(),1540)
    const display=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
    if(!hit.row){
      rack.replaceChildren()
+     rack.dataset.rank=+hit.strong||0
      hit.row=document.createElement('div')
      hit.sumEl=document.createElement('b')
      rack.append(hit.sumEl,hit.row)
@@ -466,7 +479,15 @@ export function makeUI(g){
      meter.querySelector('i').style.width=p.special*100+'%'
      const percentage=Math.floor(p.special*100)+'%'
      if(meter.lastElementChild.textContent!==percentage)meter.lastElementChild.textContent=percentage
-     $('actions').classList.toggle('full',p.special>=1)
+     const level=specialRank(p)
+     if(hud.dataset.rank!==String(level)||!meter.dataset.rank){
+       hud.dataset.rank=meter.dataset.rank=level
+       $('actions').classList.toggle('full',!!level)
+       for(const el of $('actions').querySelectorAll('.spell')){
+         el.querySelector('.stars').textContent='★'.repeat(level)
+         el.querySelector('.flames').innerHTML=level===3?[1,2,3,5,6,7,8].map(k=>'<i style="--k:'+k+'"></i>').join(''):''
+       }
+     }
      const weapon=$('goods').querySelectorAll('svg')[1]
      if(+weapon.dataset.tier!==p.sword){
        weapon.dataset.tier=p.sword;weapon.style.color='#'+blades[p.sword].color.toString(16).padStart(6,'0')
@@ -508,6 +529,9 @@ export function makeUI(g){
      if(show)txt('prompt',(g.mobile?'':'E   ·   ')+(g.restoring?a.skip:near==='gate'?a.depart:near==='portal'?a.return:a.talk))
      $('boss').hidden=!b?.seen||b.hp<=0
      if(!$('boss').hidden){
+       const remaining=minions(g).length
+       $('adds').hidden=false
+       txt('adds',a.minions+' '+remaining)
        $('bossLife').style.width=(100*b.hp/b.max)+'%';txt('bossValue',Math.ceil(b.hp)+' / '+b.max)
        $('poise').style.width=b.poise+'%'
        $('poise').parentElement.hidden=b.breaks>=2&&!b.stagger
@@ -549,5 +573,5 @@ export function makeUI(g){
    })
    if(!g.mobile||!g.mapTime||g.time>=g.mapTime){minimap(p);g.mapTime=g.time+.065}
  }
- return {panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,impacts,advance:()=>advance?.(),back:()=>back?.()}
+ return {together,panel,title,play,menu,travel,hint,say,bag,book,acquired,showPower,dialog,forge:smith,ending,setup,tick,toast,float,impacts,advance:()=>advance?.(),back:()=>back?.()}
 }

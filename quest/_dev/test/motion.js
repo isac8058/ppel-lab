@@ -111,7 +111,7 @@ export function combos(g,tag){
 
 // Reconstruct a UV landmark on the deformed triangles, including any
 // interpolation over a grid cell. No access to the animation's contact flag.
-function sample(mesh,idx,x,y){
+export function sample(mesh,idx,x,y){
  const {attributes:{position,uv},index}=mesh.geometry
  const triangle=new T.Triangle(),v=vec().set(x,y,0),b=vec()
  for(let i=idx[0];i<idx[0]+idx[1];i+=3){
@@ -185,7 +185,7 @@ function triangles(mesh){
  }
  return list
 }
-function collisionCheck(a,blade){
+export function collisionCheck(a,blade){
  const faces=triangles(blade),bounds=new T.Box3().setFromBufferAttribute(blade.geometry.attributes.position)
  const mesh=a.paper,{index,attributes:{position}}=mesh.geometry
  const pts=Array.from({length:position.count},vec),box=new T.Box3(),m=new T.Matrix4()
@@ -202,7 +202,7 @@ function collisionCheck(a,blade){
    }
  }
 }
-export async function measure(g){
+export async function measure(g,detail=false){
  const stats=[]
  for(const name of ['hero','sage','smith','helper',...Array.from({length:7},(_,i)=>'fellow'+i)])
    stats.push(await steps(g,name,name.startsWith('fellow')?7.6:5.6))
@@ -237,8 +237,8 @@ export async function measure(g){
          frames++
          if(part){
            hits++
-           const tag=[sword,part,combo].join('/')
-           faults[tag]=(faults[tag]||0)+1
+           const tag=detail?[part,combo,view%8,Math.floor(view/8)].join('/'): [sword,part,combo].join('/')
+           if(detail){const bucket=faults[tag]??=[];if(!bucket.includes(i))bucket.push(i)}else faults[tag]=(faults[tag]||0)+1
            if(examples.length<15)examples.push([part,view,combo,i])
          }
        }

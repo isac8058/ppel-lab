@@ -125,7 +125,7 @@ export function comic(c,g,i,t,image){
  }
 }
 export function explosion(c,i,u,strong){
- const w=innerWidth,h=innerHeight,m=Math.min(w,h),tint=colors[i],r=m*(strong?.54:.41)
+ const w=innerWidth,h=innerHeight,m=Math.min(w,h),tint=colors[i],r=m*(strong?.54+.083*(strong-1):.41)
  c.translate(w*.5,h*.51);c.scale(r/300,r/300)
  c.globalAlpha=Math.min(1,(1-u)*2.3)
  const glow=c.createRadialGradient(0,0,0,0,0,320)

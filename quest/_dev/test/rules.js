@@ -155,9 +155,11 @@ export async function rules(){
  }
  result.push('leap direction, recovery cap, sideways input, exact roll distance, no drift OK')
  const full=setup()
- for(let i=0;i<125;i++)damage(full,full.foes[0],.1,0)
+ for(let i=0;i<39;i++)damage(full,full.foes[0],.1,0)
+ eq(full.p.special,.975,'39 hits')
+ damage(full,full.foes[0],.1,0)
  eq(full.p.special,1,'meter')
- result.push('125 hits full all five first cuts once and charged cuts x2.5 poise loss at least 54 OK')
+ result.push('40 hits full all five first cuts once and charged cuts x2.5 poise loss at least 54 OK')
  eq(grade({elapsed:420,deaths:0,maxCombo:30,opened:[1,2,3,4,5]}),'S','grade')
  for(const zone of [-1,0,1,2,3,4]){
    const g=setup(),world=g.world=buildWorld(false,zone),p=g.p

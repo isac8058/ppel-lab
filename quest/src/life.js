@@ -137,11 +137,11 @@ export function inhabitants(g){
      b.pose({...pos,smile:true},t+i)
    })
    g.sage.root.visible=town;g.smith.root.visible=town||(healed&&p.zone<4)
-   if(town)g.sage.pose({...at(village.sage),angle:-.24,smile:g.mode==='dialog'&&g.p.met},t)
+   if(town)g.sage.pose({...at(village.sage),angle:-.24,smile:g.mode==='dialog'&&g.p.met,talking:g.mode==='dialog'},t+(g.talkClock||0))
    if(g.smith.root.visible){
      const pos=town?smithPos(p):{...o}
      if(!town)g.world.move(pos,2.38,.54)
-     g.smith.pose({...pos,angle:town?0:bearing(pos,p),swing:(t%1.5)<.5?t%1.5:0},t)
+     g.smith.pose({...pos,angle:town?0:bearing(pos,p),swing:g.mode!=='dialog'&&(t%1.5)<.5?t%1.5:0,talking:g.mode==='dialog'},t+(g.talkClock||0))
    }
    garden(p,k,t,town)
  }

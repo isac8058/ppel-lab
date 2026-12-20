@@ -1,20 +1,44 @@
 import {signature,strike,decay,animateField} from './signatures.js'
 import * as T from 'three'
 import {regions,arena,at,dist,restored} from './data/regions.js'
+import {minions,endWave} from './special.js'
 import {bearing,hurt} from './combat.js'
 export function populate(g){
  for(const e of g.foes)g.scene.remove(e.actor.root)
- g.foes=[];g.boss=null
+ g.foes=[];g.boss=null;g.release=null
  const p=g.p,r=regions[p.zone]
  if(!r||restored(p))return
  function spawn(data,index,boss=false){
    const actor=g.actor(data.kind);g.scene.add(actor.root);actor.root.visible=false
    const e={...data,index,actor,boss,memory:p.zone===1,max:data.hp,home:{x:data.x,z:data.z},
      poise:100,stagger:0,breaks:boss?p.staggerCounts[p.zone]||0:0,angle:0,walk:0,flash:0,swing:0,timer:.65,state:'idle',phase:0,seen:false,stripped:0,mist:0,showFor:0}
-   g.foes.push(e);return e
+   if(data.minion)g.foes.splice(g.foes.indexOf(g.boss),0,e)
+   else g.foes.push(e)
+   return e
  }
  r.mobs.forEach((m,i)=>{if(!p.defeated.includes(i))spawn(m,i)})
  g.boss=spawn({kind:r.boss,level:r.level,hp:r.hp,...at(arena)},-1,true)
+ g.boss.spawn=spawn
+}
+// Keep the boss last in the roster. Summons never occupy a road quest slot.
+export function waves(g,dt){
+ const b=g.boss
+ if(!b?.seen||!b.hp||g.p.dead||g.finishing)return
+ b.fightTime=(b.fightTime||0)+dt
+ const n=b.waves||0
+ if(n===3||b.fightTime<3-1e-8||n===1&&b.hp>b.max*.66||n===2&&b.hp>b.max*.33)return
+ // A full wave waits for four places, including when one blow crosses both thresholds.
+ if(g.release||minions(g).length>4)return
+ const r=regions[g.p.zone],angle=bearing(b,g.p)+.72+n*.76
+ for(let j=0;j<4;j++){
+   const a=angle+j*Math.PI/2,o={x:b.x,z:b.z}
+   g.world.move(o,4.35*Math.sin(a),4.35*Math.cos(a),.42)
+   const m=r.mobs[j],e=b.spawn({...m,...o,minion:true,hp:m.hp*.46},-2-n*4-j)
+   e.angle=bearing(e,g.p);e.rise=.47;e.timer=1.19+j*.14
+   e.actor.root.scale.setScalar(.01)
+   g.fx.summon(e,r.color)
+ }
+ b.waves=n+1
 }
 function move(g,e,d){
  const {x,z}=e
@@ -76,6 +100,7 @@ function bossAI(g,e,d,dt){
  const p=g.p
  if(p.stage!==7||dist(p,e.home)>16){
    if(e.seen){
+     endWave(g);e.waves=e.fightTime=0
      g.sound.song?.('field');g.world.move(e,e.home.x-e.x,e.home.z-e.z,1.18)
      Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0})
      for(const h of g.hazards)g.fx.remove(h.mesh)
@@ -117,7 +142,7 @@ function smallAI(g,e,d,dt){
  }else if(e.state==='ready'){
    e.lift=-.06;e.touched=false
    if(e.timer<=0){e.state='leap';e.timer=.415;e.touched=false;g.sound.play('cry',.38,fly?1.17:.64,e)}
- }else if(d<10&&dist(e,e.home)<16){
+ }else if(e.minion||d<10&&dist(e,e.home)<16){
    e.angle=bearing(e,p)
    if(d>2.42){move(g,e,dt*2.88)}
    else if(e.timer<=0){
@@ -139,7 +164,7 @@ export function updateEnemies(g,dt){
  if(p.dead)return
  g.hazards=g.hazards.filter(h=>{
    h.delay-=dt
-   if(!h.owner.hp||h.owner.stagger&&h.delay>0){g.fx.remove(h.mesh);return false}
+   if(!h.owner.hp||h.owner.caught||h.owner.stagger&&h.delay>0){g.fx.remove(h.mesh);return false}
    if(h.delay>h.wind)return true
    h.mesh.visible=true
    if(h.delay>0){fill(h);return true}
@@ -168,6 +193,11 @@ export function updateEnemies(g,dt){
    e.wind=Math.max(0,(e.wind||0)-dt)
    e.timer-=dt;e.swing=Math.max(0,e.swing-dt);e.squash=Math.max(0,(e.squash||0)-dt)
    if(e.hp<=0)e.fall=Math.min(1,e.fall+dt*2.33)
+   else if(e.caught){e.walk=0;e.lift=.19+.09*Math.sin(g.time*16)}
+   else if(e.rise>0){
+     e.rise=Math.max(0,e.rise-dt)
+     e.actor.root.scale.setScalar(.75*(1-(e.rise/.47)**3))
+   }
    else if(e.stagger){
      e.stagger=Math.max(0,e.stagger-dt)
      if(e.stagger<1e-8){e.stagger=0;e.poise=100;e.state='idle';e.timer=1.1}
@@ -179,8 +209,21 @@ export function updateEnemies(g,dt){
      g.sound.play('step',e.boss?.47:.26,e.boss?.67:1.2,e)
      e.stepAt=g.time+(e.boss?.44:.33)
    }
+   if(e.boss&&e.walk&&d<16){
+     const beat=Math.floor(e.walk/Math.PI+.5)
+     if(beat>0&&beat!==e.footBeat){
+       const side=(beat%2?1:-1)*.5
+       g.fx.rollDust?.({x:e.x+side*Math.cos(e.angle),z:e.z-side*Math.sin(e.angle),angle:e.angle})
+     }
+     e.footBeat=beat
+   }else e.footBeat=0
    e.actor.root.visible=d<38&&e.fall!==1
    e.weak=p.eye>0
    if(e.actor.root.visible)e.actor.pose(e,g.time+e.home.x)
  }
+ if(g.foes.some(e=>e.minion&&!e.hp))g.foes=g.foes.filter(e=>{
+   if(!e.minion||e.hp)return true
+   g.scene.remove(e.actor.root)
+   return false
+ })
 }

@@ -157,6 +157,26 @@ def timing(browser):
     # Read state only. Input and portal menus are identical on the normal URL.
     g=Game(browser,'pc')
     p,k=g.p,g.k
+    if 'guardlog' in sys.argv:
+        # Observe the rendered pose without overriding any input or simulation state.
+        p.evaluate("""()=>{
+          const log=window.guardTrace={frames:0,low:0,min:90,examples:[]}
+          function read(){
+            const g=__game.inspect(),p=g.p,f=g.hero?.frame
+            if(g.mode==='play'&&p&&f&&!p.roll&&!p.slash&&!p.flash&&!f.hit&&!p.dead&&
+               g.foes.some(e=>e.hp>0&&(e.x-p.x)**2+(e.z-p.z)**2<64)){
+              const {chest:c,pelvis:h}=f.J
+              const lean=Math.atan2(c.z-h.z,c.y-h.y)*180/Math.PI
+              log.frames++;log.min=Math.min(log.min,lean)
+              if(lean<10){
+                log.low++
+                if(log.examples.length<4)log.examples.push([+g.time.toFixed(3),lean,p.zone,p.guard,f.attack,p.cast,p.recovery,f.g.guard])
+              }
+            }
+            if(g.mode!=='ending')requestAnimationFrame(read)
+          }
+          requestAnimationFrame(read)
+        }""")
     g.shot('title',720)
     assert p.locator('.classic').get_attribute('href')==g.home
     start=time.perf_counter()
@@ -174,20 +194,26 @@ def timing(browser):
         assert g.s()['level']==1+2*i and g.s()['sword']==i
         if i==4:
             k('i');g.shot('bag');k('i')
-        g.walk('s.z<57')
+        def approach(z):
+            # Travel on foot between rolls. Start a roll only if the path
+            # still has room to land before the next melee target.
+            p.keyboard.down('w')
+            while True:
+                g.wait(f"s.z<{z+9}||(!s.slash&&!s.roll&&!s.immune&&!s.freeze&&!s.cast&&Math.cos(s.angle)<-.98)")
+                if g.s()['z']<z+9:break
+                k('Shift')
+                g.wait('s.roll>0')
+        approach(47)
         g.shot(f'{i+1}_before')
         for j in range(5):
-            # On the long stretches use the same forward roll as a player.
-            if j:
-                p.keyboard.down('w')
-                g.wait('!s.slash&&!s.immune&&!s.freeze&&!s.cast&&Math.cos(s.angle)<-.96')
-                k('Shift')
+            if j:approach(47-22*j)
             g.walk(f"Math.hypot(s.foes[{j}].x-s.x,s.foes[{j}].z-s.z)<3.24")
-            if j==1:
+            if j==1 and not g.s()['rank']:
                 k('1');g.mode('play')
             p.keyboard.down('j')
             g.wait(f's.defeated.length>{j}')
             p.keyboard.up('j')
+        approach(-56)
         g.walk("s.mode==='dialog'")
         assert g.s()['level']==2+2*i
         begin=time.perf_counter()
@@ -201,16 +227,26 @@ def timing(browser):
         g.wait("s.playing==="+json.dumps('final' if i==4 else 'boss'))
         assert g.s()['companion'] and g.s()['bossHP']>0
         g.shot(f'attack{i+1}',520)
-        k(str(i+1))
-        if i:g.mode('skill');g.mode('play')
-        g.wait(['!s.oxide&&s.armorDown>0','!s.forgot&&s.mp>40','s.eye>0','!s.zones','s.charge===0&&s.cut>0'][i])
+        cost=[8,12,10,14,0]
+        def ready(st,j):
+            return not st['cd'][j] and st['mp']>=cost[j] and (j!=4 or st['charge']>=1)
+        if not g.s()['rank']:
+            k(str(i+1))
+            g.mode('play')
         while True:
             st=g.s()
             if st['mode']=='dialog':break
+            assert time.perf_counter()-begin<110,st
             if st['mode']=='skill':g.mode('play');continue
+            if st['rank'] and not st['roll'] and not st['freeze'] and (st['minions'] and st['rank']>=2 or st['minions']>=4 and st['held']<6.5):
+                options=[i,3,0,2,1,4] if st['waves']==1 else [3,i,0,2,1,4]
+                selected=next((j for j in options if j<=i and ready(st,j)),None)
+                if selected is not None:
+                    k(str(selected+1));g.mode('play')
+                    continue
             if st.get('warnings') and not (st['roll'] or st['immune'] or st['slow'] or st['freeze']):
                 warning=min(st['warnings'],key=lambda w:w['delay'])
-                if warning['delay']<=.17:
+                if warning['delay']<=.17 and (warning['type']!='leap' or st['hp']<68):
                     k('Shift')
                     p.wait_for_timeout(38)
                     continue
@@ -219,16 +255,21 @@ def timing(browser):
             if st['dead']:
                 p.keyboard.up('j');g.wait('!s.dead')
                 g.walk("s.mode==='dialog'");k('e');fight();continue
-            if st['mp']>=8 and not st['cd'][0] and (i==0 or st['mp']>=28):k('1')
+            if st['rank'] or st['roll']:
+                p.wait_for_timeout(30);continue
+            if st['mp']>=8 and not st['cd'][0] and (i==0 and (st['armorDown']<2 or st['oxide']) or i>0 and st['mp']>=28):k('1')
             if i==1 and st['forgot'] and st['mp']>=12 and not st['cd'][1]:k('2')
             if i==2 and st['mist'] and st['mp']>=10 and not st['cd'][2]:k('3')
             if i>=3 and st['mp']>=14 and not st['cd'][3]:k('4')
             if i==4 and st['charge']==1 and not st['cd'][4]:k('5')
-            assert time.perf_counter()-begin<110,st
             p.wait_for_timeout(55)
         p.keyboard.up('j')
         end=time.perf_counter()
+        print('waves',g.s()['waves'],'casts',g.s()['casts'],'hits',g.s()['hitsTaken'],'dodges',g.s()['perfectDodges'])
         assert g.s()['bossHP']==0 and g.s()['cleared']==i+1
+        assert g.s()['waves']==3 and not g.s()['minions']
+        assert g.s()['casts'] and all(c['level']>=2 or c['near']>=4 for c in g.s()['casts'])
+        assert any(c['cleared']>=2 for c in g.s()['casts'])
         k('e');g.wait('s.restoring>0');g.wait("s.playing==='victory'")
         g.visible('#hint','해냈어요. 회로가 다시 이어졌어요.')
 
@@ -252,6 +293,10 @@ def timing(browser):
     st=g.s()
     print(f"final return dialogue {now-last:.2f} s")
     print(f"total {now-start:.2f} s limit 390 s game clock {st['elapsed']:.2f} s deaths {st['deaths']} hits {st['hitsTaken']} perfectDodges {st['perfectDodges']}")
+    if 'guardlog' in sys.argv:
+        trace=p.evaluate('window.guardTrace')
+        print('combat inclination',trace)
+        assert trace['frames']>0 and trace['low']==0
     assert st['perfectDodges']>0 and st['perfectDodges']==st['maxPerfectDodges']
     assert not any(st['unsealed']) and st['finished'] and st['kills']==30 and st['level']==11
     assert not any(r.endswith('.mp4') for r in g.requests)
@@ -522,6 +567,15 @@ def main():
             if 'r6c' in sys.argv or 'r7' in sys.argv:
                 from r7 import capture
                 capture(Game,b)
+            if 'r6f' in sys.argv:
+                from r6f import checks as special
+                special(Game,b)
+            if 'r6e' in sys.argv:
+                from r6e import checks as rolls
+                rolls(Game,b)
+            if 'r6g' in sys.argv or 'r6h' in sys.argv:
+                from r6g import run
+                run(Game,b)
             if 'r6d' in sys.argv:
                 from r6d import checks as movement
                 movement(Game,b)
