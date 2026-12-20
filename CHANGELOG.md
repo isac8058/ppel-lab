@@ -1,3 +1,8 @@
+## v2026.12.20-1 — 2026-12-20
+
+- 연구 홍보영상 10편 끝맺음에서 교수 이름을 뺌(교수님 지시). 한국어판 끝말 전북대학교 임수만입니다를 전북대학교 PPEL 연구실입니다로, 영어판 Sooman Lim, Jeonbuk National University.를 PPEL Lab, Jeonbuk National University.로 바꿈(교수 복제 목소리, PPEL은 글자씩 읽음). 끝 화면 이름 줄도 전북대학교 PPEL, 영어판은 PPEL과 Jeonbuk National University로. 영어판은 끝말이 길어 마지막 화면을 0.8~1.9초 더 둠. 자막 VTT, films.json, README, 영어 길이 표시를 맞춤. 제작 기록은 D:\render\promo_v8\_sign_ppel_1220.
+- 아래 v2026.12.19-4 항목은 같은 PR로 함께 공개.
+
 ## v2026.12.19-4 — 2026-12-19
 
 - 전산모사 MD 카드의 준비 중(Coming soon) 표시를 지움(교수님 지시). 소개 문단의 MD 곧 시작 문장도 지우고, 카드 아래 곧 시작 줄은 사용 프로그램 LAMMPS로 바꿈(Batteries PTFE 원고 Data Availability 근거). 준비 중을 뜻하던 점선 테두리도 다른 카드와 같게.
