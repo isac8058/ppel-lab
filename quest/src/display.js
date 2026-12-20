@@ -39,6 +39,7 @@ export function display(g,r){
    base.scene=scene;base.camera=cam
    const tint=[[1,1,1],[1.1,.98,.86],[.85,.9,1.18],[.88,1.08,1],[.94,1,1.15],[1.11,.92,1.04]]
    grade.uniforms.tint.value.fromArray(tint[scene===g.universe?g.p.zone+1:0])
+   if(scene===g.universe&&g.boss?.seal===4)grade.uniforms.tint.value.multiplyScalar(.44)
    grade.uniforms.shock.value=Math.min(1,(g.shock||0)*4)
    // Reuse the depth map for a few frames on a slow phone. Keep all
    // character, impact and camera updates on the display frame.

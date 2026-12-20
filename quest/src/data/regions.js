@@ -4,10 +4,10 @@ export const at=([x,z])=>({x,z})
 export const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 export const entrance=[0,66],altar=[1.95,64],arena=[0,-66]
 export const regions=[
- {card:'energy-storage',spell:'charge_arrow',boss:'king',hp:1375,kind:'slime',color:0xffbb49,attacks:['breath','acid','rush']},
- {card:'memory',spell:'memory_rewind',boss:'golem',hp:2730,kind:'bat',color:0x8ac6ff,attacks:['oblivion','grid','wall']},
- {card:'biosensor',spell:'sensing_eye',boss:'mist',hp:3520,kind:'mushroom',color:0x64f6bc,attacks:['veil','spores','bloom']},
- {card:'ai-paper',spell:'predict_bolt',boss:'wraith',hp:5920,kind:'drone',color:0xffb860,attacks:['noise','pulse','beams']},
+ {card:'energy-storage',spell:'charge_arrow',boss:'king',hp:1375,kind:'slime',color:0xffbb49,attacks:['breath','acid','quake']},
+ {card:'memory',spell:'memory_rewind',boss:'golem',hp:2350,kind:'bat',color:0x8ac6ff,attacks:['oblivion','grid','wall']},
+ {card:'biosensor',spell:'sensing_eye',boss:'mist',hp:2630,kind:'mushroom',color:0x64f6bc,attacks:['veil','spores','bloom']},
+ {card:'ai-paper',spell:'predict_bolt',boss:'wraith',hp:4500,kind:'drone',color:0xffb860,attacks:['noise','pulse','beams']},
  {card:'cherry-blossom',spell:'friction_storm',boss:'tyrant',hp:11100,kind:'wolf',color:0xff91b6,attacks:['cut','storm','nova']}
 ].map((r,i)=>({
  ...r,angle:2*Math.PI*i/5,level:3+2*i,
@@ -16,7 +16,18 @@ export const regions=[
    hp:[26,45,71,96,126][i]
  }))
 }))
-export const restored=p=>p.zone>=0&&p.zone<p.cleared
+export const styles=[
+ {speed:3.12,wind:1.1,range:6.4,rest:1.21,power:1.5},
+ {speed:1.67,wind:.79,range:7.4,rest:.41,power:1},
+ {speed:1.57,wind:.53,range:14,rest:1.74,power:1},
+ {speed:7.55,wind:.67,range:19,rest:.35,power:1},
+ {speed:9.12,wind:.35,range:5.65,rest:1.05,power:.6}
+]
+export function attackPower(g){
+ const i=g.boss?.final?g.boss.seal:g.p.zone
+ return +((5+i)*1.8*styles[i].power*(g.boss?.final?.58:1)).toFixed(2)
+}
+export const restored=p=>!p.duel&&p.zone>=0&&p.zone<p.cleared
 export const destination=p=>at(p.portal||arena)
 export const smithPos=p=>p.zone<0?at(village.smith):{x:destination(p).x+2.38,z:destination(p).z+.54}
 export const points=p=>p.zone<0?{sage:at(village.sage),gate:at(village.gate),smith:smithPos(p)}:

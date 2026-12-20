@@ -1,7 +1,7 @@
 // Isolated combat using the same handlers as active play. No timing run imports this module.
 import * as T from 'three'
 import {damage,effects,advanceHits} from '../src/combat.js'
-import {cast,projectiles,spells} from '../src/magic.js'
+import {cast,projectiles,spells,value} from '../src/magic.js'
 import {player,stepPlayer,power,maxHP,maxMP} from '../src/player.js'
 import {loadSpellbooks} from '../src/items.js'
 import {populate,updateEnemies} from '../src/enemies.js'
@@ -38,7 +38,7 @@ export async function checks(){
    updateEnemies(g,0)
    const h=g.hazards[0]
    eq('warning',h.type,regions[g.p.zone].attacks[0])
-   eq('delay',h.delay>=.5&&h.delay<=.9,true)
+   eq('delay',h.delay===[1.1,.79,.53,.67,.35][g.p.zone],true)
    while(!h.fired&&h.delay>0)updateEnemies(g,1/60)
    g.boss.timer=30
    // Start duration checks at the impact frame.
@@ -58,16 +58,16 @@ export async function checks(){
  {
    const g=setup(0),p=g.p
    eq('armor',hit(g),30)
-   trigger(g);eq('oxide',p.oxide,5);eq('combined',hit(g),15)
-   frame(g,1.03);eq('tick',p.hp,144)
-   cast(g,0);eq('cure',p.oxide,0);eq('before impact',hit(g),30)
+   trigger(g);eq('oxide',p.oxide,5);eq('combined',hit(g),22.5)
+   frame(g,1.03);eq('tick',p.hp,139.5)
+   cast(g,0);eq('cure',p.oxide,0);eq('before impact',hit(g),45)
    for(let j=0;j<24;j++)projectiles(g,1/60)
-   eq('duration',g.boss.stripped,6);eq('without armor',hit(g),100)
-   frame(g,5.95);eq('still off',hit(g),100)
+   eq('duration',g.boss.stripped,6);eq('without armor',hit(g),150)
+   g.boss.state='idle';frame(g,5.95);eq('still off',hit(g),100)
    frame(g,.1);eq('armor returns',hit(g),30)
    const other=setup(0);trigger(other);frame(other,5.06)
-   eq('5 ticks',other.p.hp,136);eq('ends',other.p.oxide,0)
-   result.push('armor 100 to 30 with oxidation 15 HP loss 2 x 5 cure on cast armor off 6s then 30 OK')
+   eq('5 ticks',other.p.hp,131.5);eq('ends',other.p.oxide,0)
+   result.push('armor 100 to 30, with oxidation and lodged bonus 22.5, HP loss 2 x 5 cure on cast armor off 6s then 30 OK')
  }
  {
    const g=setup(1),p=g.p
@@ -89,7 +89,7 @@ export async function checks(){
  }
  {
    const g=setup(2)
-   trigger(g);eq('mist',hit(g),25)
+   trigger(g);eq('attack reveal',hit(g),100);frame(g,1.51);eq('mist',hit(g),25)
    cast(g,2);updateEnemies(g,0)
    eq('reveal',g.boss.weak,true);eq('revealed',hit(g),100)
    result.push('mist 100 to 25 sensing weak spot 100 OK')
@@ -98,9 +98,12 @@ export async function checks(){
    const g=setup(3)
    trigger(g)
    eq('arrow',shoot(g,0),13);eq('sword unchanged',hit(g),100)
-   eq('bolt',shoot(g,3),75);eq('cleared',g.hazards.length,0)
+   eq('raw bolt',value(g,3),25);eq('bolt',shoot(g,3),75*6.2);eq('cleared',g.hazards.length,0)
    eq('restored',hit(g,'magic'),100)
-   result.push('noise arrow 26 to 13 bolts 25 x 3 field cleared OK')
+   const active=setup(3)
+   active.p.unsealed[3]=true;trigger(active)
+   eq('antenna',shoot(active,3),3*value(active,3)*3.6)
+   result.push('noise arrow 26 to 13 bolts 25 x 3 x 6.2 field cleared, unlocked antenna x 3.6 OK')
  }
  {
    const g=setup(4),p=g.p
@@ -147,7 +150,7 @@ export async function checks(){
    g.foes=[target];accompany(g,.05)
    eq('helper damage',100-target.hp,power(p)*.4)
    g.foes=[b];p.z=b.z+3;h.wait=0;accompany(g,.05)
-   eq('helper boss damage',b.max-b.hp,power(p)*.4)
+   eq('helper boss damage',b.max-b.hp,power(p)*.4*(zone===1?.25:1))
    station(g);accompany(g,.05);eq('no reset',p.hp,30)
  }
  eq('roster',helpers.length,7)

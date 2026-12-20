@@ -16,6 +16,7 @@ export function station(g){
  }
  g.team.sort((a,b)=>helpers.indexOf(a.data)-helpers.indexOf(b.data))
  for(const h of g.team)h.actor.root.visible=false
+ if(p.duel){g.companion=null;g.locals=[];return}
  const member=p.zone>=0?assigned(g.books[p.zone]):null
  g.locals=g.team.filter(h=>member?h.data===member:h.data.region==='village')
  g.companion=member?g.locals[0]:null
@@ -63,7 +64,7 @@ export function accompany(g,dt){
    g.fx.link(h,p,0x67ffd5);g.fx.ring(p,2.2,0x74ffb9,.8)
    g.ui.say(h.data,g.s.heal);g.sound.play('get',.55,1,h);g.commit()
  }
- const target=g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)&&dist(e,h)<=6.6&&dist(e,p)<7)
+ const target=g.foes.filter(e=>e.hp>0&&!e.clone&&(!e.boss||e.seen)&&dist(e,h)<=6.6&&dist(e,p)<7)
     .sort((a,b)=>dist(a,h)-dist(b,h))[0]
  if(!target)return
  const aim=bearing(h,target)

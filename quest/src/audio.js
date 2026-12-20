@@ -6,6 +6,8 @@ const key='ppel.settings'
 export class Sound{
  buffers={}
  voices=new Set()
+ effects=new Set()
+ landUntil=0
  front=new Vector3()
  up=new Vector3()
  ear=new Vector3()
@@ -54,8 +56,10 @@ export class Sound{
  mix(){
    if(!this.ctx)return
    const now=this.ctx.currentTime,{sfx,music,muted}=this.settings
-   this.music.gain.setTargetAtTime(muted||this.paused?0:music*(this.duck?.3:1),now,.045)
-   this.sfx.gain.setTargetAtTime(muted?0:sfx,now,.014)
+   if(now>=this.landUntil||this.ending||this.paused||muted)
+     this.music.gain.setTargetAtTime(muted||this.paused?0:music*(this.duck?.3:1),now,.045)
+   this.sfx.gain.setTargetAtTime(muted||this.ending?0:sfx,now,.014)
+   if(this.cues)this.cues.gain.setTargetAtTime(muted?0:sfx,now,.014)
  }
  dull(){
    if(!this.ctx)return
@@ -90,12 +94,12 @@ export class Sound{
      l.setPosition(a.x,a.y,a.z);l.setOrientation(f.x,f.y,f.z,u.x,u.y,u.z)
    }
    for(const v of this.voices)this.locate(v)
-   if(!playing||this.muted)return
+   if(!playing||this.muted||this.ending||this.ctx.currentTime<this.landUntil)return
    const portal=p.zone<0||restored(p)
    if(!this.ambient||portal!==this.portal){
      this.portal=portal
      this.ambient=p.zone<0?[[at(village.gate),'hum',.15,.72],[at(village.fountain),'flow',.13,.44]]:
-       [[portal?destination(p):at(altar),portal?'hum':'chime',.18,.69]]
+       [[portal?destination(p):at(altar),portal?'hum':'chime',portal?.07:.18,.69]]
      if(p.zone===2)this.ambient.push([{x:6,z:24},'flow',.18,.46])
    }
    for(const site of this.ambient){
@@ -108,7 +112,13 @@ export class Sound{
  }
  play(id,volume=.5,rate=1,o=null,echo=false){
    const buffer=this.buffers[id]
-   if(!buffer||this.muted||this.paused)return
+   if(!buffer||this.muted||this.paused||this.ending)return
+   // During a restoration keep only distinct forge blows after the portal cue.
+   const now=this.ctx.currentTime
+   if(now<this.landUntil){
+     if(id!=='forge'||now<this.cueEnd+.105)return
+     return this.accent('forge',volume,rate*1.8)
+   }
    const src=this.ctx.createBufferSource(),gain=this.ctx.createGain()
    src.buffer=buffer;src.playbackRate.value=rate*(id==='swing'?1.26:id==='boss'?.72:1)*(o?1:.92+Math.random()*.16)
    gain.gain.value=volume
@@ -130,6 +140,8 @@ export class Sound{
      src.onended=()=>{pan.disconnect();this.voices.delete(v)}
    }else gain.connect(this.sfx)
    src.start()
+   this.effects.add(src)
+   src.addEventListener('ended',()=>this.effects.delete(src),{once:true})
    if(id==='forge')this.play('snap',.49)
    if(id==='hit'){this.play('snap',.31,rate,o);this.play('cut',.19,rate,o)}
  }
@@ -183,7 +195,85 @@ export class Sound{
      this.schedule(a,now,offset)
    }catch{delete this.tracks[name]}
  }
+ landVictory(levelUp){
+   const c=this.ctx
+   if(!c)return
+   const now=c.currentTime
+   this.landUntil=now+6.1
+   for(const s of this.effects)s.stop(now+.045)
+   this.effects.clear()
+   const f=this.sfx.gain
+   f.cancelScheduledValues(now);f.setValueAtTime(f.value,now)
+   f.linearRampToValueAtTime(0,now+.045)
+   f.setValueAtTime(0,now+.55);f.linearRampToValueAtTime(this.muted?0:this.settings.sfx,now+.6)
+   this.filter.frequency.cancelScheduledValues(now);this.filter.frequency.setValueAtTime(21000,now)
+   if(!this.cues){
+     this.cues=c.createGain();this.cues.connect(this.filter)
+     this.cueSources=new Set()
+   }
+   this.cues.gain.value=this.muted?0:this.settings.sfx
+   this.cueEnd=now-.06
+   this.accent('heavy',.86,1.15)
+   this.accent('get',.46,1.06)
+   if(levelUp)this.accent('level',.52,1.06)
+   this.accent('unlock',.47,1.02)
+   this.accent('hum',.07,.69,0,.68)
+ }
+ // The coda has one dry, centred lane. All cues use the same audio clock,
+ // including a quick click from the certificate to the contact scene.
+ endBattle(){
+   this.ending=true;this.landUntil=0
+   this.cues?.disconnect()
+   const c=this.ctx
+   if(!c)return
+   const now=c.currentTime
+   this.stop(.055);this.token=(this.token||0)+1
+   this.name='newworld';this.duck=false
+   this.filter.frequency.cancelScheduledValues(now);this.filter.frequency.setValueAtTime(21000,now)
+   this.cues=c.createGain();this.cues.connect(this.filter)
+   this.cues.gain.value=this.muted?0:this.settings.sfx
+   const f=this.sfx.gain
+   f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.linearRampToValueAtTime(0,now+.054)
+   this.cueEnd=now;this.cueSources=new Set()
+   this.accent('heavy',.92,1.15)
+   this.accent('unlock',.49,.83,.76)
+   this.transition=setTimeout(()=>{if(this.ending)this.song('newworld')},500)
+ }
+ accent(id,volume,rate,delay=0,limit=Infinity){
+   const c=this.ctx,b=this.buffers[id]
+   if(!c||!b||(!this.ending&&c.currentTime>=this.landUntil))return
+   const t=Math.max(this.cueEnd+(this.ending?.035:.12),c.currentTime+delay),end=t+Math.min(limit,b.duration/rate)
+   const src=c.createBufferSource(),amp=c.createGain()
+   amp.gain.value=volume;src.buffer=b;src.playbackRate.value=rate
+   src.connect(amp).connect(this.cues)
+   this.cueSources.add(src)
+   src.onended=()=>this.cueSources?.delete(src)
+   src.start(t)
+   this.cueEnd=end
+   if(Number.isFinite(limit)){
+     amp.gain.setValueAtTime(volume,end-.14);amp.gain.linearRampToValueAtTime(0,end)
+     src.stop(end);return
+   }
+   const f=this.music.gain,base=this.muted?0:this.settings.music
+   const lead=Math.max(c.currentTime,t-.033)
+   f.cancelAndHoldAtTime(lead)
+   f.linearRampToValueAtTime(base*.3,t)
+   f.setValueAtTime(base*.3,end)
+   f.linearRampToValueAtTime(base,end+.8)
+ }
+ resumeField(){
+   if(!this.ending)return
+   this.ending=false;clearTimeout(this.transition)
+   for(const src of this.cueSources||[])src.stop()
+   this.cues?.disconnect();this.cues=null
+   if(!this.ctx)return
+   this.music.gain.cancelScheduledValues(this.ctx.currentTime)
+   this.sfx.gain.cancelScheduledValues(this.ctx.currentTime)
+   this.mix()
+ }
  panel(mode){
+   if(this.ending)return
+   if(this.ctx&&this.ctx.currentTime<this.landUntil&&mode!=='video')return
    this.duck=['dialog','intro','arrival','skill','forge','contact'].includes(mode)
    if(mode==='video'&&!this.paused){
      const a=this.active

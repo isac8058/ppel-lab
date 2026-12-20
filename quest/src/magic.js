@@ -1,3 +1,4 @@
+import {openSeal,repel} from './seals.js'
 import {rank,radius,colors} from './special.js'
 import {overlaps} from './boundaries.js'
 import * as T from 'three'
@@ -14,10 +15,14 @@ export function value(g,i){
  return [Math.round((6+l*2)*(1+f/10)),Math.round(f*2),Math.min(60,f*2.5),
   Math.round((5+l*2)*(1+f/12)),Math.round((10+l*3)*(1+f/10))][i]
 }
-const nearest=(g,b)=>g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)).sort((x,y)=>dist(x,b)-dist(y,b))[0]
+const nearest=(g,b)=>g.foes.filter(e=>e.hp>0&&!e.clone&&(!e.boss||e.seen)).sort((x,y)=>dist(x,b)-dist(y,b))[0]
 export function cast(g,i){
  const p=g.p,s=spells[i]
  if(g.finishing)return
+ const b=g.boss
+ if(b?.final&&b.seal>=0&&b.seal!==i){
+   repel(g,b);return g.ui.toast(g.s.wrong)
+ }
  if(!p.books.includes(i))return g.ui.toast(g.s.wait)
  g.ui.showPower(i)
  if(p.cd[i]||p.roll||p.dead)return
@@ -38,17 +43,19 @@ function perform(g,i,strong,cut){
    g.sound.play('boss',.43,1.2,p,true)
  }
  p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;p.shout=!!strong;g.sound.play('spell')
- if(!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
+ if(!p.duel&&!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
  if(first||strong)g.commit()
  const n=value(g,i)
+ const boss=g.boss,match=boss?.final&&boss.seal===i
+ const breaksNow=match&&i!==0&&i!==3
  if(i===1||i===2){
    if(i===2)p.eye=8
-   if(!strong)for(const e of g.foes)if(dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
+   if(!strong)for(const e of g.foes)if(!(match&&e===boss)&&dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
  }
  if(i===1){
    // MP is paid to cast. The stored state then replaces current resources and buffs.
    const prior=p.history[0]
-   if(prior){
+   if(prior&&!match){
      for(const key of ['hp','mp','eye','crit','immune','combo','chain'])p[key]=prior[key]
    }
    if(g.stroke)p.combo=g.stroke.combo
@@ -58,14 +65,18 @@ function perform(g,i,strong,cut){
    p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
  }else if(i===4){
    p.charge=0;g.fx.lightning(p)
-   if(!strong)for(const e of g.foes)if(dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
+   if(!strong)for(const e of g.foes)if(!(match&&e===boss)&&dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
  }else{
-   if(strong)return unleash(g,i,n,strong)
+   if(strong&&!match)return unleash(g,i,n,strong)
    const homing=i===3
-   if(!homing){p.oxide=0;aim(g,23)}
+   if(!homing){
+     p.oxide=0
+     if(match)p.angle=bearing(p,boss)
+     else aim(g,23)
+   }
    const shotAngle=p.angle
    if(g.stroke)p.angle=g.stroke.angle
-   const salvo={remaining:homing?3:1,targets:new Map()}
+   const salvo={remaining:homing?3:1,targets:new Map(),seal:match?i:null,epoch:boss?.epoch}
    for(const side of homing?[-1,0,1]:[0]){
      const m=new T.Group()
      for(let j=0;j<3;j++){
@@ -74,15 +85,17 @@ function perform(g,i,strong,cut){
        b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
      }
      g.scene.add(m)
-     g.arrows.push({x:p.x,z:p.z,angle:shotAngle+side*.92,m,time:1.65,power:n,strong,salvo,homing,side,target:nearest(g,p)})
+     g.arrows.push({x:p.x,z:p.z,angle:shotAngle+side*.92,m,time:match?2.45:1.65,power:n,strong,salvo,homing,side,target:match?(homing?boss.nodes[side+1]:boss):boss?.kind==='wraith'&&boss.seen?boss:nearest(g,p)})
    }
  }
  if(strong)unleash(g,i,i===4?n:value(g,0),strong)
+ if(breaksNow)openSeal(g,boss,i)
 }
 function unleash(g,i,n,level){
  const p=g.p,r=radius(level)
- const foes=g.foes.filter(e=>e.hp>0&&(!e.boss||e.seen)&&dist(p,e)<=r)
- const targets=foes.filter(e=>e.minion),main=foes.filter(e=>!e.minion)
+ const foes=g.foes.filter(e=>e.hp>0&&!e.clone&&(!e.boss||e.seen)&&dist(p,e)<=r)
+ const targets=foes.filter(e=>e.minion),main=foes.filter(e=>!e.minion&&(!e.final||e.seal<0))
+ if(g.boss?.seen&&['mist','wraith'].includes(g.boss.kind)&&!main.includes(g.boss))main.push(g.boss)
  const record={level,spell:i,cleared:0,near:targets.length}
  if(g.boss?.seen)(g.boss.casts??=[]).push(record)
  if(i===0){
@@ -106,18 +119,31 @@ function unleash(g,i,n,level){
 export function projectiles(g,dt){
  g.arrows=g.arrows.filter(b=>{
    b.time-=dt
-   if(b.homing){
+   const seal=b.salvo.seal,lord=g.boss
+   if(seal!=null&&(lord?.epoch!==b.salvo.epoch||lord.seal!==seal)){g.fx.remove(b.m);return false}
+   if(b.homing||seal===0||b.target?.kind==='wraith'){
      if(!b.target?.hp)b.target=nearest(g,b)
-     if(b.target)b.angle=bearing(b,b.target)+b.side*Math.max(0,(b.time-1.36)*3.4)
+     if(b.target)b.angle=bearing(b,b.target)+b.side*Math.max(0,(b.time-(seal!=null?2.16:1.36))*3.4)
    }
    b.x+=Math.sin(b.angle)*dt*20;b.z+=Math.cos(b.angle)*dt*20
    b.m.rotation.y=b.angle
    b.m.position.set(b.x,height(b.x,b.z)+1.16+b.side*.34,b.z)
-   const hit=g.foes.find(e=>e.hp>0&&(!e.boss||e.seen)&&dist(b,e)<(e.boss?1.84:1.16))
+   if(seal!=null){
+     const t=b.target
+     b.m.position.y=height(b.x,b.z)+(seal===0?3:2.2)
+     if(dist(t,b)<(seal===0?1.69:1)){
+       if(seal===3){t.hp=0;g.fx.spark(t,0xffb860,true)}
+       if(!--b.salvo.remaining)openSeal(g,lord,seal)
+       g.fx.remove(b.m);return false
+     }
+     if(b.time>0)return true
+     g.fx.remove(b.m);return false
+   }
+   const hit=b.target?.kind==='wraith'&&b.target.hp?(dist(b,b.target)<1.84*b.target.size?b.target:null):g.foes.find(e=>e.hp>0&&(!e.boss||e.seen)&&dist(b,e)<(e.boss?1.84*(e.size||1):1.16))
    if(hit){
      if(!b.homing&&hit.kind==='king')hit.stripped=6
      if(b.homing)g.hazards=g.hazards.filter(h=>{
-       if(h.type!=='noise'||h.delay>0||(!h.test(b)&&!h.test(hit)))return true
+       if(h.type!=='noise'||h.delay>0||(!h.test(b)&&!h.test(hit)&&!(hit.kind==='wraith'&&h.test(g.p))))return true
        g.fx.remove(h.mesh);g.fx.ring(hit,5,0xffdb78,.6);return false
      })
      const targets=b.salvo.targets

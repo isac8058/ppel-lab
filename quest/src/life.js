@@ -117,8 +117,13 @@ export function inhabitants(g){
      path.instanceMatrix.needsUpdate=true
    }
    const o=town?at(village.gate):destination(p)
-   gateway.visible=(town||healed)&&!g.ceremony
-   gateway.position.set(o.x,height(o.x,o.z),o.z)
+   gateway.visible=(town||healed||p.duel&&!!g.finishing)&&!g.ceremony
+   if(p.duel&&g.finishing){
+     const u=Math.min(1,(1.2-g.slow)*1.6)
+     gateway.position.set(0,-1,-81);gateway.scale.setScalar(.05+u*3.18)
+   }else{
+     gateway.scale.setScalar(1);gateway.position.set(o.x,height(o.x,o.z),o.z)
+   }
    gate.rotation.z=t*.32;ring.rotation.z=-t*.69;stone.rotation.y=t*1.42
    stone.position.y=1.91+.144*sin(t*2);mist.material.opacity=.27+.12*sin(t*3)
    farm.visible=town;arm.rotation.z=.45+.814*sin(t*4.19)
@@ -143,6 +148,7 @@ export function inhabitants(g){
      if(!town)g.world.move(pos,2.38,.54)
      g.smith.pose({...pos,angle:town?0:bearing(pos,p),swing:g.mode!=='dialog'&&(t%1.5)<.5?t%1.5:0,talking:g.mode==='dialog'},t+(g.talkClock||0))
    }
-   garden(p,k,t,town)
+   cap.visible=plant.visible=!p.duel
+   if(!p.duel)garden(p,k,t,town)
  }
 }

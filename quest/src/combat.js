@@ -1,16 +1,17 @@
+import {segment,nextSeal,victory,repel,clearCopies} from './seals.js'
 import {charge,beats,scatter,endWave,finishRelease,colors} from './special.js'
 import {reach,halfArc,atAngle,cut,wrap,progress} from './motion.js'
 import * as T from 'three'
 import {dist,at,entrance,regions} from './data/regions.js'
 import {height} from './world.js'
-import {moveAngle,power,gain,maxHP,maxMP} from './player.js'
+import {moveAngle,power,gain,need,maxHP,maxMP} from './player.js'
 import {loot,blades} from './items.js'
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
 export function aim(g,r){
  const p=g.p
  let best,score=Infinity
  for(const e of g.foes){
-   if(e.hp<=0||e.boss&&!e.seen)continue
+   if(e.hp<=0||e.clone||e.boss&&!e.seen)continue
    const d=dist(e,p),a=bearing(p,e),dot=Math.max(Math.cos(p.angle-a),Math.cos(g.yaw-a))
    if(d>r||d>3&&dot<.67)continue
    if(d-dot*1.4<score){best=e;score=d-dot*1.4}
@@ -48,7 +49,7 @@ export function resolveSwing(g){
  for(const e of g.foes){
    if(!e.hp||e.boss&&!e.seen||hits.has(e))continue
    const a=bearing(p,e),relative=wrap(a-angle),d=dist(p,e)
-   if(d>=reach(combo,e.boss)||Math.abs(relative)>=halfArc(combo))continue
+   if(d>=reach(combo,e.boss)+1.84*((e.size||1)-1)||Math.abs(relative)>=halfArc(combo))continue
    const u=atAngle(combo,relative)
    if(u>end||u<stroke.cursor)continue
    hits.add(e)
@@ -100,6 +101,10 @@ export function roll(g){
  g.sound.play('roll');p.roll=.45;p.immune=.69;p.recovery=0;p.slash=0;p.winding=false;g.stroke=null
  if(!danger.length)return
  for(const h of danger)h.attack.dodged=true
+ const b=g.boss
+ if((b?.kind==='tyrant'||b?.seal===4)&&b.attack?.dodged){
+   b.stagger=1.5;b.state='down';b.timer=1.5;b.wind=b.swing=b.chainIndex=0
+ }
  const old=p.hp
  p.hp=Math.min(maxHP(p),+(old+maxHP(p)*.05).toFixed(2))
  charge(g,.5)
@@ -117,7 +122,7 @@ export function treasure(g){
  g.commit()
 }
 export function stagger(g,e,amount){
- if(!e.boss||e.stagger>0||e.breaks>=2)return
+ if(!e.boss||e.final||e.stagger>0||e.breaks>=2)return
  e.poise=Math.max(0,(e.poise??100)-amount)
  if(e.poise)return
  e.breaks=(e.breaks||0)+1;g.p.staggerCounts[g.p.zone]=e.breaks
@@ -126,13 +131,21 @@ export function stagger(g,e,amount){
  g.fx.ring(e,4,0xffec77,.57);g.sound.play('heavy',.58,1,e)
 }
 export const noisy=g=>g.hazards?.some(h=>h.type==='noise'&&h.delay<=0&&h.test(g.p))
-function amount(g,e,n,source,strong,forced){
+export function guarded(g,e,a){
+ return e.kind==='golem'&&!e.stagger&&e.state!=='exposed'&&Math.cos((a??bearing(g.p,e))+Math.PI-e.angle)>=.5
+}
+function amount(g,e,n,source,strong,forced,a){
  const p=g.p
  if(source==='sword'){
    if(p.oxide>0)n*=.5
    if(e.kind==='king'&&!e.stripped)n*=.3
  }
- if(e.mist>0&&!p.eye)n*=.25
+ if(!strong&&guarded(g,e,a))n*=.25
+ if(e.state==='stuck')n*=1.5
+ // Guided bolts strike the exposed receiver even with zero IF.
+ if(e.kind==='wraith'&&source==='bolt')n*=p.unsealed[3]?3.6:6.2
+ if(e.state==='landed')n*=2
+ if(!strong&&!e.final&&e.mist>0&&!p.eye&&!e.reveal)n*=.25
  if(source==='magic'&&noisy(g))n*=.5
  const sword=source==='sword',last=sword&&p.combo===3,helper=source==='helper'
  const crit=forced||(!helper&&p.eye>0&&Math.random()*100<p.crit)
@@ -145,7 +158,8 @@ function amount(g,e,n,source,strong,forced){
 // matches a single hit even for very small attacks and fractional debuffs.
 export function volley(g,e,n,a,source,strong){
  if(!e.hp||e.boss&&!e.seen)return
- const hit={...amount(g,e,n,source,strong,false),e,a,source,strong,count:beats(Number(strong)),index:0,sum:0,wait:0}
+ if(e.clone||e.final&&e.seal>=0)return damage(g,e,n,a,source,strong)
+ const hit={epoch:e.epoch,...amount(g,e,n,source,strong,false,a),e,a,source,strong,count:beats(Number(strong)),index:0,sum:0,wait:0}
  ;(g.hits??=[]).push(hit)
  beat(g,hit)
 }
@@ -174,7 +188,7 @@ export function advanceHits(g,dt){
  }
  if(!g.hits?.length)return
  g.hits=g.hits.filter(h=>{
-   if(!h.e.hp||g.p.dead)return false
+   if(!h.e.hp||g.p.dead||h.e.epoch!==h.epoch)return false
    h.wait-=dt
    if(h.wait<=0)beat(g,h)
    return h.index<h.count&&h.e.hp>0
@@ -183,16 +197,25 @@ export function advanceHits(g,dt){
 export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit=true,hit=null,contact=null){
  const p=g.p
  if(!e.hp||e.caught||e.boss&&!e.seen)return
+ if(e.clone){
+   if(!e.owner.final){e.hp=0;e.actor.root.visible=false;g.fx.summon(e,0x64f6bc)}
+   return
+ }
+ if(e.final&&e.seal>=0){repel(g,e);return}
+ if(!strong&&guarded(g,e,a))repel(g,e)
  const sword=source==='sword',helper=source==='helper'
- const score=hit?{n,crit:forced}:amount(g,e,n,source,strong,forced)
+ const score=hit?{n,crit:forced}:amount(g,e,n,source,strong,forced,a)
  const crit=score.crit;n=score.n
  const last=hit?hit.index===hit.count:sword&&p.combo===3
- n=+n.toFixed(3);e.hp=Math.max(0,+(e.hp-n).toFixed(3))
- e.hitAngle=a;e.flash=.08;e.squash=.23
+ const floor=e.final?segment*(5-e.stageIndex):0
+ n=Math.min(e.hp-floor,+n.toFixed(3));e.hp=Math.max(floor,+(e.hp-n).toFixed(3))
+ if(e.final&&!e.hp)return victory(g,e)
+ if(e.boss&&!e.hp)g.sound.landVictory?.(p.level<12&&p.xp+100>=need(p))
+ e.hitAngle=a;e.flash=.08;e.squash=e.kind==='king'?0:.23
  if(!helper){
    p.streak=g.time-p.lastHit<=2?p.streak+1:1;p.lastHit=g.time;p.maxCombo=Math.max(p.maxCombo,p.streak)
    if(!strong)charge(g,.5)
-   if(e.hp&&breakHit)stagger(g,e,sword&&forced?48:strong?54+18*(strong-1):hit?2.6:last?4.6:2.6)
+   if(e.hp&&breakHit&&!(sword&&e.kind==='king'&&!forced))stagger(g,e,sword&&forced?48:strong?54+18*(strong-1):hit?2.6:last?4.6:2.6)
    const force=hit&&strong?(last?.50+.16*strong:.1+.045*strong):hit?(last?.89:.19):crit?.62:last?.47:sword?.31:.2
    shake(g,force)
    if(sword){
@@ -214,13 +237,14 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  }
  g.fx.spark(contact||e,hit?0x86ebff:blades[p.sword].color,last||!hit&&(crit||strong))
  const push=hit?(last?.28:.055)*(e.boss?.26:1):e.boss?.046:helper?.08:last?.61:.27
- g.world.move(e,push*Math.sin(a),push*Math.cos(a),e.boss?1.18:.42)
+ if(!e.final&&e.kind!=='king')g.world.move(e,push*Math.sin(a),push*Math.cos(a),e.boss?1.18:.42)
  e.actor?.pose(e,g.time)
+ if(e.final&&e.hp===floor)return nextSeal(g,e)
  if(e.hp)return
  if(e.minion){scatter(g,e);return}
  e.fall=0;e.state='fallen';e.lift=0;p.kills++
  if(e.boss){
-   finishRelease(g);endWave(g)
+   clearCopies(g,e);finishRelease(g);endWave(g)
    p.cleared=p.zone+1;p.portal=p.portals[p.zone]=[e.x,e.z];e.seen=false;p.oxide=p.cut=p.forgot=0
    g.hazards.forEach(h=>g.fx.remove(h.mesh));g.hazards=[]
  }else p.defeated.push(e.index)
@@ -231,7 +255,8 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
    g.restoring=3.2
    g.ui.setup();g.ui.play()
    g.ui.say(g.companion.data,g.s.victory)
-   g.sound.play('unlock');g.fx.ring(e,16,0xffe786,3.4)
+   // The reward queue already played unlock, even if this dialogue stayed open.
+   g.fx.ring(e,16,0xffe786,3.4)
    })
  }
 }
@@ -253,7 +278,7 @@ export function hurt(g,n,a,push=.46,tick=false,large=false){
 
  if(!p.hp){
    p.dead=1.8;p.roll=0;p.deaths++
-   g.input.reset();g.ui.toast(g.s.dead)
+   g.input.reset();g.ui.toast(p.duel?g.s.retry:g.s.dead)
  }
  return true
 }
@@ -262,6 +287,7 @@ export function revive(g,dt){
  p.dead=Math.max(0,p.dead-dt);p.fall=Math.min(1,(1.8-p.dead)*2.8)
  if(!p.dead){
    Object.assign(p,at(entrance),{hp:maxHP(p),mp:maxMP(p),immune:2,angle:Math.PI,fall:0,flash:0})
+   if(p.duel)return g.enterDuel()
    g.enter(p.zone,true)
  }
 }

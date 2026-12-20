@@ -84,7 +84,7 @@ export function checkSpecial(){
    group[0].z=p.z+range;group[0].x=p.x
    group[1].z=p.z+range+.01;group[1].x=p.x
    p.special=1;p.held=(level-1)*8
-   const before=b.hp,base=value(g,zone===1||zone===2?0:zone)*(zone===3?3:1)
+   const before=b.hp,base=value(g,zone===1||zone===2?0:zone)*(zone===3?3*6.2:1)
    cast(g,zone)
    eq(rank(p),0,'spent');eq(p.held,0,'hold reset')
    damage(g,group[0],99999,0)
