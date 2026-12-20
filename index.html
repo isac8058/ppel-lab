@@ -2763,7 +2763,7 @@ KR 10-2019-0059812 · Filed 2019.05.22 · Reg. 10-2151766 (2020.08.28)"><div cla
       </div>
     </div>
     <div class="foot-bottom">
-      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <a href="?choose=1" class="entry-reopen" data-en="Game or homepage" data-ko="게임형과 홈페이지형 고르기">Game or homepage</a> <span class="build-stamp">· v2026.12.20-1</span></span>
+      <span><span data-en="© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University" data-ko="© 2026 PPEL+ (Printability for Printed Electronics Lab) · 전북대학교">© 2026 PPEL+ (Printability for Printed Electronics Lab) · Jeonbuk National University</span> <a href="?choose=1" class="entry-reopen" data-en="Game or homepage" data-ko="게임형과 홈페이지형 고르기">Game or homepage</a> <span class="build-stamp">· v2026.12.20-2</span></span>
       <span data-en="567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea" data-ko="54896 전북특별자치도 전주시 덕진구 백제대로 567">567 Baekje-daero, Deokjin-gu, Jeonju-si, Jeonbuk State 54896, Republic of Korea</span>
     </div>
   </div>
@@ -3361,14 +3361,15 @@ applyLang();
 })();
 </script>
 <script id="entry-js">
-/* First-load entry choice (v2026.12.19-3). Shown once per browser unless ?choose=1.
-   Skipped for ?view=classic, deep links (#section) and the embedded game. Stored key: ppel-entry. */
+/* Entry choice (v2026.12.20-2). Shown on every new visit (new tab or browser session) unless ?choose=1.
+   Skipped for ?view=classic, deep links (#section) and the embedded game. Stored key: ppel-entry in sessionStorage,
+   so links from Google Scholar and other sites always open with the choice. */
 (()=>{
   const box=document.getElementById('entryChoice'); if(!box) return;
   const q=new URLSearchParams(location.search);
   const KEY='ppel-entry';
-  const get=()=>{try{return localStorage.getItem(KEY);}catch{return null;}};
-  const set=v=>{try{localStorage.setItem(KEY,v);}catch{}};
+  const get=()=>{try{return sessionStorage.getItem(KEY);}catch{return null;}};
+  const set=v=>{try{sessionStorage.setItem(KEY,v);}catch{}};
   const game=document.getElementById('entryGame'), classic=document.getElementById('entryClassic'), lb=document.getElementById('entryLang');
   const curLang=()=>document.documentElement.lang==='ko'?'ko':'en';
   const sync=()=>{ game.href='quest/?lang='+curLang(); lb.textContent=curLang()==='ko'?'English':'한국어'; };
