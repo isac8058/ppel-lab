@@ -10,6 +10,7 @@ import {config,initialLanguage} from './config.js'
 import {observeFilm} from './watch.js'
 import {load,erase} from './save.js'
 import {height} from './world.js'
+import {plan,scale as townScale} from './villagemap.js'
 import {icon,crest} from './icons.js'
 import {blades,collectedPower} from './items.js'
 import {spells,value} from './magic.js'
@@ -253,9 +254,12 @@ export function makeUI(g){
  }
  function travel(){
    const a=s(),p=g.p
+   const spot=r=>[50+33*Math.sin(r.angle),50-38*Math.cos(r.angle)]
    panel('travel modal',`<section>${close()}<h2>${a.travel}</h2><div class="compass">
+    <svg class="ways" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="50" rx="33" ry="38"/>
+     ${regions.map((r,i)=>{const [x,y]=spot(r);return `<path class="${i<p.cleared?'open':i===p.cleared?'next':''}" style="--land:${tone(i)}" d="M50 50L${x} ${y}"/>`}).join('')}</svg>
     <b>${icon('star')}${a.town}</b>
-    ${regions.map((r,i)=>`<button id="zone${i}" class="${p.cleared===i?'primary':''}" style="--land:${tone(i)};--x:${50+33*Math.sin(r.angle)}%;--y:${50-38*Math.cos(r.angle)}%" ${i>p.cleared?'disabled':''}>
+    ${regions.map((r,i)=>`<button id="zone${i}" class="${p.cleared===i?'primary':''}" style="--land:${tone(i)};--x:${spot(r)[0]}%;--y:${spot(r)[1]}%" ${i>p.cleared?'disabled':''}>
       ${i>p.cleared?icon('lock'):i===p.cleared?icon('play'):icon('star')} ${i+1} · ${a.zones[i]}</button>`).join('')}</div>
     ${p.finished||p.cleared>=regions.length?'':`<p>${g.touch?'':'<kbd>E</kbd> '}${a.nextLand} · ${a.zones[p.cleared]}</p>`}</section>`,play)
    regions.forEach((_,i)=>on('zone'+i,()=>g.enter(i)))
@@ -355,7 +359,7 @@ export function makeUI(g){
    <div id="goods">${icon('coin')}<span id="gold"></span>${icon('sword')}<span id="blade"></span></div>
    <div id="task">${icon('star')}<b id="goal"></b></div><div id="route"><span id="bearing">➤</span><span id="metersLeft"></span></div>
    <div id="help" hidden></div><div id="tools">${soundButton()}${orb('bag','bag',a.bag)}${orb('menu','menu',a.menu)}</div>
-   <div id="map"><canvas width="240" height="240" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
+   <div id="map"><canvas width="360" height="360" aria-label="${a.map}"></canvas><b>N</b><span id="place"></span></div>
    <div id="introBoss" hidden></div><div id="arrival" hidden></div><div id="sigil" hidden></div>
    <div id="boss" hidden class="${g.p.duel?'duel':''}"><b id="bossTitle"></b><span id="bossType"></span><span id="adds" hidden></span><div class="bar hp"><u></u><i id="bossLife"></i><small id="bossValue"></small></div><div class="bar poise"><i id="poise"></i></div><strong id="warning"></strong></div>
    <div id="condition" hidden></div>
@@ -462,25 +466,22 @@ export function makeUI(g){
  }
  function minimap(p){
    const c=$('map').firstElementChild.getContext('2d')
-   const town=p.zone<0,scale=town?4:1.42
+   const town=p.zone<0,scale=town?townScale:1.42
+   c.setTransform(1.5,0,0,1.5,0,0)
    const pt=(x,z)=>[120+x*scale,120+(z-(town?65:0))*scale]
    const hue=town?'#e8c37a':tone(p.zone)
-   const ground=c.createRadialGradient(120,120,10,120,120,122)
-   ground.addColorStop(0,town?'#4d7d6b':'#274560');ground.addColorStop(1,town?'#1d3f42':'#0c1a30')
-   c.fillStyle=ground;c.fillRect(0,0,240,240)
-   c.strokeStyle='#bfe6ff14';c.lineWidth=2
-   for(let k=20;k<240;k+=40){c.beginPath();c.moveTo(k,0);c.lineTo(k,240);c.moveTo(0,k);c.lineTo(240,k);c.stroke()}
    function spot(x,z,r,color){
      c.fillStyle=color;c.beginPath();c.arc(...pt(x,z),r,0,Math.PI*2);c.fill()
    }
    if(town){
-     for(const r of regions){
-       const x=21*Math.sin(r.angle),z=65-21*Math.cos(r.angle)
-       c.beginPath();c.moveTo(120,120);c.lineTo(...pt(x,z));c.strokeStyle='#c8b990';c.lineWidth=4;c.stroke()
-       spot(x,z,16,'#1b3644');spot(x,z,11,'#'+r.color.toString(16).padStart(6,'0'))
-     }
-     spot(0,65,43,'#ab8355')
+     c.drawImage(plan(),0,0,240,240)
+     for(const h of g.locals||[]){spot(h.x,h.z,4.4,'#3a2a2a');spot(h.x,h.z,3,'#fff3d6')}
    }else{
+     const ground=c.createRadialGradient(120,120,10,120,120,122)
+     ground.addColorStop(0,'#274560');ground.addColorStop(1,'#0c1a30')
+     c.fillStyle=ground;c.fillRect(0,0,240,240)
+     c.strokeStyle='#bfe6ff14';c.lineWidth=2
+     for(let k=20;k<240;k+=40){c.beginPath();c.moveTo(k,0);c.lineTo(k,240);c.moveTo(0,k);c.lineTo(240,k);c.stroke()}
      // The road, the court of the guardian and a printed line down the middle.
      c.lineCap='round';c.strokeStyle='#5d7387';c.lineWidth=26
      c.beginPath();c.moveTo(...pt(0,70));c.lineTo(...pt(0,-58));c.stroke()
@@ -501,6 +502,12 @@ export function makeUI(g){
      c.beginPath();c.arc(...pt(goal.x,goal.z),8+wave*17,0,Math.PI*2);c.stroke();c.globalAlpha=1
    }
    for(const [key,o] of Object.entries(points(p))){
+     if(town&&key==='gate'){
+       // The gate stone is the way to every land.
+       const [x,y]=pt(o.x,o.z),r=11+1.2*Math.sin(g.time*3.2)
+       c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.8,y);c.lineTo(x,y+r);c.lineTo(x-r*.8,y);c.closePath()
+       c.lineWidth=4;c.strokeStyle='#123447';c.stroke();c.fillStyle='#4ef6ff';c.fill();continue
+     }
      spot(o.x,o.z,9,'#202a35');spot(o.x,o.z,6,{sage:'#ffe271',smith:'#fe8c46'}[key]||'#4ef6ff')
    }
    if(g.companion)spot(g.companion.x,g.companion.z,5,'#7dffe0')

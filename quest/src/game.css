@@ -785,7 +785,12 @@ section .primary{position:relative;overflow:hidden}
 .compass button:not(:disabled) svg{color:var(--land);fill:currentColor}
 .compass button.primary:not(:disabled){color:#fff8e2;text-shadow:none;background:linear-gradient(#0c1d3280,#0a182980),var(--land);box-shadow:0 0 1.8rem var(--land),inset 0 0 0 1px #fff6}
 .compass button.primary svg{color:#fff8e2!important}
-.compass{background:radial-gradient(circle at 50% 50%,#ffd98a33,transparent 24%),radial-gradient(ellipse closest-side,#36636c00 45%,#68e6ef55 46%,#12395100 47%,#64d9ce00 72%,#7ed9db50 73%,#12395100 74%)}
+.compass button.primary{position:absolute}
+@media(max-width:600px){.compass b{max-width:28%;padding:.5rem .2rem!important;text-align:center}}
+.compass{background:none}.compass b{position:relative;padding:.7rem 1rem;border-radius:1.4rem;background:radial-gradient(closest-side,#13294280,#132942f5 1%,#132942f5 72%,#13294200)}
+.compass .ways{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ways>*{fill:none;stroke:#8fd6e438;stroke-width:2px;vector-effect:non-scaling-stroke}.ways path{stroke-dasharray:2 7;stroke-linecap:round}
+.ways .open{stroke:var(--land);stroke-width:3px;stroke-dasharray:none}.ways .next{stroke:var(--land);stroke-width:4px;stroke-dasharray:9 9;animation:way 1.1s linear infinite}@keyframes way{to{stroke-dashoffset:-18}}
 
 /* A touch screen in landscape keeps the gauges above the stick. */
 @media(min-aspect-ratio:1/1){

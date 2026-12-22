@@ -1,4 +1,8 @@
 export const village={spawn:[0,76],sage:[1.7,69],smith:[-10,65],tower:[7,60],fountain:[-4.8,70],gate:[0,62]}
+// Roads, houses (x, z, roof) and towers (x, z, size) of the village. The world and its map share them.
+export const lanes=[[[0,83],[0,48]],[[1,68],[10,66]],[[-15,65],[8,65]],[[0,72],[8,61]]]
+export const homes=[[-10,58,0x344464],[-17,70,0xc23b24],[16,70,0xdb5126],[17,48,0x18669a],[-11,44,0xbd4235]]
+export const towers=[[...village.tower,1],[10.8,59,.6],[4,57,.53]]
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const at=([x,z])=>({x,z})
 export const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
