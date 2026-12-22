@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {attackPower} from './data/regions.js'
 import {hurt,bearing} from './combat.js'
+import {caution} from './marks.js'
 
 // The warning footprint doubles as the collision mask and the persistent noise field.
 export function signature(g,e,type){
@@ -9,7 +10,7 @@ export function signature(g,e,type){
  const x=type==='noise'?p.x:e.x,z=type==='noise'?p.z:e.z
  const geo=breath?new T.CircleGeometry(radius,48,-Math.PI/2-.79,1.58):new T.CircleGeometry(radius,64)
  const mesh=g.fx.make({x,z},geo,0xff1735,.47,.099)
- mesh.rotation.set(-Math.PI/2,angle,0,'YXZ')
+ mesh.rotation.set(-Math.PI/2,angle,0,'YXZ');caution(mesh.material,radius)
  const test=q=>Math.hypot(q.x-x,q.z-z)<=radius&&(!breath||Math.cos(bearing({x,z},q)-angle)>Math.cos(.79))
  const duration={breath:1.32,oblivion:1.42,veil:7,noise:9,cut:1.62}[type]
  const field={owner:e,attack:e.attack,wind:e.timer,type,mesh,x,z,angle,test,delay:e.timer,life:duration,duration,radius,unique:true}
@@ -23,6 +24,8 @@ export function strike(g,h){
  const color={breath:0xff854b,oblivion:0x93afff,veil:0xa6ffdf,noise:0xffc235,cut:0xff3670}[h.type]
  h.mesh.material.color.set(color);h.mesh.children[0].material.color.set(color)
  b.castName=h.type;b.showFor=2.64
+ g.fx.light?.(h,color,70,.5,2.4);g.fx.ripple?.(b,1.8,.03,1.5,.7)
+ if(h.type!=='breath')g.fx.ring(h,h.radius,color,.75)
  if(h.type==='breath'||h.type==='oblivion'){
    const wave=h.type==='oblivion'
    if(h.test(p)&&!p.immune){

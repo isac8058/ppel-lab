@@ -24,7 +24,7 @@ export function chargeTime(g,dt){
    p.held=Math.min(16,p.held+dt)
    if(Math.abs(8-p.held)<1e-7)p.held=8
    if(16-p.held<1e-7)p.held=16
- }else if(g.foes.some(e=>e.hp>0&&(e.boss?e.seen:dist(p,e)<=10)))charge(g,dt)
+ }else if((g.foes.some(e=>e.hp>0&&(e.boss?e.seen:dist(p,e)<=10))||g.horde?.near(10)))charge(g,dt)
 }
 
 export function scatter(g,e,level=0){
@@ -32,6 +32,7 @@ export function scatter(g,e,level=0){
  e.hp=0;e.fall=1;e.wind=0;e.actor.root.visible=false
  g.fx.ring(e,level?1.5+level*.43:1.21,colors[level]||0xffd791,.51)
  g.fx.spark(e,colors[level]||0xffcd81,level>=2)
+ g.fx.gather?.(e,g.p,colors[level]||0xffd68a,7)
 }
 export function endWave(g){
  for(const e of minions(g))scatter(g,e)
@@ -43,11 +44,12 @@ export function finishRelease(g){
  g.release=null
  const fallen=r.targets.filter(e=>e.hp)
  for(const e of fallen)scatter(g,e,r.level)
- if(fallen.length){
-   g.sound.play('boss',.61,1.12,fallen[0],true)
-   if(fallen.length>=2)g.ui.together(fallen.length)
+ const swept=g.horde?.release(r.level)||0,all=fallen.length+swept
+ if(all){
+   g.sound.play('boss',.61,1.12,fallen[0]||g.p,true)
+   if(all>=2)g.ui.together(all)
  }
- if(r.record)r.record.cleared=fallen.length
+ if(r.record){r.record.cleared=fallen.length;r.record.swept=swept}
 }
 
 // A translucent halo behind the hero and small rising sparks share one draw.

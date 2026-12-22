@@ -149,7 +149,7 @@ export function victory(g,b){
  const {p}=g
  g.sound.endBattle()
  g.ui.clearNotice?.()
- clean(g,b);finishRelease(g);endWave(g)
+ clean(g,b);finishRelease(g);endWave(g);g.horde?.clear(b)
  g.director.clear()
  p.kills++;b.fall=0;b.state='fallen';p.slash=0;g.stroke=null;g.pending=null
  g.input.reset();g.freeze=0;g.slow=1.2;g.trauma=.75

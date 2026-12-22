@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {regions} from './data/regions.js'
 import {height} from './world.js'
+import {air,noise} from './atmosphere.js'
 
 // Local coordinates relative to the centre of the original collision ring.
 export function circuitCourt(){
@@ -24,16 +25,30 @@ export function circuitCourt(){
  const sun=new T.DirectionalLight(0xffe0bc,2.15)
  sun.position.set(7,13,-59);sun.target.position.set(0,0,-66)
  group.add(sun,sun.target,new T.HemisphereLight(0xc6e1ff,0x877498,1.54))
- const sky=mesh(new T.SphereGeometry(265,32,16),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,
+ // Night over the gate. Five ribbons carry the colours of the five lands and
+ // each one wakes when its seal breaks. A ring of cloud turns above the door.
+ const ribbons={value:colors.map(c=>new T.Color(c))},awake={value:[0,0,0,0,0]},opening={value:0}
+ const sky=mesh(new T.SphereGeometry(265,40,24),new T.ShaderMaterial({
+   side:T.BackSide,depthWrite:false,defines:{OCTAVES:4},uniforms:{clock:air.clock,ribbons,awake,opening},
    vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec3 v;
+   fragmentShader:`varying vec3 v;uniform float clock,opening,awake[5];uniform vec3 ribbons[5];${noise}
     void main(){
-      vec3 d=normalize(v);
-      float horizon=exp(-abs(d.y-.018)*6.4);
-      vec3 c=mix(vec3(.002,.004,.016),vec3(.021,.052,.125),horizon);
-      float stream=sin(d.x*17.+d.z*9.+d.y*7.)*.5+.5;
-      c+=vec3(.016,.01,.055)*pow(stream,4.)*horizon;
+      vec3 d=normalize(v);float h=d.y,x=atan(d.x,-d.z);
+      vec3 c=mix(vec3(.034,.03,.118),vec3(.004,.006,.03),smoothstep(-.02,.55,h));
+      c+=vec3(.12,.05,.2)*exp(-max(0.,h)*7.)*(.55+.45*cos(x));
+      if(h>0.){
+       vec2 g=vec2(x*34.,h*62.),cell=floor(g);float r=hash(cell);
+       vec2 o=fract(g)-.5-.32*(vec2(hash(cell+3.1),hash(cell+7.7))-.5);
+       c+=vec3(.75,.86,1.)*step(.7,r)*smoothstep(.13*r,0.,length(o))*(.55+.45*sin(clock*(1.4+r*3.)+r*60.))*1.9*smoothstep(0.,.14,h);
+       for(int i=0;i<5;i++){
+        float f=float(i),w=fbm(vec2(x*1.7+f*5.3+clock*.035,clock*.05+f));
+        float band=exp(-sq((h-.13-f*.075-.2*(w-.45))*(15.-f)))*(.4+.6*vnoise(vec2(x*30.+w*9.,clock*.5+f*3.)));
+        c+=ribbons[i]*band*(.1+.62*awake[i]);
+       }
+       vec2 q=vec2(x,h-.42);float l=length(q*vec2(1.,1.25)),a=atan(q.y,q.x);
+       float swirl=fbm(vec2(a*1.6+l*7.-clock*.12,l*9.-clock*.1));
+       c+=mix(vec3(.16,.13,.42),vec3(.62,.9,1.),opening)*exp(-sq((l-.31-.05*swirl)*13.))*(.35+swirl)*(.55+2.*opening);
+      }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`
@@ -54,7 +69,24 @@ export function circuitCourt(){
  const vertices=floor.attributes.position
  for(let j=0;j<vertices.count;j++)vertices.setY(j,height(vertices.getX(j),vertices.getZ(j)))
  floor.computeVertexNormals()
- mesh(floor,new T.MeshStandardMaterial({color:0x101c34,roughness:.67,metalness:.32}),0,0,0,group)
+ // Polished basalt with fine printed cells. A signal ring leaves the centre.
+ const court=new T.MeshStandardMaterial({color:0x142242,roughness:.5,metalness:.42})
+ const signal={value:new T.Color(0x4f8cff)}
+ court.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{clock:air.clock,sunView:air.sunView,sunHaze:air.sunHaze,signal})
+   shader.vertexShader='varying vec3 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n spot=position;')
+   shader.fragmentShader='uniform float clock;uniform vec3 signal;varying vec3 spot;\n#define OCTAVES 2\n'+noise+'\n'+shader.fragmentShader
+     .replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 cell=spot.xz*.5;vec2 near=abs(fract(cell)-.5);
+      float seam=1.-smoothstep(.0,.03,.5-max(near.x,near.y)),tone=hash(floor(cell));
+      diffuseColor.rgb*=.72+.42*tone;diffuseColor.rgb*=1.-.5*seam;`)
+     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      float reach=length(spot.xz-vec2(0.,-66.)),lap=mod(clock*4.2,26.);
+      float ring=exp(-sq((reach-lap)*.62))*(1.-lap/26.);
+      totalEmissiveRadiance+=signal*(ring*(.05+.62*seam*step(.35,tone))+.05*exp(-reach*.17));`)
+ }
+ court.customProgramCacheKey=()=>'court'
+ mesh(floor,court,0,0,0,group)
  function ring(r,w,c,y,offset=0,arc=2*pi,power=.8){
    const m=mesh(new T.RingGeometry(r-w,r,128,1,offset,arc),flat(c,power),0,y,0)
    m.rotation.x=-pi/2
@@ -147,13 +179,23 @@ export function circuitCourt(){
    lamps.push({gem,rim})
  })
  commit(door)
+ const turn=new T.Quaternion()
  function update(g){
    door.visible=g.cam.position.z>-79
    const b=g.boss,seal=b.seal,fog=g.world.fog
    sky.position.copy(g.cam.position);sky.position.z+=66
-   fog.color.setHex(seal===2?0x327f67:seal===4?0x080916:0x162342)
-   fog.density=seal===2?.049:seal===4?.034:.022
+   fog.color.setHex(seal===2?0x327f67:seal===4?0x080916:0x1a2150)
+   fog.density=seal===2?.049:seal===4?.034:.019
    sun.intensity=seal===4?.7:2.18
+   air.clock.value=g.time;air.shade.value=0
+   air.sunView.value.set(0,.24,-1).normalize().applyQuaternion(turn.copy(g.cam.quaternion).invert())
+   air.sunHaze.value.setHex(0x10082c);air.rim.value.setHex(0x26337c)
+   signal.value.setHex(seal>=0?colors[seal]:0x9fd0ff)
+   for(let i=0;i<5;i++){
+     const on=b.order.indexOf(i)<b.stageIndex||b.shattered===i?1:0
+     awake.value[i]+=(on-awake.value[i])*.03
+   }
+   opening.value=g.finishing?1-g.slow/1.2:0
    lamps.forEach(({gem,rim},i)=>{
      const active=b.order.indexOf(i)<b.stageIndex||b.shattered===i
      gem.material.color.setHex(active?colors[i]:0x222e48).multiplyScalar(active?4.6+.5*Math.sin(4*g.time):1)

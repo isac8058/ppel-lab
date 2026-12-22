@@ -236,13 +236,3 @@ export function cameraSilhouette(actor,amount){
    mat.needsUpdate=true
  })
 }
-
-export function dither(material){
- const patch=material.onBeforeCompile
- material.onBeforeCompile=shader=>{
-   patch.call(material,shader)
-   shader.vertexShader='attribute float faded; varying float veil;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n veil=faded;')
-   shader.fragmentShader='varying float veil;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-     '#include <clipping_planes_fragment>\n if(veil>.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))>.24) discard;')
- }
-}

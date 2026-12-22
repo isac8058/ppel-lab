@@ -5,6 +5,7 @@ import {dist,at,clamp,village,restored,destination,smithPos} from './data/region
 import {bearing} from './combat.js'
 import {height} from './world.js'
 import {target} from './quests.js'
+import {disc,drawing,mark} from './marks.js'
 const {sin,cos,PI}=Math
 export function inhabitants(g){
  const scene=g.scene,tmp=new T.Object3D()
@@ -32,8 +33,9 @@ export function inhabitants(g){
  const gateway=group()
  const gate=mesh(gateway,new T.TorusGeometry(1.53,.156,6,32),gold,0,1.91,0,false)
  const ring=mesh(gateway,new T.TorusGeometry(1.275,.058,6,32),aqua,0,1.91,0)
- const mist=mesh(gateway,new T.CircleGeometry(1.28,32),0x3fe7ff,0,1.91,0)
- Object.assign(mist.material,{transparent:true,opacity:.31,side:T.DoubleSide,depthWrite:false})
+ // The disc turns with the shared clock. Its colour stays that of the road.
+ const mist=new T.Mesh(disc(1.32),drawing(mark.swirl,0x2ad4ff,0xf2ffff,1.15))
+ mist.position.set(0,1.91,0);mist.material.uniforms.u.value=.4;gateway.add(mist)
  ring.material.color.multiplyScalar(3.5)
  const beam=mesh(gateway,new T.CylinderGeometry(.64,1.08,12,16,1,true),aqua,0,6,0)
  Object.assign(beam.material,{transparent:true,depthWrite:false,opacity:.14,blending:T.AdditiveBlending})
@@ -168,7 +170,7 @@ export function inhabitants(g){
      gateway.scale.setScalar(1);gateway.position.set(o.x,height(o.x,o.z),o.z)
    }
    gate.rotation.z=t*.32;ring.rotation.z=-t*.69;stone.rotation.y=t*1.42
-   stone.position.y=1.91+.144*sin(t*2);mist.material.opacity=.27+.12*sin(t*3)
+   stone.position.y=1.91+.144*sin(t*2);mist.material.uniforms.power.value=1.05+.25*sin(t*3)
    farm.visible=town;arm.rotation.z=.45+.814*sin(t*4.19)
    drops.forEach((m,j)=>{const a=(t*1.47+j/6)%1;m.position.set(4+.32*sin(j),.96+a*.72-1.3*a*a,69.95+1.12*a)})
    residents.forEach((actor,i)=>{

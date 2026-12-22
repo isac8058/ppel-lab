@@ -124,71 +124,19 @@ export function comic(c,g,i,t,image){
    c.fillStyle='rgba(255,255,255,'+Math.min(1,(t-.78)*5)+')';c.fillRect(0,0,w,h)
  }
 }
-export function explosion(c,i,u,strong){
- const w=innerWidth,h=innerHeight,m=Math.min(w,h),tint=colors[i],r=m*(strong?.54+.083*(strong-1):.41)
- c.translate(w*.5,h*.51);c.scale(r/300,r/300)
- c.globalAlpha=Math.min(1,(1-u)*2.3)
- const glow=c.createRadialGradient(0,0,0,0,0,320)
- glow.addColorStop(0,'#ffffff99');glow.addColorStop(.32,tint+'54');glow.addColorStop(1,tint+'00')
- c.fillStyle=glow;c.fillRect(-326,-326,652,652)
- c.shadowColor=tint;c.shadowBlur=6
- for(let j=0;j<3;j++){
-   c.beginPath();c.arc(0,0,35+(400-j*74)*Math.sqrt(u),0,PI*2)
-   c.lineWidth=j===0?6:2;c.strokeStyle=j===1?'white':tint;c.stroke()
- }
- for(let j=0;j<64;j++){
-   const a=j*2.4+u*3,rad=(.45+.55*Math.abs(sin(j*345)))*299
-   const x=cos(a)*rad,y=sin(a)*rad
-   if(i===0){
-     const s=j%3?1-Math.min(1,u*1.7):Math.abs(u-.49)*2
-     shape(c,x*s,y*s,16,7+j%9,'#ee2432','#ffb28a')
-     shape(c,x*(.24+u),y*(.24+u),7,6+j%8,'#111528','#ffd79f',a)
-   }else if(i===1){
-     if(j>=32)continue
-     const spin=sin(PI*u),d=74+7*j-49*spin,theta=j*.415+spin*5.1
-     c.save();c.scale(1,.84);c.rotate(theta);c.translate(d,0)
-     c.shadowColor='#32beff';c.shadowBlur=9
-     const k=cos(17*j+u*45)*13
-     if(j<31){
-       const dx=(d+7)*cos(.415)-d,dy=(d+7)*sin(.415)
-       const arc=new Path2D()
-       arc.moveTo(0,0);arc.lineTo(k+8,dy*.38);arc.lineTo(-k,dy*.58);arc.lineTo(dx,dy)
-       arc.moveTo(k+8,dy*.38);arc.lineTo(24+k,dy*.49);arc.lineTo(30+k,dy*.71)
-       arc.moveTo(-k,dy*.58);arc.lineTo(-k-14,dy*.62);arc.lineTo(-k-26,dy*.51)
-       poly(c,arc,null,'#008dff',5);poly(c,arc,null,'#c6ffff',1.85)
-     }
-     c.rotate(j*.9+u*3);c.scale(.58+j*.025,.58+j*.025)
-     c.shadowColor='#ff9933'
-     poly(c,'M-17 -9L-4 -23L18 -12L14 9L-3 22L-15 13Z','#4c2218','#ffc27a',1.6)
-     c.shadowBlur=0
-     poly(c,'M-12 -7L-3 -18L13 -9L10 7L-3 16L-11 9Z','#d85820')
-     poly(c,'M-12 -7L-3 -18L13 -9L2 -3Z','#ffde94')
-     poly(c,'M2 -3L13 -9L10 7L-3 16Z','#ff9227');c.restore()
-   }else if(i===2&&j<16){
-     function branch(x,y,l,a,n){
-       c.beginPath();c.moveTo(x,y);x+=cos(a)*l;y+=sin(a)*l;c.lineTo(x,y)
-       c.lineWidth=n*1.6;c.strokeStyle=n>2?'white':tint;c.stroke()
-       if(n>1)for(const side of [-1,1])branch(x,y,l*.72,a+side*(.41+.19*sin(j+n)),n-1)
-       else shape(c,x,y,4,5,'white')
-     }
-     branch(0,0,(51+sin(j*22)*24)*Math.min(1,u*3),j*PI/8+u*.22,4)
-   }else if(i===3){
-     const X=(j%8-3.5)*63*Math.sqrt(u),Y=(Math.floor(j/8)-3.5)*63*Math.sqrt(u)
-     shape(c,X,Y,4,23*Math.sqrt(u),'#ff811fc4','#ffe391',u*2)
-     if(j%8!==7){c.strokeStyle=tint;c.beginPath();c.moveTo(X,Y);c.lineTo(X+63*Math.sqrt(u),Y);c.stroke()}
-   }else if(i===4){
-     c.save();c.translate(x,y);c.rotate(a*2);c.scale(.56+j%4*.24,.56+j%4*.24)
-     poly(c,'M0 15 Q-22 -1 -9 -17 L-2 -11 L2 -20 Q19 -11 0 15Z',j%2?'#ff94c8':'#fff0f8','#ff64ac',1);c.restore()
-     if(j%9===0){
-       c.beginPath();c.moveTo(0,0)
-       for(let l=0;l<11;l++)c.lineTo(32*l*cos(a)+sin(l*32)*21,32*l*sin(a)+cos(l*31)*18)
-       c.strokeStyle='white';c.lineWidth=4;c.stroke()
-     }
-   }
- }
- if(i===3){
-   c.beginPath()
-   for(let j=0;j<=420;j++){const a=j*PI/210,d=111+151*u+40*sin(a*18+u*17);c.lineTo(d*cos(a),d*sin(a))}
-   c.strokeStyle='#fff5b4';c.lineWidth=6;c.stroke()
+// The magic itself is drawn in the scene. Ink lines rush in from the border
+// for a moment and leave the middle of the picture open.
+export function rush(c,i,u,strong){
+ const w=innerWidth,h=innerHeight,t=Math.min(1,u*2.6),fade=1-t
+ if(fade<=0)return
+ const rim=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.36,w/2,h/2,Math.hypot(w,h)*.56)
+ rim.addColorStop(0,colors[i]+'00');rim.addColorStop(1,colors[i])
+ c.globalAlpha=fade*.5;c.fillStyle=rim;c.fillRect(0,0,w,h)
+ c.translate(w/2,h/2);c.globalAlpha=fade*.85
+ const far=Math.hypot(w,h)*.6
+ for(let j=0,n=strong?96:64;j<n;j++){
+   const a=j*2.4+Math.floor(u*24)*.7,near=far*(.56+.3*Math.abs(sin(j*7.3))+.22*t),d=.004+.011*Math.abs(cos(j*3.1))
+   c.beginPath();c.moveTo(near*cos(a),near*sin(a));c.lineTo(far*1.2*cos(a-d),far*1.2*sin(a-d));c.lineTo(far*1.2*cos(a+d),far*1.2*sin(a+d))
+   c.fillStyle=j%3?'#fffaf0':colors[i];c.fill()
  }
 }

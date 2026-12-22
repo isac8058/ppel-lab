@@ -4,7 +4,7 @@ import {creature} from './creature.js'
 import {cutout,loadCutout,people} from './cutout.js'
 import {helpers,assigned} from './data/helpers.js'
 import * as T from 'three'
-
+import {breathe} from './atmosphere.js'
 import {village,at,regions} from './data/regions.js'
 import {height} from './world.js'
 import {blades} from './items.js'
@@ -22,7 +22,7 @@ export function gain(g,n){
  while(p.level<12&&p.xp>=need(p)){
    p.xp-=need(p);p.level++;p.hp=maxHP(p);p.mp=maxMP(p)
    if(p.level===12)p.xp=0
-   g.ui.toast(g.s.up+'   '+p.level);g.fx.beam(p);g.sound.play('level')
+   g.ui.toast(g.s.up+'   '+p.level,'level');g.fx.beam(p);g.sound.play('level')
  }
  g.commit()
 }
@@ -42,6 +42,7 @@ export async function models(){
  const villageParty=helpers.filter(h=>h.region==='village').map(h=>h.model)
  actor.forFinal=()=>load(['decay',...new Set(regions.flatMap(r=>r.mobs.map(m=>m.kind)))])
  actor.available=name=>!!lib[name]
+ actor.shape=name=>lib[name]
  actor.forLand=(zone,books)=>{
    if(zone<0)return
    const region=regions[zone]
@@ -61,6 +62,7 @@ export async function models(){
  steps.minFilter=steps.magFilter=T.NearestFilter;steps.needsUpdate=true
  const line=new T.MeshBasicMaterial({color:0x322037,side:T.BackSide})
  line.onBeforeCompile=shader=>{
+   breathe(shader)
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
      #include <project_vertex>
      vec3 direction=normalize(normalMatrix*normal);
@@ -74,6 +76,7 @@ export async function models(){
      v.material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:[.84,.34,.26,.37,.2][i],metalness:[.03,.41,.55,.46,.5][i]})
      const lit=b.userData.lit={value:1}
      v.material.onBeforeCompile=shader=>{
+       breathe(shader)
        shader.uniforms.lit=lit
        shader.fragmentShader='uniform float lit;\n'+shader.fragmentShader
        shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
@@ -135,8 +138,9 @@ export async function models(){
    spot.visible=false;root.add(spot)
    {
      mat.onBeforeCompile=shader=>{
+       breathe(shader)
        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-        'outgoingLight+=vec3(.34,.76,1.)*.32*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>')
+        'outgoingLight+=vec3(.34,.76,1.)*.32*pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);\n#include <opaque_fragment>')
        shader.uniforms.pulse={value:.36}
        mat.userData.pulse=shader.uniforms.pulse
        shader.fragmentShader='uniform float pulse;\n'+shader.fragmentShader.replace('#include <color_fragment>',
@@ -178,7 +182,7 @@ export async function models(){
      }
      const wind=o.wind?1-o.wind/o.windLength:0
      root.position.set(o.x,height(o.x,o.z),o.z);root.rotation.y=(o.walk&&!boss?o.travel:o.angle)||0
-     if(o.flash>0)mat.emissive.setScalar(name==='decay'?.35:2.14)
+     if(o.flash>0)mat.emissive.setRGB(.66,.42,.3).multiplyScalar(boss?.34:1.2)
      else if(o.wind)mat.emissive.setHex(0xff0922).multiplyScalar((boss?1.75:.95)*(.3+wind*.9))
      else mat.emissive.setHex(boss?0x10091a:0)
      if(mat.userData.pulse)mat.userData.pulse.value=machine?1.35+1.25*sin2(t*4):boss?.83:.09
