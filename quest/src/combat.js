@@ -7,6 +7,10 @@ import {dist,at,entrance,regions} from './data/regions.js'
 import {height} from './world.js'
 import {moveAngle,power,gain,need,maxHP,maxMP} from './player.js'
 import {loot,blades} from './items.js'
+import {particles,kind} from './particles.js'
+import {marks,mark} from './marks.js'
+import {spellbook,hues} from './spellfx.js'
+import {noise} from './atmosphere.js'
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
 export function aim(g,r){
  const p=g.p
@@ -31,6 +35,7 @@ export function attack(g,buffer=false){
      nearest=d;heading=a
    }
  }
+ if(nearest===4)heading=g.horde?.nearest(4.6,Math.PI/3)??heading
  p.angle=heading
  p.previousCombo=p.recovery>.065?p.combo:0
  p.combo=p.chain?(p.combo%3)+1:1;p.chain=.91;p.slash=.25;p.winding=true;p.buffer=0
@@ -65,6 +70,7 @@ export function resolveSwing(g){
    const contact={x:p.x+range*Math.sin(a),z:p.z+range*Math.cos(a),y:edge.tip.y,angle:a}
    damage(g,e,power(p)*[0,1,1.13,1.5][combo],a,'sword',false,stroke.critical,true,null,contact)
  }
+ g.horde?.slash(stroke,end)
  stroke.cursor=end
  stroke.visibleUntil=p.contactPhase??end
  if(end===1)g.stroke=null
@@ -109,6 +115,7 @@ export function roll(g){
  const old=p.hp
  p.hp=Math.min(maxHP(p),+(old+maxHP(p)*.05).toFixed(2))
  charge(g,.5)
+ g.fx.evade?.(p)
  p.perfectDodges++;p.maxPerfectDodges=Math.max(p.maxPerfectDodges,p.perfectDodges)
  p.perfect=true;g.slow=.4;g.ui.toast(g.s.perfect);g.trail=.4;g.director?.afterimage();g.sound.play('cut')
  if(p.hp>old)g.ui.float(p,'+'+(+(p.hp-old).toFixed(2))+' HP','heal',2.48)
@@ -245,19 +252,21 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  if(e.minion){scatter(g,e);return}
  e.fall=0;e.state='fallen';e.lift=0;p.kills++
  if(e.boss){
-   clearCopies(g,e);finishRelease(g);endWave(g)
+   clearCopies(g,e);finishRelease(g);endWave(g);g.horde?.clear(e)
    p.cleared=p.zone+1;p.portal=p.portals[p.zone]=[e.x,e.z];e.seen=false;p.oxide=p.cut=p.forgot=0
    g.hazards.forEach(h=>g.fx.remove(h.mesh));g.hazards=[]
- }else p.defeated.push(e.index)
+   g.fx.shatter?.(e,regions[p.zone].color)
+ }else{p.defeated.push(e.index);g.fx.spark(e,0xffe0a0,true)}
+ g.fx.gather?.(e,p,0xffd870,e.boss?60:18)
  loot(g,e);gain(g,e.boss?100:20);g.commit()
  if(e.boss){
-   g.sound.song?.('victory');g.slow=.6;shake(g,.94)
+   g.sound.song?.('victory');g.slow=1;shake(g,.94)
    g.finishing=()=>g.ui.dialog('bossName',[g.s.defeat[p.zone]],()=>{
    g.restoring=3.2
    g.ui.setup();g.ui.play()
    g.ui.say(g.companion.data,g.s.victory)
    // The reward queue already played unlock, even if this dialogue stayed open.
-   g.fx.ring(e,16,0xffe786,3.4)
+   g.fx.ring(e,16,0xffe786,3.4);g.fx.mend?.(e,regions[p.zone].color)
    })
  }
 }
@@ -292,17 +301,41 @@ export function revive(g,dt){
    g.enter(p.zone,true)
  }
 }
-export function effects(scene){
+export function effects(scene,g){
  let list=[]
+ const dust=particles(scene,g?.mobile),{sin,cos,random,PI}=Math
+ // One lamp stays in the scene. Its brightness changes, never the light count.
+ const lamp=new T.PointLight(0xffffff,0,17,1.7);scene.add(lamp)
+ let glow=0,span=1,strength=0
+ function light(o,color,power=30,time=.3,h=1.8){
+   if(power<strength*glow/span)return
+   lamp.position.set(o.x,height(o.x,o.z)+h,o.z);lamp.color.set(color);strength=power*.36;glow=span=time
+ }
+ function ripple(o,h=1.2,force=.02,speed=1.5,time=.5){g?.display?.ripple(o.x,height(o.x,o.z)+h,o.z,force,speed,time)}
  function remove(m){scene.remove(m);m.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})}
  function make(o,geo,color,opacity,h=0){
    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,opacity,transparent:true,side:T.DoubleSide,depthWrite:false}))
    m.position.set(o.x,height(o.x,o.z)+h,o.z);scene.add(m);return m
  }
- function anim(m,time,fn){list.push({m,time,total:time,fn})}
+ function anim(m,time,fn,end){list.push({m,time,total:time,fn,end})}
+ const {decal,pillar,dome,bolt}=marks(scene,anim)
+ const cast=spellbook(scene,{anim,decal,pillar,dome,bolt,dust,light,ripple},g)
+ // Throw particles from a point. Speed is spread between a third and the whole.
+ function spray(x,y,z,n,sort,color,{speed=5,life=.5,size=.1,power=2,gravity=6,drag=1.5,up=1,yaw,cone=.8,spread=.1}={}){
+   const pick=Array.isArray(color)?color:[color]
+   for(let j=0,m=dust.many(n);j<m;j++){
+     const a=yaw===undefined?random()*PI*2:yaw+(random()-.5)*2*cone,s=speed*(.33+.67*random()),v=random()*2-.6
+     dust.put(x+(random()-.5)*spread,y+(random()-.5)*spread,z+(random()-.5)*spread,sin(a)*s,v*s*.6*up,cos(a)*s,
+       life*(.6+.6*random()),size*(.6+.8*random()),pick[j%pick.length],sort,{power,gravity,drag})
+   }
+ }
  function ring(o,r,col,t){
-   const m=make(o,new T.RingGeometry(.86,1,36),col,.82,.13);m.rotation.x=-Math.PI/2
-   anim(m,t,u=>{m.scale.setScalar(r*u);m.material.opacity=1-u})
+   decal(o,r,mark.shock,col,col,t,{power:r>9?.65:.95,lift:.11})
+   const n=Math.min(40,8+r*2.5),y=height(o.x,o.z)+.2
+   for(let j=0,m=dust.many(n);j<m;j++){
+     const a=j*PI*2/m+random()*.2,s=r/t*1.5
+     dust.put(o.x+sin(a)*.4,y,o.z+cos(a)*.4,sin(a)*s,.5+random(),cos(a)*s,t*.8,.055+r*.004,col,kind.glow,{power:2,drag:1.5/t})
+   }
  }
  function arc(o,stroke){
    const tier=o.sword,combo=o.combo,wide=combo===3
@@ -360,6 +393,20 @@ export function effects(scene){
    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
    const m=make(o,geo,0xffffff,.95)
    m.material.vertexColors=true;m.rotation.y=yaw;m.frustumCulled=false
+   // A thin sheet of light fills the swept area behind the bright edge.
+   const film=[],place=[],index=[],columns=wide?44:32
+   for(let i=0;i<=columns;i++){
+     const t=i/columns,{a,r,tip,grip}=cut(combo,t,tier)
+     for(let j=0;j<4;j++){
+       const k=j/3,d=.46+.54*k
+       film.push({t,x:r*d*Math.sin(a),y:grip.y+(tip.y-grip.y)*d,z:r*d*Math.cos(a)});place.push(t,k)
+       if(i&&j){const q=i*4+j;index.push(q-5,q-1,q,q-5,q,q-4)}
+     }
+   }
+   const veil=new T.BufferGeometry(),flow=new T.Float32BufferAttribute(new Float32Array(film.length*3),3)
+   veil.setAttribute('position',flow);veil.setAttribute('place',new T.Float32BufferAttribute(place,2));veil.setIndex(index)
+   const sheet=new T.Mesh(veil,swoosh(...blazes[tier]))
+   sheet.frustumCulled=false;sheet.renderOrder=4;m.add(sheet)
    // Anchor each strip in the world as the moving player sweeps past it.
    // Pausing for an impact pauses the leading edge as well.
    const xyz=geo.attributes.position,live=typeof stroke==='object'
@@ -378,10 +425,23 @@ export function effects(scene){
        const q=v.t<=end?v:tip
        xyz.setXYZ(i,q.x+x,q.y+dy,q.z+z)
      }
+     for(let i=0;i<film.length;i++){
+       const v=film[i]
+       if(v.t<=last)continue
+       const q=v.t<=end?v:film[Math.min(columns,Math.ceil(end*columns))*4+i%4]
+       flow.setXYZ(i,q.x+x,q.y+dy,q.z+z)
+     }
+     if(live&&end>Math.max(0,last)){
+       // Sparks leave the metal along the direction of travel.
+       const {a}=cut(combo,end,tier),way=combo===2?-1:1,b=yaw+a+way*PI/2
+       spray(o.x+tip.x*cos(yaw)+tip.z*sin(yaw),height(o.x,o.z)+tip.y,o.z+tip.z*cos(yaw)-tip.x*sin(yaw),
+         2+tier*.8,trails[tier],blazes[tier],{speed:3.4,life:.42,size:.05+.02*(tier>2),yaw:b,cone:.5,gravity:tier===4?0:5,power:2.6})
+     }
+     flow.needsUpdate=true;sheet.material.uniforms.head.value=end
      xyz.needsUpdate=true;last=end
    }
    paint()
-   anim(m,.52,u=>{paint();m.material.opacity=.97*(1-u*u)})
+   anim(m,.52,u=>{paint();m.material.opacity=.97*(1-u*u);sheet.material.uniforms.u.value=u})
  }
  // A short streak connects a distant enemy's surface to the metal tip.
  // This keeps the original reach, including on the short wooden sword.
@@ -392,21 +452,12 @@ export function effects(scene){
    anim(m,.37,u=>{m.material.opacity=.86*(1-u);m.scale.x=m.scale.z=1-u})
  }
  function summon(o,color){
-   ring(o,1.45,color,.78)
-   const m=new T.InstancedMesh(new T.IcosahedronGeometry(1),
-     new T.MeshBasicMaterial({color:0xc6bbda,transparent:true,depthWrite:false}),10)
-   m.position.set(o.x,height(o.x,o.z),o.z);m.frustumCulled=false;scene.add(m)
-   const q=new T.Object3D()
-   function smoke(u){
-     for(let i=0;i<m.count;i++){
-       const a=i*2.4,r=.32+.5*u
-       q.position.set(Math.sin(a)*r,.1+u*(.58+.48*Math.sin(i)),Math.cos(a)*r)
-       q.scale.setScalar((.19+.15*Math.sin(i*4)**2)*(1+u))
-       q.updateMatrix();m.setMatrixAt(i,q.matrix)
-     }
-     m.instanceMatrix.needsUpdate=true;m.material.opacity=.71*(1-u)
+   const y=height(o.x,o.z)
+   decal(o,1.7,mark.swirl,color,color,.95,{power:.9});pillar(o,color,color,.62,3.4,.7,.5)
+   for(let j=0,n=dust.many(16);j<n;j++){
+     dust.put(o.x,y+.05,o.z,.55+random()*.7,.9+random()*2.2,random()*7,.5+random()*.45,.07,j%3?color:0xffffff,kind.glow,{power:2,orbit:true})
+     if(j%2)dust.put(o.x+random()-.5,y+.2,o.z+random()-.5,(random()-.5)*2.4,.5+random(),(random()-.5)*2.4,.6+random()*.4,.42,0x6a5f86,kind.smoke,{drag:1.6})
    }
-   smoke(0);anim(m,.79,smoke)
  }
  // A defeated summon leaves combat immediately. Its detached display
  // finishes the fall independently of the roster or the next spawn.
@@ -430,68 +481,165 @@ export function effects(scene){
    parent.userData.borrowed=true
  }
  function rollDust(o){
-   const m=new T.InstancedMesh(new T.IcosahedronGeometry(1),
-     new T.MeshBasicMaterial({color:0xeac895,transparent:true,depthWrite:false}),4)
-   const q=new T.Object3D()
-   m.position.set(o.x,height(o.x,o.z)+.035,o.z)
-   m.rotation.y=o.angle;m.frustumCulled=false;scene.add(m)
-   function drift(u){
-     for(let j=0;j<4;j++){
-       const r=(.075+j*.018)*(1+.52*u)
-       q.position.set((j%2?1:-1)*(.084+(.32+j*.062)*u),u*(.135+j*.065),-.077*j-.31*u)
-       q.scale.set(r,.72*r,r);q.updateMatrix();m.setMatrixAt(j,q.matrix)
-     }
-     m.instanceMatrix.needsUpdate=true
-     m.material.opacity=.55*(1-u)**1.6
+   const y=height(o.x,o.z)+.08,s=sin(o.angle),c=cos(o.angle),soil=soils[(g?.p?.zone??-1)+1]
+   for(let j=0,n=dust.many(9);j<n;j++){
+     const side=(random()-.5)*1.4
+     dust.put(o.x+c*side*.3,y,o.z-s*side*.3,-s*(.6+random()*1.5)+c*side,.35+random()*.8,-c*(.6+random()*1.5)-s*side,.42+random()*.3,.16+random()*.2,soil,kind.smoke,{drag:2.4,power:.9})
    }
-   drift(0);anim(m,.32,drift)
  }
  function spark(o,color=0xffba35,big=false){
-   const m=new T.InstancedMesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial(),big?36:21)
-   m.position.set(o.x,height(o.x,o.z)+(o.y??(o.boss?2:1.14)),o.z);scene.add(m)
-   const tmp=new T.Object3D()
-   for(let j=0;j<m.count;j++)m.setColorAt(j,new T.Color(j%4?color:0xfff6bb).multiplyScalar(4))
-   function burst(u){
-     for(let j=0;j<m.count;j++){
-       const a=j*2.4,d=(.16+u*(big?4.6:3))*(.6+.44*Math.sin(j*67))
-       tmp.position.set(d*Math.sin(a),d*Math.cos(a)-u*u*.65,d*Math.cos(j))
-       tmp.scale.set(.05,.34*(1-u)+.04,.06).multiplyScalar(1-u)
-       tmp.rotation.set(0,0,-a);tmp.updateMatrix();m.setMatrixAt(j,tmp.matrix)
-     }
-     m.instanceMatrix.needsUpdate=true
-   }
-   burst(.025);m.material.transparent=true;m.material.depthWrite=false
-   anim(m,.49,u=>{burst(u);m.material.opacity=1-u*u})
-   const flash=make(o,new T.RingGeometry(.926,1,48),color,1,o.y??(o.boss?2:1.14))
-   flash.material.color.multiplyScalar(4);flash.rotation.y=o.angle||0
-   anim(flash,.47,u=>{flash.scale.setScalar(.17+u*(big?2.7:1.66));flash.material.opacity=1-u})
+   const x=o.x,z=o.z,y=height(x,z)+(o.y??(o.boss?2:1.14)),tier=blades.findIndex(b=>b.color===color)
+   dust.put(x,y,z,0,0,0,big?.26:.18,big?2:1.35,color,kind.flare,{power:big?1.5:1.8})
+   dust.put(x,y,z,0,0,0,big?.4:.27,big?1.9:.95,color,kind.bubble,{power:1.2})
+   spray(x,y,z,big?22:12,kind.streak,[color,color,0xfff6d0],{speed:big?11:7.5,life:.36,size:.055,power:3.2,gravity:9,drag:3.2})
+   if(o.angle!==undefined)spray(x,y,z,big?14:8,kind.streak,[color,0xffffff],{speed:big?13:9,life:.3,size:.06,power:3.4,gravity:6,drag:3,yaw:o.angle,cone:.55})
+   spray(x,y,z,big?12:5,tier>2?trails[tier]:kind.ember,[color,0xffe7a8],{speed:big?5.6:3.8,life:.66,size:tier===4?.1:.055,power:1.9,gravity:8.5,drag:1.2})
+   light(o,color,big?46:20,big?.28:.16,o.y??1.4)
+   if(big)ripple(o,o.y??(o.boss?2:1.2),.015,1.15,.4)
  }
  function beam(o){
-   const m=make(o,new T.CylinderGeometry(.68,1.09,8,14,1,true),0xffdc65,.56,4)
-   anim(m,1.25,u=>{m.material.opacity=.68*(1-u);m.scale.x=m.scale.z=1-u*.63})
-   ring(o,3.3,0xffef6e,1)
+   pillar(o,0xffc840,0xffd870,1.1,9,1.5,.75);decal(o,3.4,mark.seal,0xffc83a,0xffe08a,1.5,{power:1.15});ring(o,4.2,0xffef6e,.9)
+   for(let j=0,n=dust.many(46);j<n;j++)
+     dust.put(o.x,height(o.x,o.z)+.05,o.z,.7+random()*.9,1.4+random()*2.8,random()*7,.9+random()*.7,.08,j%3?0xffd860:0xffffff,j%4?kind.glow:kind.ember,{power:2.4,orbit:true})
+   light(o,0xffd870,52,.9,2)
  }
  function step(dt){
-   list=list.filter(a=>{a.time-=dt;if(a.time<=0){if(a.m.userData.borrowed)scene.remove(a.m);else remove(a.m);return false}a.fn(1-a.time/a.total);return true})
+   glow=Math.max(0,glow-dt);lamp.intensity=strength*(glow/span)**2
+   // An effect may start others while it runs. They join on the next frame.
+   const batch=list;list=[]
+   const kept=batch.filter(a=>{a.time-=dt;if(a.time<=0){if(a.m.userData.borrowed)scene.remove(a.m);else remove(a.m);a.end?.();return false}a.fn(1-a.time/a.total);return true})
+   list=kept.concat(list)
+   dust.step(dt)
  }
  function lightning(o){
-   ring(o,6,0x8cdcff,.65)
+   decal(o,6,mark.shock,0x6cc8ff,0xff9ad2,.7,{power:1});decal(o,2.8,mark.seal,0xff8aca,0x9adcff,.95,{power:1.1});light(o,0xa8dcff,58,.5,2.4);ripple(o,1.2,.022,1.4,.5)
    for(let j=0;j<7;j++){
-     const x=o.x+4.7*Math.sin(j*6.28/7),z=o.z+4.7*Math.cos(j*6.28/7)
-     const m=make({x,z},new T.CylinderGeometry(.048,.151,2.65,5),0xffffac,1,1.33)
-     m.rotation.z=(j%2?1:-1)*.34
-     const bolt=make({x,z},new T.CylinderGeometry(.047,.133,4.3,5),0xd0faff,1,4.57)
-     bolt.rotation.z=-m.rotation.z*.616
-     for(const v of [m,bolt])anim(v,.91,u=>v.material.opacity=1-u*u)
+     const a=j*PI*2/7+random()*.3,x=o.x+4.7*sin(a),z=o.z+4.7*cos(a),h=height(x,z)
+     bolt(new T.Vector3(x+(random()-.5)*3,h+8.5,z+(random()-.5)*3),new T.Vector3(x,h,z),j%2?0xffc4ee:0xa8e4ff,.07,.3+j*.045,2)
+     decal({x,z},1.6,mark.crack,0xbfeaff,0x5a3a9a,.75)
+     spray(x,h+.25,z,7,kind.streak,[0xd8f4ff,0xffc0ec],{speed:6.5,life:.4,size:.055,power:3})
    }
  }
  function link(from,to,color){
-   const a=new T.Vector3(from.x,height(from.x,from.z)+1.37,from.z)
-   const b=new T.Vector3(to.x,height(to.x,to.z)+(to.boss?2.41:1.1),to.z)
-   const m=make(from,new T.OctahedronGeometry(1),color,.96)
-   m.position.lerpVectors(a,b,.5);m.lookAt(b)
-   m.scale.set(.09,.09,a.distanceTo(b)/2)
-   anim(m,.45,u=>{m.material.opacity=1-u;m.scale.x=m.scale.y=.1*(1-u)})
+   const a=new T.Vector3(from.x,height(from.x,from.z)+1.37,from.z),h=to.boss?2.41:1.1
+   const b=new T.Vector3(to.x,height(to.x,to.z)+h,to.z)
+   bolt(a,b,color,.045,.34,1)
+   spray(b.x,b.y,b.z,8,kind.glow,[color,0xffffff],{speed:3.4,life:.45,size:.08})
  }
- return {arc,extend,ring,beam,summon,topple,rollDust,spark,remove,make,step,lightning,link}
+ // A trail of light runs from a fallen monster to the hero.
+ function gather(from,to,color,n=14){
+   const y=height(from.x,from.z)+1,h=height(to.x,to.z)+1.2
+   for(let j=0,m=dust.many(n);j<m;j++){
+     const t=.45+random()*.4,x=from.x+(random()-.5)*1.4,q=y+(random()-.3)*1.2,z=from.z+(random()-.5)*1.4
+     // Launch upwards. Gravity brings the arc down exactly at the hero.
+     dust.put(x,q,z,(to.x-x)/t,(h-q)/t+4.5*t,(to.z-z)/t,t,.075,j%3?color:0xffffff,kind.glow,{power:2.6,gravity:9,delay:.12+random()*.34})
+   }
+ }
+ // The ground answers when a boss attack lands. The footprint is unchanged.
+ const wrath=[[0xff7a2c,0xffd890,kind.ember],[0x86c8ff,0xe4f6ff,kind.shard],[0x5cf0b4,0xc8ffe8,kind.bubble],[0xffb048,0xa8e8ff,kind.streak],[0xff6aa4,0xffdcee,kind.petal]]
+ function erupt(h,zone){
+   const [a,b,sort]=wrath[zone]??wrath[0],s=h.area
+   if(!s)return
+   const n=s.r?Math.min(26,7+s.r*2.2):Math.min(24,6+s.l*.7)
+   for(let j=0,m=dust.many(n);j<m;j++){
+     let x=s.x,z=s.z
+     if(s.r){const d=Math.max(s.inner||0,Math.sqrt(random())*s.r),t=random()*7;x+=sin(t)*d;z+=cos(t)*d}
+     else{const u=(random()-.5)*s.w,v=(random()-.5)*s.l;x+=u*cos(s.a)+v*sin(s.a);z+=v*cos(s.a)-u*sin(s.a)}
+     dust.put(x,height(x,z)+.1,z,(random()-.5)*2,3+random()*6,(random()-.5)*2,.5+random()*.4,sort===kind.petal?.15:sort===kind.bubble?.18:.075,j%3?a:b,sort,{power:sort===kind.petal?1.2:2.4,gravity:sort===kind.petal?5:11,drag:.6})
+     if(j%4===0)dust.put(x,height(x,z)+.15,z,(random()-.5)*2,1+random(),(random()-.5)*2,.7,.55,soils[(g?.p?.zone??-1)+1],kind.smoke,{drag:1.5,power:.9})
+   }
+   if(!s.inner)decal(s,Math.min(3.6,s.r||s.w*.8),mark.crack,a,b,.8,{power:1.15,lift:.12})
+ }
+ // A signature field burns for as long as it is dangerous.
+ function field(h,dt){
+   const n=dust.many({breath:240,oblivion:90,veil:14,noise:60,cut:110}[h.type])*dt
+   for(let j=n<1?(random()<n?0:1):0;j<n;j++){
+     const t=random()*7,d=Math.sqrt(random())*h.radius
+     if(h.type==='breath'){
+       const a=h.angle+(random()-.5)*1.4,s=9+random()*7,y=height(h.x,h.z)
+       dust.put(h.x+sin(a)*.9,y+2.2,h.z+cos(a)*.9,sin(a)*s,-2.2+random()*1.6,cos(a)*s,.42+random()*.22,.24+random()*.4,random()<.5?0xff5a18:0xffb040,j%3?kind.glow:kind.ember,{power:1.6,drag:.9})
+       if(j%5===0)dust.put(h.x+sin(a)*3,y+1,h.z+cos(a)*3,sin(a)*4,1.4,cos(a)*4,.9,.7,0x4a3038,kind.smoke,{drag:1.2})
+       continue
+     }
+     const x=h.x+sin(t)*d,z=h.z+cos(t)*d,y=height(x,z)
+     if(h.type==='veil')dust.put(x,y+.5+random(),z,(random()-.5)*.8,.2,(random()-.5)*.8,2,1.5,0x8fe8cc,kind.smoke,{power:.55})
+     else if(h.type==='noise')dust.put(x,y+random()*1.6,z,(random()-.5)*14,0,(random()-.5)*14,.13,.05,random()<.6?0xffc040:0xff6a4a,kind.streak,{power:3})
+     else if(h.type==='cut')dust.put(h.x,y+.2,h.z,2+d*.8,.6+random()*2,t,.7,.15,j%2?0xff6aa4:0xffe0f0,kind.petal,{orbit:true})
+     else dust.put(x,y+.2,z,(x-h.x)*.9,.5+random(),(z-h.z)*.9,.7,.12,j%2?0x9edcff:0xffffff,kind.shard,{power:1.7,drag:1})
+   }
+ }
+ // The restored land answers with light, starting at the place of the battle.
+ function mend(o,color){
+   pillar(o,0xffe08a,color,1.9,20,3.2,.45);decal(o,7,mark.seal,0xffd87a,color,3.2,{power:.95});light(o,0xffe6a0,80,2.6,4)
+   for(let j=0,n=dust.many(260);j<n;j++){
+     const a=j*2.4,d=1+Math.sqrt(j/n)*22,x=o.x+sin(a)*d,z=o.z+cos(a)*d
+     dust.put(x,height(x,z)+.1,z,(random()-.5)*.8,1+random()*2.4,(random()-.5)*.8,1.4+random()*1.3,.09+random()*.08,[0xfff0b0,color,0xffffff][j%3],j%4?kind.glow:kind.petal,{power:j%4?2.4:1.2,delay:d*.085+random()*.3})
+   }
+ }
+ // Short forms of the five spells, for casts without the comic panel.
+ function chant(i,o){
+   const [a,b]=hues[i],y=height(o.x,o.z)
+   decal(o,2.3,i===1?mark.dial:mark.seal,a,b,.8,{power:1.4});light(o,a,30,.35)
+   if(i===1)decal(o,8,mark.shock,a,b,.7)
+   if(i===2){dome(o,0x2fe0b4,0xb8fff0,8,1.1,13);decal(o,8,mark.hex,0x34f0c0,0xf0fffa,1.2)}
+   const sort=[kind.bubble,kind.glow,kind.hex,kind.ember,kind.petal][i]
+   for(let j=0,n=dust.many(20);j<n;j++)
+     dust.put(o.x,y+.1,o.z,.6+random()*.8,1+random()*2.6,random()*7,.5+random()*.5,sort===kind.glow?.07:.1,j%3?a:b,sort,{power:i===4?1.2:2,orbit:true})
+ }
+ function trace(b,dt){
+   const n=dust.many(130)*dt,s=sin(b.angle),c=cos(b.angle),[a,w]=b.homing?hues[3]:[0x39dcff,0xffffff]
+   for(let j=n<1?(random()<n?0:1):0;j<n;j++){
+     const k=random()*.35
+     dust.put(b.m.position.x-s*k*2,b.m.position.y+(random()-.5)*.16,b.m.position.z-c*k*2,(random()-.5)*1.6-s*2,(random()-.3)*1.4,(random()-.5)*1.6-c*2,
+       .3+random()*.3,.08+random()*.07,j%3?a:w,j%4?kind.glow:b.homing?kind.ember:kind.bubble,{power:2.4,drag:1})
+   }
+ }
+ function evade(o){
+   const y=height(o.x,o.z)+1.1
+   dust.put(o.x,y,o.z,0,0,0,.36,2.6,0x4ac4ff,kind.flare,{power:1.6});ripple(o,1.1,.034,1.5,.6);light(o,0x7ad8ff,46,.4)
+   decal(o,3.4,mark.dial,0x4ac0ff,0xaee6ff,.85,{power:1.15})
+   spray(o.x,y,o.z,26,kind.streak,[0x7ad8ff,0xffffff],{speed:9,life:.55,size:.06,power:3,gravity:0,drag:3.4})
+ }
+ // A boss breaks apart in rings of light and debris.
+ function shatter(o,color){
+   dome(o,color,color,7.5,.7,0,.55);ring(o,11,color,1.1);pillar(o,color,color,1.7,15,1.5,.6)
+   decal(o,5,mark.crack,color,0x40204a,2.2,{power:1.1});light(o,color,120,.9,3);ripple(o,2.2,.05,1.5,.85)
+   const y=height(o.x,o.z)+2
+   dust.put(o.x,y,o.z,0,0,0,.42,4.6,color,kind.flare,{power:1.5})
+   spray(o.x,y,o.z,60,kind.streak,[color,0xffffff],{speed:19,life:.8,size:.09,power:3.4,drag:2.2,gravity:7,spread:1.4})
+   spray(o.x,y,o.z,44,kind.shard,[color,0x3a3050,0xffe0b0],{speed:9,life:1.5,size:.19,power:1.2,drag:.5,gravity:12,spread:1.8})
+   spray(o.x,y,o.z,26,kind.smoke,[0x8a7898,0x5c4c70],{speed:4.6,life:1.6,size:1.1,power:.9,drag:1.4,gravity:-.6,spread:2})
+ }
+ // Every boss sheds a little of its own matter.
+ const auras={king:[0xff8a30,0xffd060,kind.ember],golem:[0x9ad4ff,0xe8f6ff,kind.shard],mist:[0x64f6bc,0xb8ffe4,kind.smoke],wraith:[0xffb860,0x82eaff,kind.streak],tyrant:[0xff91b6,0xffe0ec,kind.petal],decay:[0x5afcdf,0xf63b71,kind.hex]}
+ let owed=0
+ function ambience(dt){
+   const e=g?.boss
+   if(!e?.hp||!e.seen||!auras[e.kind]||e.mist>0&&!g.p.eye)return
+   owed+=dust.many(e.wind>0?46:18)*dt
+   const [a,b,sort]=auras[e.kind],y=height(e.x,e.z)
+   while(owed>1){
+     owed--
+     const t=random()*7,d=.8+random()*1.5
+     if(e.wind>0)dust.put(e.x+sin(t)*d*2.3,y+.3+random()*3,e.z+cos(t)*d*2.3,-sin(t)*d*3.2,(1.6-random()*1.4),-cos(t)*d*3.2,.6,.09,random()<.5?0xff5a4a:a,kind.glow,{power:2.2})
+     else dust.put(e.x+sin(t)*d,y+.3+random()*2.6,e.z+cos(t)*d,(random()-.5)*.9,.5+random()*1.3,(random()-.5)*.9,.9+random()*.8,sort===kind.smoke?.5:sort===kind.streak?.05:.085,random()<.7?a:b,sort,{power:sort===kind.smoke?.6:1.8,gravity:sort===kind.petal?1.2:-.4,drag:.3})
+   }
+ }
+ return {arc,extend,ring,beam,summon,topple,rollDust,spark,remove,make,step,lightning,link,
+   cast,chant,trace,gather,erupt,field,mend,evade,shatter,ambience,decal,pillar,dome,bolt,light,ripple,spray,dust}
+}
+// Colours of the light sheet and the particles of the five blades.
+const blazes=[[0xc87a3c,0xffd890],[0xff5a14,0xffc040],[0xa8d8ff,0xffffff],[0x14c8b8,0x8affea],[0x2a7cff,0x96f0ff]]
+const trails=[kind.ember,kind.ember,kind.streak,kind.shard,kind.hex]
+const soils=[0xd8b078,0xb87a58,0x6c66a0,0x86a890,0x6a66a8,0xd8a8b4]
+function swoosh(a,b){
+ return new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+   defines:{OCTAVES:2},uniforms:{a:{value:new T.Color(a)},b:{value:new T.Color(b)},head:{value:0},u:{value:0}},
+   vertexShader:'attribute vec2 place;varying vec2 v;void main(){v=place;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 v;uniform vec3 a,b;uniform float head,u;${noise}
+    void main(){float lag=max(0.,head-v.x),edge=pow(max(0.,v.y),2.4);
+     float grain=vnoise(vec2(v.y*19.,v.x*2.6+3.))*.65+vnoise(vec2(v.y*47.,v.x*4.))*.5;
+     float glow=(edge*.95+.16*v.y)*(.3+grain)*exp(-lag*1.5)*smoothstep(0.,.05,v.x)*smoothstep(1.02,.93,v.x*step(.98,head)+.9*(1.-step(.98,head)));
+     glow+=.9*exp(-lag*26.)*v.y;
+     gl_FragColor=vec4(mix(a,b,edge*grain)*glow*1.7*pow(max(0.,1.-u),1.4),0.);}`})
 }

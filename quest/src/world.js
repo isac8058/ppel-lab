@@ -1,4 +1,5 @@
-import {solids,dither} from './solids.js'
+import {solids} from './solids.js'
+import {air,landscape,circuit,skyDome,lagoon,weatherfront} from './atmosphere.js'
 import {perimeter,rectangle} from './boundaries.js'
 import * as T from 'three'
 import {village,regions,clamp,at,dist,altar,arena,restored,destination} from './data/regions.js'
@@ -41,39 +42,15 @@ export function buildWorld(mobile,zone=-1){
  sun.shadow.mapSize.setScalar(mobile?1024:2048)
  sun.shadow.normalBias=.035;sun.shadow.bias=-.00032;sun.shadow.radius=2.1
  scene.add(sun,sun.target,hemi)
- const sky=new T.Mesh(new T.SphereGeometry(380,32,18),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},skyHue:{value:C([0xf4885c,0x4e4eb1,0x44b9ba,0x4761df,0xf398c5][zone]||0x5baaf2)}},
-  vertexShader:'varying vec3 d;void main(){ d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader:`varying vec3 d;uniform float night;uniform vec3 skyHue;
-   void main(){vec3 v=normalize(d);float h=smoothstep(-.06,.46,v.y);
-   vec3 c=mix(vec3(1.,.76,.43),vec3(.107,.56,.95),pow(h,.66));
-   c=mix(c,vec3(.025,.17,.5),smoothstep(.38,1.,v.y));
-   float s=length(v-normalize(vec3(.56,.23,-1.)));
-   c+=vec3(1.,.7,.25)*(.08/(s+.027)+1.-smoothstep(.053,.055,s));
-   c=mix(c,mix(vec3(.35,.14,.39),vec3(.026,.008,.067),h),night);
-   c=mix(c,skyHue,.28+.22*h);
-   gl_FragColor=vec4(c,1.);
-   #include <colorspace_fragment>
-   }`
- }))
- sky.renderOrder=-2;scene.add(sky)
+ const sky=skyDome(mobile);scene.add(sky)
  const blocks=[],batches=new Map(),tmp=new T.Object3D()
  const collision=solids(height,blocks)
  const primitives={box:new T.BoxGeometry(),rock:new T.DodecahedronGeometry(1),gem:new T.OctahedronGeometry(),pine:new T.ConeGeometry(1,1,8),pole:new T.CylinderGeometry(1,1,1,10),taper:new T.CylinderGeometry(.72,1,1,9),turf:new T.ConeGeometry(1,1,3)}
  const matte=new T.MeshLambertMaterial({flatShading:true})
- const glow=new T.MeshBasicMaterial(),energy=glow.clone()
- const life={value:town?1:0}
- function weather(mat){
-   if(town)return mat
-   mat.onBeforeCompile=shader=>{
-     shader.uniforms.life=life
-     shader.fragmentShader='uniform float life;\n'+shader.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n float gray=dot(diffuseColor.rgb,vec3(.299,.587,.114)); diffuseColor.rgb=mix(gray*vec3(.55,.63,.77),diffuseColor.rgb,.48+.52*life);')
-   }
-   return mat
- }
- weather(matte)
- for(const m of [matte,glow,energy])dither(m)
+ const glow=new T.MeshBasicMaterial(),energy=glow.clone(),grass=matte.clone(),leaves=matte.clone()
+ const wild=!town
+ landscape(matte,{fade:true,wild});landscape(grass,{fade:true,wild,wind:1});landscape(leaves,{fade:true,wild,wind:2})
+ circuit(glow,false);circuit(energy)
  const far=new T.MeshBasicMaterial({fog:false})
  let crown=false
  const add=(type,x,y,z,w,h,d,color,a=0,b=0,c=0,style='')=>{
@@ -127,8 +104,8 @@ export function buildWorld(mobile,zone=-1){
    for(let j=0;j<3;j++)colors.push(col.r,col.g,col.b)
  }
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));land.computeVertexNormals()
- const floor=new T.Mesh(land,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}))
- weather(floor.material);floor.receiveShadow=true;scene.add(floor)
+ const floor=new T.Mesh(land,landscape(new T.MeshLambertMaterial({vertexColors:true,flatShading:true}),{floor:true,wild}))
+ floor.receiveShadow=true;scene.add(floor)
  const timber=0x713b32,cream=0xffdf9b,blue=0x18669a,gold=0xffb432,red=0xc23b24
  function flag(x,y,z,size=1){
    pole(x,y+size,z,.045*size,2.51*size,timber)
@@ -197,7 +174,7 @@ export function buildWorld(mobile,zone=-1){
  block(fx,fz,2.36,2.9)
  for(const [y,w,h,c] of [[.15,2.48,.3,0xa68475],[.45,2.25,.56,0xffdb97],[.74,2.06,.1,0x41ccda],[1.51,.46,1.6,cream],[2.16,1.16,.31,cream],[2.35,1.07,.12,0x55e9fa]])pole(fx,y,fz,w,h,c)
  add('gem',fx,3.21,fz,.56,.97,.56,0x3afaff,0,0,0,'lit')
- for(let j=0;j<8;j++)add('taper',fx+cos(j*PI/4),1.475,fz+sin(j*PI/4),.137,1.56,.137,0x60f3ff,0,0,0,'lit')
+ for(let j=0;j<8;j++)add('taper',fx+cos(j*PI/4),1.475,fz+sin(j*PI/4),.075,1.56,.075,0x58cfe6,0,0,0,'lit')
  for(const s of [-1,1]){
    for(let j=0;j<8;j++){
      const x=(3+j*2)*s
@@ -313,10 +290,10 @@ export function buildWorld(mobile,zone=-1){
    }
    if(zone===1)box(0,19,0,92,4,221,0x261b39)
    if(zone===2){
-     box(0,-.65,0,119,.36,203,0x2e9ba8)
+     scene.add(lagoon())
      for(let j=0;j<300;j++){
        const x=(j%2?1:-1)*(5.8+rand()*22),z=66-rand()*112
-       box(x,-.458,z,rand()*3.5,.025,.083,0xafdfe5,0,0,0,'lit')
+       rand()
        if(j%6===0)tree(x,z,4+rand()*6,false)
      }
    }
@@ -328,6 +305,8 @@ export function buildWorld(mobile,zone=-1){
  }
 
  function tree(x,z,h,pine){
+   // Keep the corner of the title picture open.
+   if(town&&hypot(x+7.4,z-93.4)<3)h*=.42
    const y=height(x,z),w=h*.26
    block(x,z,h*.061,h)
    blocks.at(-1).tree=true
@@ -341,21 +320,21 @@ export function buildWorld(mobile,zone=-1){
        for(const sign of [-1,1])trace(u+.021*h*side,y+(.534+sign*.018)*h,v+.034*h,.061*h,.024,.024,0xcffff4,0,0,side*(.46+sign*.83))
      }
      const q=h*.053*side
-     trace(x+q,y+.24*h,z,.049,.55*h,.057,0xd8ffff)
-     trace(x,y+.24*h,z+q,.056,.55*h,.047,0xcaffff)
-     trace(x+q,y+.39*h,z+.095*h,.056,.31*h,.049,0xd3ffff,side*.67)
-     trace(x+side*h*.134,y+.573*h,z+.189*h,.05,.32*h,.05,0xe8ffff,.2,0,-side*.86)
-     add('gem',x+q,y+.24*h,z,.1,.115,.1,0xd2ffff,0,0,0,'energy')
+     trace(x+q,y+.24*h,z,.049,.55*h,.057,0x7fe9f2)
+     trace(x,y+.24*h,z+q,.056,.55*h,.047,0x6fe2f0)
+     trace(x+q,y+.39*h,z+.095*h,.056,.31*h,.049,0x7ce6ee,side*.67)
+     trace(x+side*h*.134,y+.573*h,z+.189*h,.05,.32*h,.05,0x8cf0ee,.2,0,-side*.86)
+     add('gem',x+q,y+.24*h,z,.1,.115,.1,0x9af6f4,0,0,0,'energy')
    }
    crown=true
    if(pine){
      const cols=pick([[0x145350,0x197366,0x409050],[0x17535d,0x137172,0x218477],[0x366137,0x60933a,0x8ab83a]])
-     for(let i=0;i<3;i++)add('pine',x,y+h*(.49+i*.219),z,w*(1-i*.19),h*.591,w*(1-i*.19),cols[i],0,i)
+     for(let i=0;i<3;i++)add('pine',x,y+h*(.49+i*.219),z,w*(1-i*.19),h*.591,w*(1-i*.19),cols[i],0,i,0,'leaf')
    }else{
      const col=zone===4?pick([[0xf585a9,0xffc1d3,0xffdbdf],[0xeb6098,0xff97b2,0xffc6da]]):zone===2?[0x08665e,0x2b976d,0x83dd83]:zone===0?pick([[0xca481f,0xf59832,0xffcc3d],[0xbd2720,0xed5221,0xff9c36]]):pick([[0xe46a1e,0xffaa1c,0xffce33],[0x719b2a,0x94b929,0xc2d83b],[0xc33c21,0xed5423,0xff9124]])
      for(let j=0;j<5;j++){
        const a=j*1.57
-       add('rock',x+(j<4?cos(a)*w*.72:0),y+h*(.6+.21*rand()+(j===4?.18:0)),z+(j<4?sin(a)*w*.72:0),w*1.12,w,w*1.05,col[j===4?2:j%2],rand(),rand())
+       add('rock',x+(j<4?cos(a)*w*.72:0),y+h*(.6+.21*rand()+(j===4?.18:0)),z+(j<4?sin(a)*w*.72:0),w*1.12,w,w*1.05,col[j===4?2:j%2],rand(),rand(),0,'leaf')
      }
    }
    crown=null
@@ -400,6 +379,7 @@ export function buildWorld(mobile,zone=-1){
    pole(x-.84*side,y,z-.43,.115,.046,neon,'lit')
  }
  const shafts=new T.Group(),chest=new T.Group()
+ scene.userData.rays=.5
  scene.add(shafts,chest)
  const shaftMat=new T.MeshBasicMaterial({color:new T.Color(neon).multiplyScalar(2),transparent:true,opacity:.085,depthWrite:false,blending:T.AdditiveBlending})
  for(const w of [.18,.43,.78]){
@@ -424,7 +404,7 @@ export function buildWorld(mobile,zone=-1){
  }
 
  for(const {type,style,list} of batches.values()){
-   const mat=style==='cloud'?far:style==='lit'?glow:style==='energy'?energy:matte
+   const mat={cloud:far,lit:glow,energy,small:grass,leaf:leaves}[style]||matte
    const geo=primitives[type].clone()
    const faded=new T.InstancedBufferAttribute(new Float32Array(list.length),1)
    geo.setAttribute('faded',faded)
@@ -433,7 +413,7 @@ export function buildWorld(mobile,zone=-1){
      mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)
      if(owner)owner.fade=hide=>{faded.setX(i,hide?1:0);faded.needsUpdate=true}
    })
-   mesh.castShadow=mat===matte&&!style;mesh.receiveShadow=mat===matte
+   mesh.castShadow=mat===matte||mat===leaves;mesh.receiveShadow=mesh.castShadow||mat===grass
    ;(style==='cloud'?clouds:scene).add(mesh)
  }
  const cameraWalls=collision.finish(boundary.gates)
@@ -441,19 +421,19 @@ export function buildWorld(mobile,zone=-1){
  motes.frustumCulled=false;scene.add(motes)
  const orbs=signals.length?new T.InstancedMesh(primitives.rock,new T.MeshBasicMaterial({color:0xffbc4c}),signals.length):null
  if(orbs){orbs.frustumCulled=false;scene.add(orbs)}
- const dark=C([0x927785,0x241a4d,0x86acb7,0x353061,0xad809b][zone]||0x4b235d),light=C([0xffdd95,0x664ab1,0xb3e4d4,0x799fec,0xffddd4][zone]||0xffebce)
  let moteTime=-1
  function lightScene(player,cam,time,title,restore,quality=0){
    const {x,z}=player
-   const k=life.value=town?1:restore,night=town?0:zone===1?1:zone===3?.82-k*.45:.57-k*.57
+   const k=town?1:restore
    sky.position.copy(cam.position);clouds.position.copy(cam.position);clouds.rotation.y=time*.003
-   sky.material.uniforms.night.value=night;clouds.visible=night<.6
-   fog.color.copy(dark).lerp(light,k);fog.density=town?(title?.0078:.013):[.026,.038,.046,.029,.027][zone]*(1.13-k*.33)
-   sun.target.position.set(x,height(x,z),z-6);sun.position.copy(sun.target.position).add(new T.Vector3(32,40,19))
-   sun.color.set(0xffe0af).lerp(C(0xffa6c3),night);hemi.color.set(0xfff8ef).lerp(C(0xabc7ff),night)
-   hemi.intensity=1.76-night*.3;sun.intensity=2.15-night*.56
-   energy.color.setScalar(.54+k*(2.08+.31*sin(time*3)))
-   
+   clouds.visible=town
+   scene.userData.rays=weatherfront({zone,sky,fog,sun,hemi,cam,time,k,hero:player})
+   if(title)fog.density=.0072
+   // Colour returns as a ring that starts where the guardian fell.
+   const o=town?{x:0,z:0}:destination(player)
+   air.life.value=k;air.wave.value.set(o.x,o.z,k<=0?-9:k>=1?999:4+150*k*k*(1.6-.6*k))
+   air.vein.value=.95+k*(.42+.12*sin(time*3))
+   sun.target.position.set(x,height(x,z),z-6);sun.position.copy(sun.target.position).add(new T.Vector3(36,37,9))
    if(zone!==4)motes.material.color.setHex(0xffdc89).multiplyScalar(3.3)
    shafts.visible=!town&&!player.books.includes(zone)
    chest.visible=!town&&!player.chests?.[zone]

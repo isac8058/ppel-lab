@@ -17,15 +17,19 @@ import {populate,updateEnemies,waves} from './enemies.js'
 import {interact,quest,finish} from './quests.js'
 import {save} from './save.js'
 import {makeUI} from './ui.js'
+import {loader} from './icons.js'
+import {horde} from './horde.js'
 import {Sound} from './audio.js'
 import {inhabitants} from './life.js'
 import {clamp,regions,entrance,at,restored} from './data/regions.js'
-import {strings} from './data/strings.js'
 
 const view=document.getElementById('view')
+// A computer with a touch screen still has a mouse or a touchpad as its main
+// pointer. Only a finger as the main pointer selects the phone settings.
+const phone=Math.min(innerWidth,innerHeight)<600&&navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
 const g={universe:new T.Scene(),scene:new T.Group(),restoring:0,cam:new T.PerspectiveCamera(55,1,.08,525),time:0,p:player(),mode:'loading',
  sound:new Sound(),foes:[],arrows:[],hazards:[],started:false,fps:0,calls:0,yaw:Math.PI,pitch:.41,
- mobile:Math.min(innerWidth,innerHeight)<600||navigator.maxTouchPoints>0}
+ mobile:phone,touch:phone}
 let renderer,last=0,since=0,frames=0,saveTimer=0
 function resize(){
  g.display.resize()
@@ -71,7 +75,14 @@ function controls(){
    el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))change(e)}
    el.onlostpointercapture=()=>{input.x=input.y=0;el.firstElementChild.style.transform=''}
  }
+ // Follow the hand. Touch shows the sticks and a key or the mouse hides them.
+ function hand(touch){
+   if(g.touch===touch||g.mobile)return
+   g.touch=touch
+   if(g.started&&g.mode==='play'){reset();g.ui.setup()}
+ }
  addEventListener('keydown',e=>{
+   if(/^(Key[WASDJKLE]|Arrow|Digit)/.test(e.code))hand(false)
    g.sound.unlock()
    if(g.director.active)e.preventDefault()
    if(e.code==='Tab'&&g.started)e.preventDefault()
@@ -79,6 +90,7 @@ function controls(){
  })
  addEventListener('keyup',e=>keys.delete(e.code))
  addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='pen')hand(e.pointerType==='touch')
    g.sound.unlock()
    if(!e.target.closest('.email')&&g.director.skip()){e.stopImmediatePropagation();e.preventDefault()}
  },{capture:true})
@@ -143,7 +155,7 @@ async function start(data){
  g.p.duel=false
  enter(g.p.zone,true)
  if(!data){
-   g.director.run('intro',4.85,()=>{g.sound.song('field');g.ui.play()})
+   g.director.run('intro',4.85,()=>{g.sound.song('field');g.ui.play();g.ui.arrive(-1)})
  }else{
    g.sound.song('field')
    if(g.p.zone<0&&g.p.cleared===regions.length&&!g.p.finished)introduction(g)
@@ -152,7 +164,7 @@ async function start(data){
 async function enterDuel(){
  const {p}=g
  if(p.cleared!==5||p.finished)return
- g.ui.panel('loading','<div class="loading">PPEL</div>')
+ g.ui.panel('loading',loader)
  try{
    const [module]=await Promise.all([import('./arena.js'),g.actor.forFinal(),g.actor.forLand(4,g.books)])
    g.arena??=module.circuitCourt()
@@ -165,12 +177,21 @@ async function enterDuel(){
  g.sound.song('final');g.sound.play('boss',.68,1,g.boss,true)
  g.ui.introBoss(5)
 }
+// Prepare the spell shaders while a place opens so the first cast does not
+// stall. Each place has its own lights and needs its own set once.
+// Only these groups. They hold no lights, so the light count stays right.
+const ready=new Set()
+function warm(place){
+ if(ready.has(place))return
+ ready.add(place)
+ g.display.warm(g.scene.children.filter(o=>/^(Shaders|Spells|Particles|Horde)$/.test(o.name)))
+}
 function enter(zone,resume=false){
  const p=g.p
  if(zone>p.cleared||zone>=regions.length)return
  const loading=g.actor.forLand(zone,g.books)
  if(loading){
-   g.ui.panel('loading','<div class="loading">PPEL</div>')
+   g.ui.panel('loading',loader)
    return loading.then(()=>enter(zone,resume),()=>{g.ui.play();g.ui.toast(g.s.fail)})
  }
  if(zone>=0||p.books.length)g.director.art('grimoire_page')
@@ -191,7 +212,8 @@ function enter(zone,resume=false){
  for(const h of g.hazards)g.fx.remove(h.mesh)
  g.hazards=[];g.arrows=[];g.hits=[];g.fx.step(99)
  g.yaw=Math.PI;g.pitch=.41
- g.people=[];g.locals=[];populate(g);station(g);g.settleTown();g.commit();g.ui.setup();g.ui.play()
+ g.people=[];g.locals=[];populate(g);g.horde.reset();g.horde.prepare(zone);station(g);g.settleTown();g.commit();warm(p.duel?'duel':zone);g.ui.setup();g.ui.play()
+ if(!p.duel)g.ui.arrive(zone)
  if(zone>=0&&!p.books.includes(zone))g.ui.hint(1)
 }
 function frame(ms){
@@ -223,15 +245,17 @@ function frame(ms){
    if(p.duel&&g.finishing){
      g.boss.fall=Math.min(1,1-g.slow/1.2)
      g.boss.actor.pose(g.boss,g.time)
-     g.fx.step(dt);render(dt,real);return
+     g.horde.step(dt);g.fx.step(dt);render(dt,real);return
    }
    chargeTime(g,dt);waves(g,dt)
    advanceHits(g,dt)
    if(delta&&!g.freeze){
      if(g.pending){const code=g.pending;g.pending=null;g.input.press(code);if(g.director.active)return}
      simulate(delta)
+     // The army of a fallen boss flies off at full speed in the slow moment.
+     if(g.finishing&&g.mode==='play')g.horde.step(dt-delta)
    }
-   g.fx.step(dt);g.director.effects(dt)
+   g.fx.ambience(dt);g.fx.step(dt);g.director.effects(dt)
  }
  render(dt,real)
  frames++
@@ -243,8 +267,8 @@ function simulate(dt){
    if(g.restoring){
      g.restoring=Math.max(0,g.restoring-dt)
      if(g.restoring<=2&&g.restoring+dt>2)g.ui.hint(3)
-     updateEnemies(g,dt);accompany(g,dt)
-   }else if(g.p.dead)revive(g,dt)
+     updateEnemies(g,dt);g.horde.step(dt);accompany(g,dt)
+   }else if(g.p.dead){g.horde.step(dt);revive(g,dt)}
    else{
      stepPlayer(g,dt)
      if(g.freeze||g.finishing&&g.p.duel)return
@@ -252,6 +276,7 @@ function simulate(dt){
      if(g.p.stage===2&&g.p.z<62)g.ui.hint(1)
      if(g.mode==='play'&&!g.p.dead)projectiles(g,dt)
      if(g.mode==='play'&&!g.p.dead)updateEnemies(g,dt)
+     if(g.mode==='play')g.horde.step(dt)
      if(g.mode==='play')accompany(g,dt)
    }
    saveTimer+=dt
@@ -269,8 +294,8 @@ function render(dt,real){
    g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2,dt)
    const k=restored(p)?1-g.restoring/3.2:p.zone<0?1:0
    if(g.hero){
-     p.guard=g.mode==='play'&&p.zone>=0&&g.foes.some(e=>e.hp>0&&
-       (e.boss&&e.seen||(e.x-p.x)**2+(e.z-p.z)**2<64))
+     p.guard=g.mode==='play'&&p.zone>=0&&(g.foes.some(e=>e.hp>0&&
+       (e.boss&&e.seen||(e.x-p.x)**2+(e.z-p.z)**2<64))||g.horde.near(8))
      p.strikeYaw=g.stroke?.angle
      p.talking=g.mode==='dialog'
      g.talkClock=(g.talkClock||0)+(p.talking?dt:0)
@@ -303,7 +328,7 @@ function expose(){
     return enterDuel()
   },
   panners:()=>g.sound.positions(),
-  state:()=>({...g.p,seal:g.boss?.seal,open:g.boss?.open,rank:rank(g.p),minions:minions(g).length,waves:g.boss?.waves||0,casts:g.boss?.casts||[],freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
+  state:()=>({...g.p,seal:g.boss?.seal,open:g.boss?.open,rank:rank(g.p),minions:minions(g).length,horde:g.horde.count,chain:g.horde.chain,waves:g.boss?.waves||0,casts:g.boss?.casts||[],freeze:g.freeze,slow:g.slow,cutSeconds:g.cutSeconds,scenes:g.sceneLog,sceneProgress:g.director.progress,
    music:g.sound.name,playing:g.sound.active?.name,paused:g.sound.paused,settings:g.sound.settings,
    quality:g.display.level,ratio:g.display.pixelRatio,blade:g.hero?.tier,poise:g.boss?.poise,stagger:g.boss?.stagger,history:undefined,prior:g.p.history[0]?.hp,restoring:g.restoring,mode:g.mode,fps:g.fps,calls:g.calls,quest:g.p.stage,bookCount:g.p.books.length,
    companion:g.companion?{x:g.companion.x,z:g.companion.z,name:g.companion.data.name}:null,
@@ -321,9 +346,10 @@ async function init(){
  g.display=display(g,renderer);addEventListener('resize',resize)
  g.universe.add(g.scene);g.scene.add(g.cam);switchWorld(-1)
  ;[g.actor,g.books]=await Promise.all([models(),loadSpellbooks()])
- g.enterDuel=enterDuel;g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false};g.fx=effects(g.scene);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
+ g.enterDuel=enterDuel;g.enter=enter;g.town=()=>{switchWorld(-1);for(const e of g.foes)g.scene.remove(e.actor.root);g.fx.step(99);for(const h of g.hazards)h.mesh.visible=false;for(const b of g.arrows)b.m.visible=false;g.horde.reset()};g.fx=effects(g.scene,g);g.horde=horde(g);g.input=controls();g.ui=makeUI(g);g.director=director(g);g.preview=player()
  g.attack=buffer=>attack(g,buffer);g.resolveSwing=()=>resolveSwing(g);g.start=start;g.commit=()=>{g.p.stage=quest(g.p);g.world.sync(g.p);save(g)}
  g.ui.title();expose()
  renderer.setAnimationLoop(frame)
+
 }
-init().catch(e=>{document.getElementById('veil').textContent=strings.ko.fail;console.error(e)})
+init().then(()=>{try{sessionStorage.removeItem('questReload')}catch{}},e=>{console.error(e);window.loadFailed?.(/webgl/i.test(e?.message))})

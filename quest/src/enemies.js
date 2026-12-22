@@ -6,6 +6,7 @@ import * as T from 'three'
 import {regions,arena,at,dist,restored} from './data/regions.js'
 import {minions,endWave} from './special.js'
 import {bearing,hurt} from './combat.js'
+import {caution} from './marks.js'
 export function populate(g){
  for(const e of g.foes)g.scene.remove(e.actor.root)
  g.foes=[];g.boss=null;g.release=null
@@ -55,6 +56,7 @@ export function waves(g,dt){
    e.actor.root.scale.setScalar(.01)
    g.fx.summon(e,r.color)
  }
+ g.horde?.surge((g.mobile?[18,22,26]:[30,38,46])[Math.min(2,n)],r.kind)
  b.waves=n+1
 }
 function move(g,e,d){
@@ -91,16 +93,18 @@ function warn(g,e){
  if(i===2)e.mist=999
  telegraph(g,e,e.timer)
  if(type===attacks[0])return signature(g,e,type)
- function mark(o,geo,angle,test,delay=0,life=.22){
+ function mark(o,geo,angle,test,delay=0,life=.22,area=null){
    const mesh=g.fx.make(o,geo,0xff1735,.55,.088+g.hazards.length*.005)
    mesh.rotation.order='YXZ';mesh.rotation.x=-Math.PI/2;mesh.rotation.y=angle
    mesh.visible=!delay
-   g.hazards.push({mesh,test,wind:e.timer,attack:e.attack,delay:e.timer+delay,life,cd:0,type,owner:e})
+   if(area.r)caution(mesh.material,area.r)
+   else caution(mesh.material,area.w,area.l)
+   g.hazards.push({mesh,test,area,wind:e.timer,attack:e.attack,delay:e.timer+delay,life,cd:0,type,owner:e})
  }
  const circle=(x,z,r,inner=0,delay=0,life)=>mark({x,z},new T.RingGeometry(inner,r,52),0,
-   q=>{const d=Math.hypot(q.x-x,q.z-z);return d<=r&&d>=inner},delay,life)
+   q=>{const d=Math.hypot(q.x-x,q.z-z);return d<=r&&d>=inner},delay,life,{x,z,r,inner})
  const line=(x,z,w,l,a,delay=0)=>mark({x,z},new T.PlaneGeometry(w,l),a,
-   q=>Math.abs((q.x-x)*Math.cos(a)-(q.z-z)*Math.sin(a))<w/2&&Math.abs((q.x-x)*Math.sin(a)+(q.z-z)*Math.cos(a))<l/2,delay)
+   q=>Math.abs((q.x-x)*Math.cos(a)-(q.z-z)*Math.sin(a))<w/2&&Math.abs((q.x-x)*Math.sin(a)+(q.z-z)*Math.cos(a))<l/2,delay,.22,{x,z,w,l,a})
  const {x,z}=p,t=Math.PI
  switch(type){
   case 'sweep':circle(e.x,e.z,i===0?7:5.4);break
@@ -167,7 +171,7 @@ function bossAI(g,e,d,dt){
  const p=g.p
  if(!e.final&&(p.stage!==7||dist(p,e.home)>16)){
    if(e.seen){
-     clearCopies(g,e);endWave(g);e.waves=e.fightTime=0
+     clearCopies(g,e);endWave(g);g.horde?.vanish();e.waves=e.fightTime=0
      g.sound.song?.('field');e.retreat=0
      Object.assign(e,{state:'idle',timer:.7,seen:false,phase:0,mist:0,showFor:0,chainIndex:0,blink:4.5,wind:0})
      for(const h of g.hazards)g.fx.remove(h.mesh)
@@ -220,7 +224,10 @@ function bossAI(g,e,d,dt){
      e.state='idle';e.timer=profile.rest;return
    }
    e.swing=.5
-   if(i===0){e.state='stuck';e.timer=1.6;g.fx.ring(e,7,0xffaf51,.59)}
+   if(i===0){
+     e.state='stuck';e.timer=1.6;g.fx.ring(e,7,0xffaf51,.59)
+     g.fx.ripple?.({x:e.x+3*Math.sin(e.angle),z:e.z+3*Math.cos(e.angle)},.4,.02,1.3,.5)
+   }
    if(i===1){e.state='exposed';e.timer=2}
    if(i===2){e.state='idle';e.timer=profile.rest;e.reveal=1.5}
    if(i===3||i===4){
@@ -253,7 +260,7 @@ function smallAI(g,e,d,dt){
      const reach=(fly?9:6)*.415
      const o={x:e.x+Math.sin(e.angle)*reach/2,z:e.z+Math.cos(e.angle)*reach/2}
      const mesh=g.fx.make(o,new T.PlaneGeometry(3.16,reach+3.16),0xff132e,.38,.105)
-     mesh.rotation.set(-Math.PI/2,e.angle,0,'YXZ')
+     mesh.rotation.set(-Math.PI/2,e.angle,0,'YXZ');caution(mesh.material,3.16,reach+3.16)
      g.hazards.push({owner:e,melee:true,type:'leap',mesh,delay:e.timer,wind:e.timer,test:()=>false})
    }
  }else if(dist(e,e.home)>.21){
@@ -276,13 +283,14 @@ export function updateEnemies(g,dt){
    if(!h.fired){
      h.fired=true
      g.sound.play(h.unique?'boss':'heavy',h.unique?.75:.36,1,h.unique?h.owner:h.mesh.position,h.unique)
+     g.fx.erupt?.(h,g.p.duel?h.owner.seal:g.p.zone)
      if(h.unique)strike(g,h)
    }
    h.life-=dt
    if(h.life<=0){g.fx.remove(h.mesh);return false}
    if(h.unique){
      h.mesh.visible=h.type!=='veil'||!p.eye
-     if(h.mesh.visible)animateField(h)
+     if(h.mesh.visible){animateField(h);g.fx.field?.(h,dt)}
      return true
    }
    h.mesh.material.color.set(h.type==='acid'?0xa7ec48:0xffad54);h.mesh.material.opacity=.8

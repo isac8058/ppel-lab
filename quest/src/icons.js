@@ -30,3 +30,4 @@ export const crest=`<svg class="crest" viewBox="0 0 280 82" aria-hidden="true">
 <path d="M140 75Q124 61 95 64L95 32Q119 30 140 49Q161 30 185 32V64Q156 61 140 75Z M100 38V58Q123 58 140 70Q157 58 180 58V38 M88 39V70Q110 65 136 77 M192 39V70Q170 65 144 77" stroke-width="2"/>
 <path fill="currentColor" d="M140 1 145 24 164 29 145 34 140 61 135 34 116 29 135 24Z M107 17 109 22 115 24 109 26 107 31 105 26 99 24 105 22Z M173 17 175 22 181 24 175 26 173 31 171 26 165 24 171 22Z M28 47 31 50 28 53 25 50Z M252 47 255 50 252 53 249 50Z"/>
 </g></svg>`
+export const loader=`<div class="loading">${crest}<b>PPEL</b><i></i></div>`

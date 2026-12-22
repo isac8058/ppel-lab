@@ -2,7 +2,7 @@ import {label,flash} from './lettering.js'
 import * as T from 'three'
 import {config} from './config.js'
 import {interact} from './quests.js'
-import {comic,explosion} from './ink.js'
+import {comic,rush} from './ink.js'
 import {laboratory,workshop} from './studio.js'
 
 const {cos,sin,PI}=Math
@@ -222,11 +222,11 @@ export function director(g){
    vfx.hidden=!burstAge
    if(vfx.hidden)return
    const c=context(vfx)
-   explosion(c,spell,burstAge,charged)
+   rush(c,spell,burstAge,charged)
    burstAge+=dt/(charged?1.78:1.45)
    if(burstAge>=1)burstAge=0
    c.restore()
  }
  return {art,afterimage,run,skip,step,effects,clear,get active(){return !!current},get progress(){return current?current.t/current.length:0},
-  burst(i,strong){burstAge=.001;spell=i;charged=strong}}
+  burst(i,strong){burstAge=.001;spell=i;charged=strong;g.fx.cast(i,Number(strong)||0,g.p)}}
 }

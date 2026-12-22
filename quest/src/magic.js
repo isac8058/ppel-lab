@@ -7,6 +7,7 @@ import {maxHP} from './player.js'
 import {dist} from './data/regions.js'
 import {aim,volley,bearing} from './combat.js'
 import {activePower} from './items.js'
+import {hues} from './spellfx.js'
 export const spells=[
  {mp:8,cd:.6,icon:'arrow'},{mp:12,cd:15,icon:'rewind'},{mp:10,cd:14,icon:'eye'},
  {mp:14,cd:4,icon:'bolts'},{mp:0,cd:10,icon:'storm'}]
@@ -41,7 +42,7 @@ function perform(g,i,strong,cut){
  if(cut){
    g.director?.burst(i,strong)
    g.sound.play('boss',.43,1.2,p,true)
- }
+ }else g.fx.chant?.(i,p)
  p.mp-=s.mp;p.cd[i]=s.cd;p.cast=.52;p.shout=!!strong;g.sound.play('spell')
  if(!p.duel&&!p.unsealed[i]&&!p.hints.sealed){p.hints.sealed=true;g.ui.hint(4)}
  if(first||strong)g.commit()
@@ -50,6 +51,7 @@ function perform(g,i,strong,cut){
  const breaksNow=match&&i!==0&&i!==3
  if(i===1||i===2){
    if(i===2)p.eye=8
+   if(!strong)g.horde?.wave(p,8,{tone:hues[i][0]})
    if(!strong)for(const e of g.foes)if(!(match&&e===boss)&&dist(p,e)<=8)volley(g,e,value(g,0),bearing(p,e),'magic',strong)
  }
  if(i===1){
@@ -65,6 +67,7 @@ function perform(g,i,strong,cut){
    p.eye=8;p.crit=n;g.fx.ring(p,8,0xffec72,.9)
  }else if(i===4){
    p.charge=0;g.fx.lightning(p)
+   if(!strong)g.horde?.wave(p,8.5,{power:1.3,tone:hues[4][0]})
    if(!strong)for(const e of g.foes)if(!(match&&e===boss)&&dist(p,e)<=6)volley(g,e,n,bearing(p,e),'magic',strong)
  }else{
    if(strong&&!match)return unleash(g,i,n,strong)
@@ -82,7 +85,7 @@ function perform(g,i,strong,cut){
      for(let j=0;j<3;j++){
        const c=(homing?[0xffe590,0xf39734,0xe15562]:[0xffffe3,0x39fdff,0x2aaaff])[j]
        const b=new T.Mesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial({color:c,transparent:true,opacity:1-j*.33}))
-       b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;m.add(b)
+       b.scale.set(.16+.064*j,.16+.064*j,.63+.37*j);b.position.z=-j*.32;b.material.color.multiplyScalar(j?1.6:3);m.add(b)
      }
      g.scene.add(m)
      g.arrows.push({x:p.x,z:p.z,angle:shotAngle+side*.92,m,time:match?2.45:1.65,power:n,strong,salvo,homing,side,target:match?(homing?boss.nodes[side+1]:boss):boss?.kind==='wraith'&&boss.seen?boss:nearest(g,p)})
@@ -113,6 +116,7 @@ function unleash(g,i,n,level){
    e.caught=true;e.wind=e.walk=e.rise=0;e.flash=.065;e.state='caught'
    e.actor.root.scale.setScalar(.75)
  }
+ g.horde?.gather(r,level)
  g.release={targets,main:main.length,level,index:1,wait:.112,record}
  for(const e of main)volley(g,e,n*(i===3?3:1),bearing(p,e),i===3?'bolt':'magic',level)
 }
@@ -128,6 +132,8 @@ export function projectiles(g,dt){
    b.x+=Math.sin(b.angle)*dt*20;b.z+=Math.cos(b.angle)*dt*20
    b.m.rotation.y=b.angle
    b.m.position.set(b.x,height(b.x,b.z)+1.16+b.side*.34,b.z)
+   g.fx.trace?.(b,dt)
+   g.horde?.pierce(b,b.homing?1.3:1.6)
    if(seal!=null){
      const t=b.target
      b.m.position.y=height(b.x,b.z)+(seal===0?3:2.2)
@@ -148,6 +154,7 @@ export function projectiles(g,dt){
      })
      const targets=b.salvo.targets
      targets.set(hit,(targets.get(hit)||0)+b.power);b.time=0
+     g.horde?.wave(b,b.homing?2.4:3.6,{tone:hues[b.homing?3:0][0]})
    }
    if(b.time>0&&!g.world.blocks.some(v=>v.h>1.1&&overlaps(v,b.x,b.z,.06)))return true
    if(!--b.salvo.remaining)for(const [e,total] of b.salvo.targets)volley(g,e,total,bearing(g.p,e),b.homing?'bolt':'magic',b.strong)

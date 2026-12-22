@@ -14,7 +14,28 @@
 <body>
 <canvas id="view"></canvas>
 <div id="hud" hidden></div>
-<div id="veil"><div class="loading">PPEL</div></div>
+<div id="veil"><div class="loading"><svg class="crest" viewBox="0 0 280 82" aria-hidden="true">
+<g stroke-width="1.2"><path d="M1 50H83L92 54 101 50M279 50H197L188 54 179 50M52 45H82L101 38 M228 45H198L179 38"/>
+<path d="M103 39Q113 6 140 9Q167 6 177 39M110 36Q116 16 140 15Q164 16 170 36" opacity=".68"/>
+<path d="M140 75Q124 61 95 64L95 32Q119 30 140 49Q161 30 185 32V64Q156 61 140 75Z M100 38V58Q123 58 140 70Q157 58 180 58V38 M88 39V70Q110 65 136 77 M192 39V70Q170 65 144 77" stroke-width="2"/>
+<path fill="currentColor" d="M140 1 145 24 164 29 145 34 140 61 135 34 116 29 135 24Z M107 17 109 22 115 24 109 26 107 31 105 26 99 24 105 22Z M173 17 175 22 181 24 175 26 173 31 171 26 165 24 171 22Z M28 47 31 50 28 53 25 50Z M252 47 255 50 252 53 249 50Z"/>
+</g></svg><b>PPEL</b><i></i></div></div>
 <div id="notice"></div>
-<script type="module" src="./src/main.js"></script>
+<script>
+// One lost file would leave the loading screen waiting forever, so it reloads once by itself and then offers a button.
+function loadFailed(gl){
+ const box=document.querySelector('.loading')
+ if(!box||loadFailed.wait||box.classList.contains('failed'))return
+ let once=true
+ try{once=sessionStorage.questReload;sessionStorage.questReload=1}catch{}
+ if(!gl&&!once)return loadFailed.wait=setTimeout(()=>location.reload(),900)
+ const ko=new URLSearchParams(location.search).get('lang')!=='en'
+ const say=document.createElement('p'),again=document.createElement('button')
+ say.textContent=gl?(ko?'이 브라우저에서 3D 화면을 열지 못했습니다':'This browser could not open the 3D view'):(ko?'연결이 끊겨 파일을 다 받지 못했습니다':'The connection dropped before every file arrived')
+ again.textContent=ko?'다시 불러오기':'Load again';again.onclick=()=>location.reload()
+ box.classList.add('failed');box.append(say,again)
+}
+addEventListener('error',e=>{if(/\/(src|vendor)\//.test(e.filename||''))loadFailed()})
+</script>
+<script type="module" src="./src/main.js" onerror="loadFailed()"></script>
 </body></html>
