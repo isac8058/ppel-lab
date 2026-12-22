@@ -4,6 +4,8 @@ import {dist,clamp,destination,restored} from './data/regions.js'
 
 const {sin,cos,atan2,min,max,hypot,PI,sqrt}=Math
 const face=(o,a,dt,rate=480)=>o.angle+=clamp(wrap(a-o.angle),-rate*dt*PI/180,rate*dt*PI/180)
+// A leaping boss will come down where it hangs. The helper leaves that place in time.
+const grounded=b=>b&&b.air!=null?{...b,air:null}:b
 export function resetWalk(h,p){
  Object.assign(h,{vx:0,vz:0,walk:0,pedestrian:true,side:1,course:p.angle,px:p.x,pz:p.z})
 }
@@ -23,7 +25,7 @@ function advance(g,h,dt,x,z,limit=7.6){
  if(hypot(vx,vz)>1e-7){
    travel(g,h,vx*dt,vz*dt)
    if(h===g.companion&&g.boss?.seen&&g.boss.hp){
-     const n=contact(h,g.boss)
+     const n=contact(h,grounded(g.boss))
      if(n&&n.gap<2.5){
        const radial=n.x*(h.x-oldX)+n.z*(h.z-oldZ)
        if(radial<0){
@@ -57,7 +59,7 @@ export function patrol(g,h,dt){
  }
 }
 function offset(g,h,side){
- const {p,boss:b}=g,a=h.course,c=cos(a),s=sin(a)
+ const {p}=g,b=grounded(g.boss),a=h.course,c=cos(a),s=sin(a)
  let x=p.x+side*1.72*c-.67*s,z=p.z-side*1.72*s-.67*c,clearance=Infinity
  if(b?.seen&&b.hp){
    const n=contact({x,z,data:h.data},b)
@@ -67,7 +69,7 @@ function offset(g,h,side){
  return {x,z,clearance}
 }
 export function follow(g,h,dt){
- const {p,boss:b}=g,won=restored(p)
+ const {p}=g,b=grounded(g.boss),won=restored(p)
  if(!dt)return
  const x=p.x-h.px,z=p.z-h.pz,step=hypot(x,z)
  h.px=p.x;h.pz=p.z

@@ -1,3 +1,4 @@
+import {advance} from './ultimate.js'
 import {scabbard} from './scabbard.js'
 import {travel,friction,dissolve} from './bodies.js'
 import {creature} from './creature.js'
@@ -171,7 +172,7 @@ export async function models(){
    function pose(o,t){
      if(armor){
        armor.visible=!o.stripped&&o.hp>0
-       armor.rotation.y=.32*t;armor.material.opacity=.42+.12*Math.sin(t*3)
+       armor.position.y=2.4+(o.lift||0);armor.rotation.y=.32*t;armor.material.opacity=.42+.12*Math.sin(t*3)
      }
      if(name==='mist'||name==='decay'){
        const hidden=o.clone||o.mist>0&&!o.weak&&!o.reveal&&o.hp>0
@@ -226,6 +227,7 @@ export function stepPlayer(g,dt){
  const {hp,mp,eye,crit,immune,chain,combo}=p
  p.history.push({time:g.time,hp,mp,eye,crit,immune,chain,combo})
  while(p.history.length>1&&p.history[1].time<=g.time-3)p.history.shift()
+ if(g.act)return advance(g,dt)
  const {len,a:direction}=movement(g)
  if(len>.08&&!rolling&&!p.slash&&!p.cast)p.angle=direction
  const speed=rolling?11:len>.08?(p.slash?3.72:5.6)*Math.min(len,1):0

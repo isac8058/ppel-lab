@@ -10,6 +10,8 @@ import {loot,blades} from './items.js'
 import {particles,kind} from './particles.js'
 import {marks,mark} from './marks.js'
 import {spellbook,hues} from './spellfx.js'
+import {arsenal} from './arsenal.js'
+import {accent,cease} from './ultimate.js'
 import {noise} from './atmosphere.js'
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
 export function aim(g,r){
@@ -25,7 +27,7 @@ export function aim(g,r){
 }
 export function attack(g,buffer=false){
  const p=g.p
- if(g.finishing||g.restoring||p.dead||g.mode!=='play')return
+ if(g.finishing||g.restoring||p.dead||g.act||g.mode!=='play')return
  if(g.freeze||p.slash||p.roll){if(buffer)p.buffer=.21;return}
  let nearest=4,heading=p.angle
  for(const e of g.foes){
@@ -53,7 +55,7 @@ export function resolveSwing(g){
  }
  const end=progress(p.slash)
  for(const e of g.foes){
-   if(!e.hp||e.boss&&!e.seen||hits.has(e))continue
+   if(!e.hp||e.boss&&!e.seen||hits.has(e)||e.gone||e.lift>2.6)continue
    const a=bearing(p,e),relative=wrap(a-angle),d=dist(p,e)
    if(!inReach(p,e,reach(combo,e.boss)+1.84*((e.size||1)-1))||Math.abs(relative)>=halfArc(combo))continue
    const u=atAngle(combo,relative)
@@ -70,6 +72,12 @@ export function resolveSwing(g){
    const contact={x:p.x+range*Math.sin(a),z:p.z+range*Math.cos(a),y:edge.tip.y,angle:a}
    damage(g,e,power(p)*[0,1,1.13,1.5][combo],a,'sword',false,stroke.critical,true,null,contact)
  }
+ // Bullets made of light break on the blade.
+ for(const h of g.hazards)h.parry?.(b=>{
+   if(dist(p,b)>=reach(combo,true)+.5)return false
+   const u=Math.abs(wrap(bearing(p,b)-angle))<halfArc(combo)+.2?atAngle(combo,wrap(bearing(p,b)-angle)):-1
+   return u<=end+.08&&u>=stroke.cursor-.08&&u>-.2
+ })
  g.horde?.slash(stroke,end)
  stroke.cursor=end
  stroke.visibleUntil=p.contactPhase??end
@@ -83,6 +91,8 @@ export function shake(g,n){
 export function threats(g){
  const p=g.p,list=[]
  for(const h of g.hazards){
+   if(h.mute)continue
+   if(h.eta){for(const q of h.eta(p))if(!q.attack.dodged)list.push({...q,type:h.type});continue}
    if(h.delay>0&&!h.fired&&!h.melee&&!h.attack?.dodged&&h.owner?.hp!==0&&h.test(p))
      list.push({delay:h.delay,attack:h.attack||h,type:h.type})
  }
@@ -102,7 +112,7 @@ export function threats(g){
 }
 export function roll(g){
  const p=g.p
- if(p.roll||p.immune||p.dead||g.freeze||g.finishing)return
+ if(p.roll||p.immune||p.dead||g.act||g.freeze||g.finishing)return
  const danger=threats(g).filter(h=>h.delay<=(g.mobile?.25:.2)+1e-8)
  p.angle=moveAngle(g)??p.angle
  p.bump=null;g.sound.play('roll');p.roll=.45;p.immune=.69;p.recovery=0;p.slash=0;p.winding=false;g.stroke=null
@@ -140,7 +150,7 @@ export function stagger(g,e,amount){
 }
 export const noisy=g=>g.hazards?.some(h=>h.type==='noise'&&h.delay<=0&&h.test(g.p))
 export function guarded(g,e,a){
- return e.kind==='golem'&&!e.stagger&&e.state!=='exposed'&&Math.cos((a??bearing(g.p,e))+Math.PI-e.angle)>=.5
+ return e.kind==='golem'&&!e.stagger&&!e.disarmed&&e.state!=='exposed'&&Math.cos((a??bearing(g.p,e))+Math.PI-e.angle)>=.5
 }
 function amount(g,e,n,source,strong,forced,a){
  const p=g.p
@@ -183,7 +193,7 @@ export function advanceHits(g,dt){
  if(r){
    r.wait-=dt
    if(r.wait<=0){
-     r.wait+=.112;r.index++
+     r.wait+=.112;r.index++;accent(g,r)
      for(const e of r.targets){e.flash=.065;e.squash=.18}
      if(r.index===beats(r.level)){
        finishRelease(g)
@@ -252,7 +262,7 @@ export function damage(g,e,n,a,source='sword',strong=false,forced=false,breakHit
  if(e.minion){scatter(g,e);return}
  e.fall=0;e.state='fallen';e.lift=0;p.kills++
  if(e.boss){
-   clearCopies(g,e);finishRelease(g);endWave(g);g.horde?.clear(e)
+   clearCopies(g,e);cease(g);finishRelease(g);endWave(g);g.horde?.clear(e)
    p.cleared=p.zone+1;p.portal=p.portals[p.zone]=[e.x,e.z];e.seen=false;p.oxide=p.cut=p.forgot=0
    g.hazards.forEach(h=>g.fx.remove(h.mesh));g.hazards=[]
    g.fx.shatter?.(e,regions[p.zone].color)
@@ -287,7 +297,7 @@ export function hurt(g,n,a,push=.46,tick=false,large=false){
  g.ui.float(p,'−'+n,'hurt',2.26)
 
  if(!p.hp){
-   p.dead=1.8;p.roll=0;p.deaths++
+   p.dead=1.8;p.roll=0;p.deaths++;cease(g)
    g.input.reset();g.ui.toast(p.duel?g.s.retry:g.s.dead)
  }
  return true
@@ -312,13 +322,18 @@ export function effects(scene,g){
    lamp.position.set(o.x,height(o.x,o.z)+h,o.z);lamp.color.set(color);strength=power*.36;glow=span=time
  }
  function ripple(o,h=1.2,force=.02,speed=1.5,time=.5){g?.display?.ripple(o.x,height(o.x,o.z)+h,o.z,force,speed,time)}
- function remove(m){scene.remove(m);m.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})}
+ function remove(m){
+   m.removeFromParent()
+   // Shared shapes stay in memory. Borrowed parts belong to a living model.
+   m.traverse(o=>{if(o.userData.borrowed)return;if(o.isInstancedMesh)o.dispose();if(!o.userData.shared)o.geometry?.dispose();o.material?.dispose()})
+ }
  function make(o,geo,color,opacity,h=0){
    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,opacity,transparent:true,side:T.DoubleSide,depthWrite:false}))
    m.position.set(o.x,height(o.x,o.z)+h,o.z);scene.add(m);return m
  }
  function anim(m,time,fn,end){list.push({m,time,total:time,fn,end})}
  const {decal,pillar,dome,bolt}=marks(scene,anim)
+ const arms=arsenal(scene,{anim,decal,pillar,dome,dust,light,ripple,remove})
  const cast=spellbook(scene,{anim,decal,pillar,dome,bolt,dust,light,ripple},g)
  // Throw particles from a point. Speed is spread between a third and the whole.
  function spray(x,y,z,n,sort,color,{speed=5,life=.5,size=.1,power=2,gravity=6,drag=1.5,up=1,yaw,cone=.8,spread=.1}={}){
@@ -625,7 +640,7 @@ export function effects(scene,g){
      else dust.put(e.x+sin(t)*d,y+.3+random()*2.6,e.z+cos(t)*d,(random()-.5)*.9,.5+random()*1.3,(random()-.5)*.9,.9+random()*.8,sort===kind.smoke?.5:sort===kind.streak?.05:.085,random()<.7?a:b,sort,{power:sort===kind.smoke?.6:1.8,gravity:sort===kind.petal?1.2:-.4,drag:.3})
    }
  }
- return {arc,extend,ring,beam,summon,topple,rollDust,spark,remove,make,step,lightning,link,
+ return {...arms,arc,extend,ring,beam,summon,topple,rollDust,spark,remove,make,step,lightning,link,
    cast,chant,trace,gather,erupt,field,mend,evade,shatter,ambience,decal,pillar,dome,bolt,light,ripple,spray,dust}
 }
 // Colours of the light sheet and the particles of the five blades.

@@ -24,6 +24,11 @@ export function circles(o,x=o.x,z=o.z,a=o.solidYaw??(o.angle||0)){
    scale=o.contact??(o.state==='landed'?1:0)
    if(!scale)return []
  }
+ // A body in the air, or gone for a moment, touches nobody.
+ if(o.air!=null){
+   scale*=o.air
+   if(!scale)return []
+ }
  return disks.map(([u,v,r])=>({x:x+(c*u+s*v)*scale,z:z+(c*v-s*u)*scale,r:r*scale}))
 }
 // Positive gap means separate. The normal points from b to a.
@@ -298,6 +303,32 @@ export function orient(g,b,from,dt){
    if(landing)b.contact=start+(next-start)*(i+1)/steps
    if(!solve(g,b,set,'turn',0,0)){b.angle=a;b.contact=h;break}
  }
+}
+// A boss that comes down grows solid again in small steps, so that whoever
+// stands below is moved aside instead of ending up inside.
+export function settle(g,b,dt){
+ if(b.air==null||b.hover)return
+ const next=min(1,b.air+dt*4.4),start=b.air,steps=max(1,ceil((next-start)/.015)),set=actors(g)
+ b.solidYaw=undefined
+ if(!start)for(const q of set)if(q!==b){
+   const x=q.x-b.x,z=q.z-b.z,d=hypot(x,z)
+   if(d>1.3)continue
+   const r=circles(q)[0]?.r||0
+   if(d>=r)continue
+   const push=min(13*dt,r-d+.001)
+   travel(g,q,push*(d?x/d:sin(b.angle)),push*(d?z/d:cos(b.angle)))
+   if(hypot(q.x-b.x,q.z-b.z)<r)return
+ }
+ for(let i=0;i<steps;i++){
+   const old=b.air
+   b.air=start+(next-start)*(i+1)/steps
+   if(!solve(g,b,set,'turn',0,0)){b.air=old;break}
+ }
+ if(b.air>=1-1e-9)b.air=null
+}
+// Forget a special attack, wherever it was interrupted.
+export function calm(b){
+ b.act=b.form=null;b.hover=b.gone=b.disarmed=false
 }
 export const gravity=8*.73/.415**2
 export const arc=(time,duration)=>.5*gravity*max(0,time*(duration-time))
