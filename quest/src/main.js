@@ -4,6 +4,7 @@ import {maxHP,maxMP} from './player.js'
 import {display} from './display.js'
 import {director} from './scenes.js'
 import {roll,treasure,threats,resolveSwing,advanceHits} from './combat.js'
+import {cease} from './ultimate.js'
 import {station,accompany,poseHelpers} from './companions.js'
 import * as T from 'three'
 import {buildWorld} from './world.js'
@@ -150,7 +151,7 @@ async function start(data){
  }catch(e){g.ui.title();g.ui.toast(g.s.fail);return}
  g.p=player(data);g.started=true;saveTimer=0
  g.freeze=g.slow=g.trauma=g.red=g.shock=g.trail=g.cutSeconds=0
- g.finishing=g.pending=null;g.sceneLog=[];g.display.reset()
+ g.finishing=g.pending=g.act=g.ghost=null;g.halt=0;g.sceneLog=[];g.display.reset()
  if(data?.duel&&!data.finished&&data.cleared===5)return enterDuel()
  g.p.duel=false
  enter(g.p.zone,true)
@@ -206,7 +207,7 @@ function enter(zone,resume=false){
    if(!g.sound.ending)g.sound.play('get')
  }
  Object.assign(p,{history:[],kicks:[],bump:null,perfect:false,contactPhase:null,recovery:0,buffer:0,winding:false,oxide:0,cut:0,forgot:0,slash:0,roll:0,eye:0,chain:0,cast:0,walk:0})
- g.stroke=null;g.restoring=0;g.manual=-9;g.red=g.shock=g.trauma=0
+ cease(g);g.stroke=null;g.restoring=0;g.manual=-9;g.red=g.shock=g.trauma=0
  switchWorld(zone);g.world.place(p);g.director.clear();g.pending=null;p.streak=0;p.lastHit=-10
  for(const b of g.arrows)g.fx.remove(b.m)
  for(const h of g.hazards)g.fx.remove(h.mesh)
@@ -247,8 +248,7 @@ function frame(ms){
      g.boss.actor.pose(g.boss,g.time)
      g.horde.step(dt);g.fx.step(dt);render(dt,real);return
    }
-   chargeTime(g,dt);waves(g,dt)
-   advanceHits(g,dt)
+   if(!g.halt){chargeTime(g,dt);waves(g,dt);advanceHits(g,dt)}
    if(delta&&!g.freeze){
      if(g.pending){const code=g.pending;g.pending=null;g.input.press(code);if(g.director.active)return}
      simulate(delta)
@@ -272,6 +272,8 @@ function simulate(dt){
    else{
      stepPlayer(g,dt)
      if(g.freeze||g.finishing&&g.p.duel)return
+     // Only the hero moves while time stands still.
+     if(g.halt)return
      treasure(g)
      if(g.p.stage===2&&g.p.z<62)g.ui.hint(1)
      if(g.mode==='play'&&!g.p.dead)projectiles(g,dt)
@@ -291,6 +293,9 @@ function render(dt,real){
      g.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*7.4))
      if(!g.p.walk&&!g.p.slash&&!g.p.roll)g.p.angle=bearing(p,g.boss)
    }
+   // A leaping boss stays in the picture. The view rises and widens with it.
+   const sky=g.started?Math.max(0,...g.foes.map(e=>e.boss&&e.seen&&e.hp>0?Math.min(6,e.lift||0):0)):0,seen=g.cam.userData
+   seen.sky=(seen.sky||0)+(sky-(seen.sky||0))*(1-Math.exp(-dt*(sky>(seen.sky||0)?7:4)))
    g.world.camera(g.cam,p,g.yaw,g.pitch+(g.restoring?.185*Math.sin(g.restoring*.785):0),!g.started,g.mode==='dialog'&&p.stage===2,dt)
    const k=restored(p)?1-g.restoring/3.2:p.zone<0?1:0
    if(g.hero){
@@ -299,7 +304,7 @@ function render(dt,real){
      p.strikeYaw=g.stroke?.angle
      p.talking=g.mode==='dialog'
      g.talkClock=(g.talkClock||0)+(p.talking?dt:0)
-     g.hero.pose(p,g.time+g.talkClock);aura(g,p)
+     g.hero.pose(g.ghost?{...p,...g.ghost}:p,g.time+g.talkClock);aura(g,p)
      cameraSilhouette(g.hero,g.cam.userData.heroFade)
      poseHelpers(g);g.life(p,g.time,k,!g.started)
    }

@@ -104,7 +104,7 @@ function carpet(x,z,r,lift){
 }
 const facing=`varying vec3 n,eye;varying vec2 w;
  void main(){w=uv;n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);eye=m.xyz;gl_Position=projectionMatrix*m;}`
-function column(a,b,power){
+export function column(a,b,power){
  return new T.ShaderMaterial({...blend,side:T.DoubleSide,defines:{OCTAVES:2},
    uniforms:{a:{value:tone(a)},b:{value:tone(b)},u:{value:0},power:{value:power},clock:air.clock},vertexShader:facing,
    fragmentShader:`varying vec3 n,eye;varying vec2 w;uniform vec3 a,b;uniform float u,power,clock;${noise}

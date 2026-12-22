@@ -29,6 +29,7 @@ const ko={
  threat:["산소의 힘으로 이 숲의 MXene을 모두 산화시키리라.", "전원이 꺼지면 모든 기억은 사라진다.", "이 안개 속에 숨은 신호는 누구도 찾지 못한다.", "잡음으로 AI의 신호를 모두 덮어 버리겠다.", "모든 전원을 끊어 이 세계의 빛을 꺼 주마."],
  defeat:["MnO₂가 내 산소를 모두 붙잡다니.", "전원을 꺼도 1이 남다니.", "그렇게 작은 신호까지 잡아내다니.", "신호가 잡음을 뚫고 나오다니.", "전원 없이 스스로 빛을 만들다니."],
  villains:["MXene을 산화시키는 주범.", "전원이 꺼지면 기억을 지우는 주범.", "몸속 작은 신호를 안개로 숨기는 주범.", "AI가 읽을 신호를 잡음으로 덮는 주범.", "모든 전원을 끊는 주범."],
+ finishers:['산화 낙하참','시간 정지 난무','그래핀 위성 창','예측 유도탄 폭풍','벚꽃 회오리 검무'],
  spellsList:["MnO₂ 산소 포획", "CuO 멤리스터 기억", "나뭇가지 그래핀 감지", "페로브스카이트 PVDF 증폭", "벚꽃 마찰전기"],
  descriptions:["MnO₂ 나노입자가 산소를 붙잡아 MXene 잉크의 산화를 막습니다.", "폴리도파민을 입힌 CuO 복합 멤리스터는 전원이 꺼져도 저항 상태를 기억하고 인공 시냅스로도 쓰입니다. 3초 전의 상태로 되돌립니다.", "나뭇가지 모양 그래핀 센서가 아주 작은 신호까지 잡아냅니다.", "3D 프린팅한 PVDF에 페로브스카이트 나노필러를 넣어 더 큰 전압 신호를 냅니다.", "벚꽃잎 마찰전기 나노발전기가 손끝의 움직임으로 스스로 전기를 만듭니다."],
  counter:["마왕의 산소 갑옷은 MnO₂ 산소 포획으로 벗길 수 있어요.", "기억이 지워지면 CuO 멤리스터 기억으로 되돌려요.", "안개 속 정령은 그래핀 감지로 찾아요.", "잡음 구역은 유도탄으로 지울 수 있어요.", "전원이 끊겨도 걸으면 벚꽃 마찰전기가 차요."],
@@ -69,7 +70,7 @@ const ko={
  legendary:'전설',epic:'영웅',rare:'희귀',common:'일반',seal:'영상을 보면 마법력 {n} 해방',watch:'시청',unlocked:'마법력 해방',
  cool:'다시 쓰기',sec:'초',paper:'이 마법서는 PPEL 연구실 논문입니다',play:'연구 영상 재생',locked:'잠긴 마법서',
  up:'레벨 업',dead:'지역 입구에서 다시 시작합니다',noMP:'MP가 부족합니다',wait:'아직 배우지 않은 마법입니다',saveError:'이 브라우저에서 저장할 수 없습니다',
- sweep:'팔 휘두르기',rush:'돌진',acid:'산성 웅덩이',grid:'망각 격자',quake:'연쇄 지진',wall:'기억 장벽',spores:'독 포자',halo:'안개 고리',bloom:'독꽃',cross:'교차 잡음',pulse:'회전 신호',beams:'간섭 광선',rift:'회로 절단',storm:'낙뢰',nova:'단선 폭발',
+ sweep:'회전 휘두르기',rush:'돌진',crash:'유성 내려찍기',lava:'용암 균열',acid:'녹물 포탄',laser:'주사선 광선',shield:'방패 부메랑',wall:'기억 기둥',grid:'망각 격자',ambush:'그림자 기습',spores:'포자 나선탄',pull:'안개 소용돌이',bloom:'독꽃',missile:'유도탄',snipe:'조준 저격',pulse:'회전 레이저',beams:'간섭 광선',flash:'연속 돌진 베기',gale:'초승달 칼바람',dive:'낙하 베기',storm:'추적 낙뢰',meteor:'인장 유성',
  reset:'새 게임을 시작하면 이전 기록이 사라집니다',cancel:'취소',talk:'대화',pick:'줍기',fail:'파일을 불러오지 못했습니다',videoFail:'이 브라우저에서 영상을 재생할 수 없습니다',map:'지도',hold:'길게 눌러 연속 공격'
 }
 const en={
@@ -130,6 +131,7 @@ const en={
  descriptions:["MnO₂ nanoparticles capture oxygen to prevent oxidation of MXene ink.", "A polydopamine-decorated CuO composite memristor keeps its resistance state with the power off and also works as an artificial synapse. Return to your state three seconds ago.", "A branching graphene sensor detects even the faintest signals.", "Adding perovskite nanofillers to 3D printed PVDF produces a stronger voltage signal.", "A cherry blossom petal triboelectric nanogenerator generates its own electricity from fingertip movement."],
  blocks:"Counters",
  problems:["MXene oxidation", "Memory loss when power fails", "Hidden signals in the body", "Noise masking the signal", "Power loss"],
+ finishers:['Oxide Plunge','Frozen Time Flurry','Graphene Satellite Lances','Predicted Missile Storm','Blossom Whirl Blade'],
  spellsList:["MnO₂ Oxygen Capture", "CuO Memristor Memory", "Branching Graphene Sensing", "Perovskite PVDF Amplification", "Cherry Blossom Triboelectricity"],
  effects:["Damage {n} · Cure oxidation · Strip armor for 6 s", "Restore HP, MP and buffs · Heal {n} extra HP", "Sense for 8 s · {n}% chance of double damage", "3 homing bolts · {n} each · Clear noise", "Range 6 m · Damage {n} · Walk or roll to charge"],
  final:['You did it. The circuits of all five lands are whole again. Nature, robots and AI can live together once more.','Every grimoire you collected is a paper from our lab. Open your bag to read them again anytime.'],
@@ -143,7 +145,7 @@ const en={
  legendary:'Legendary',epic:'Epic',rare:'Rare',common:'Common',seal:'Watch to unlock {n} magic power',watch:'Watched',unlocked:'Magic power unlocked',
  cool:'Cooldown',sec:'s',paper:'This grimoire is a PPEL research paper',play:'Play research film',locked:'Locked grimoire',
  up:'Level up',dead:'Returning to the entrance',noMP:'Not enough MP',wait:'Learn this spell first',saveError:'Storage unavailable',
- sweep:'Arm sweep',rush:'Rush',acid:'Acid pools',grid:'Memory grid',quake:'Earthquake',wall:'Memory wall',spores:'Toxic spores',halo:'Mist ring',bloom:'Poison bloom',cross:'Crosstalk',pulse:'Rotating signal',beams:'Interference beams',rift:'Circuit cut',storm:'Thunderstorm',nova:'Circuit burst',
+ sweep:'Spinning sweep',rush:'Rush',crash:'Meteor slam',lava:'Lava cracks',acid:'Molten rust shells',laser:'Scan ray',shield:'Shield boomerang',wall:'Memory pillars',grid:'Memory grid',ambush:'Shadow ambush',spores:'Spore spiral',pull:'Mist vortex',bloom:'Poison bloom',missile:'Guided missiles',snipe:'Sniper beam',pulse:'Rotating laser',beams:'Interference beams',flash:'Flash cuts',gale:'Crescent gale',dive:'Diving slash',storm:'Chasing lightning',meteor:'Seal meteors',
  reset:'Starting a new journey will erase your save',cancel:'Cancel',talk:'Talk',pick:'Collect',fail:'Could not load files',videoFail:'This browser cannot play the film',map:'Map',hold:'Hold for repeated strikes'
 }
 export const strings={ko,en}

@@ -64,7 +64,7 @@ export function creature(name,boss,body,joint,shadow){
      joint.ArmL.rotation.x=-.79*sin(phase+.46)*move+.52*wind-.82*sin(PI*u)
      joint.ArmR.rotation.x=.79*sin(phase+.46)*move+.52*wind-.82*sin(PI*u)
    }else if(boss){
-     const plant=Math.abs(step)**6,arms=[joint.ArmR,joint.ArmL]
+     const plant=Math.abs(step)**6,arms=[joint.ArmR,joint.ArmL],f=o.form
      if(name==='king'){
        const lodged=o.state==='stuck'
        const lift=o.wind?ease((1-o.wind/o.windLength)*1.38)*(1-ease((.14-o.wind)/.14)):0
@@ -121,6 +121,22 @@ export function creature(name,boss,body,joint,shadow){
        joint.LegL.rotation.x=.52*step
        joint.LegR.rotation.x=-.52*step
      }
+     if(f){
+       // A special attack poses the whole body by a few numbers.
+       const {raise,strike,reach}=f
+       twist=f.spin;lean=f.lean+.03*sin(t*5);roll*=.4
+       y-=.34*f.squat;sy*=1-.17*f.squat+.05*raise
+       if(name==='king'){joint.ArmR.rotation.x=-.32-2.05*raise+.5*strike;joint.ArmL.rotation.x=-1.5*raise+.35*strike}
+       else if(name==='golem'){joint.ArmR.rotation.x=-2.5*raise-1.05*strike;joint.ArmL.rotation.x=-.42*reach}
+       else if(name==='mist'){for(let i=0;i<2;i++)arms[i].rotation.z=(i?1:-1)*(1.25*raise+.15*sin(6*t+i));joint.Veil.rotation.z=.3*sin(5*t)}
+       else if(name==='wraith'){joint.Orbit.rotation.y=t*(1.5+5*raise);joint.Orbit.rotation.x=1.25*reach;joint.Signal.visible=sin(t*34)>-.2;lean-=.3*f.recoil}
+       else if(name==='tyrant'){for(let i=0;i<2;i++){arms[i].rotation.x=-2.3*raise-.75*strike;arms[i].rotation.z=(i?1:-1)*.5*raise}joint.Tail.rotation.x=-lean*.66}
+       else if(name==='decay'){joint.ArmR.rotation.x=-2*raise-.5*strike;joint.ArmL.rotation.x=-1.3*raise-.8*reach}
+     }else{
+       if(name==='wraith')joint.Orbit.rotation.x=0
+       if(name==='tyrant')for(const arm of arms)arm.rotation.z=0
+     }
+     if(name==='golem')joint.ArmL.visible=!o.disarmed
      if(o.stagger||o.open>0){lean=.31;y+=.12;roll=.09+.044*sin(t*15);sy*=.81}
    }
    const bend=.3*impact+fall*1.58

@@ -152,8 +152,8 @@ export function director(g){
  }
  function clear(){
    burstAge=0;vfx.hidden=true;g.trail=0
-   for(const {root,mat} of ghosts){g.scene.remove(root);root.geometry.dispose();mat.dispose()}
-   ghosts.length=0
+   for(const {root,mat} of [...ghosts,...echoes]){g.scene.remove(root);root.geometry.dispose();mat.dispose()}
+   ghosts.length=echoes.length=0
  }
  function skip(){
    if(current){
@@ -196,7 +196,7 @@ export function director(g){
    c.restore()
    if(u>=1)end()
  }
- const ghosts=[]
+ const ghosts=[],echoes=[]
  function afterimage(){
    for(let j=0;j<3;j++){
      const paper=g.hero.paper
@@ -208,7 +208,21 @@ export function director(g){
      g.scene.add(root);ghosts.push({root,mat,j})
    }
  }
+ // One picture of the hero stays behind and fades.
+ function echo(color,time=.5){
+   const paper=g.hero.paper
+   const mat=new T.MeshBasicMaterial({map:paper.material.map,color,side:T.DoubleSide,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending})
+   const root=new T.Mesh(paper.geometry.clone(),mat)
+   paper.updateWorldMatrix(true,false)
+   root.applyMatrix4(g.scene.matrixWorld.clone().invert().multiply(paper.matrixWorld))
+   root.frustumCulled=false
+   g.scene.add(root);echoes.push({root,mat,time,total:time})
+ }
  function effects(dt){
+   for(let i=echoes.length-1;i>=0;i--){
+     const e=echoes[i];e.time-=dt;e.mat.opacity=.8*Math.max(0,e.time/e.total)
+     if(e.time<=0){g.scene.remove(e.root);e.root.geometry.dispose();e.mat.dispose();echoes.splice(i,1)}
+   }
    if(g.trail>0){
      g.trail=Math.max(0,g.trail-dt)
      for(const {root,mat,j} of ghosts){
@@ -227,6 +241,6 @@ export function director(g){
    if(burstAge>=1)burstAge=0
    c.restore()
  }
- return {art,afterimage,run,skip,step,effects,clear,get active(){return !!current},get progress(){return current?current.t/current.length:0},
+ return {art,afterimage,echo,run,skip,step,effects,clear,get active(){return !!current},get progress(){return current?current.t/current.length:0},
   burst(i,strong){burstAge=.001;spell=i;charged=strong;g.fx.cast(i,Number(strong)||0,g.p)}}
 }

@@ -8,6 +8,7 @@ import {dist} from './data/regions.js'
 import {aim,volley,bearing} from './combat.js'
 import {activePower} from './items.js'
 import {hues} from './spellfx.js'
+import {begin,hold} from './ultimate.js'
 export const spells=[
  {mp:8,cd:.6,icon:'arrow'},{mp:12,cd:15,icon:'rewind'},{mp:10,cd:14,icon:'eye'},
  {mp:14,cd:4,icon:'bolts'},{mp:0,cd:10,icon:'storm'}]
@@ -19,7 +20,7 @@ export function value(g,i){
 const nearest=(g,b)=>g.foes.filter(e=>e.hp>0&&!e.clone&&(!e.boss||e.seen)).sort((x,y)=>dist(x,b)-dist(y,b))[0]
 export function cast(g,i){
  const p=g.p,s=spells[i]
- if(g.finishing)return
+ if(g.finishing||g.act)return
  const b=g.boss
  if(b?.final&&b.seal>=0&&b.seal!==i){
    repel(g,b);return g.ui.toast(g.s.wrong)
@@ -30,7 +31,8 @@ export function cast(g,i){
  if(i===4&&p.charge<1)return g.ui.toast(g.s.walkCharge)
  if(p.mp<s.mp)return g.ui.toast(g.s.noMP)
  const strong=rank(p),cut=!!strong||!p.shown[i]
- const release=()=>perform(g,i,strong,cut)
+ // A finisher first plays its own scene and strikes at its high point.
+ const release=()=>strong?begin(g,i,strong,()=>perform(g,i,strong,cut)):perform(g,i,strong,cut)
  if(cut&&g.director)return g.director.run('skill',1.19,release,i)
  release()
 }
@@ -116,8 +118,8 @@ function unleash(g,i,n,level){
    e.caught=true;e.wind=e.walk=e.rise=0;e.flash=.065;e.state='caught'
    e.actor.root.scale.setScalar(.75)
  }
- g.horde?.gather(r,level)
- g.release={targets,main:main.length,level,index:1,wait:.112,record}
+ g.horde?.gather(r,level,hold[i])
+ g.release={spell:i,targets,main:main.length,level,index:1,wait:.112,record}
  for(const e of main)volley(g,e,n*(i===3?3:1),bearing(p,e),i===3?'bolt':'magic',level)
 }
 export function projectiles(g,dt){

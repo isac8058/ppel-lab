@@ -2,7 +2,7 @@ import {solids} from './solids.js'
 import {air,landscape,circuit,skyDome,lagoon,weatherfront} from './atmosphere.js'
 import {perimeter,rectangle} from './boundaries.js'
 import * as T from 'three'
-import {village,regions,clamp,at,dist,altar,arena,restored,destination} from './data/regions.js'
+import {village,lanes,homes,towers,regions,clamp,at,dist,altar,arena,restored,destination} from './data/regions.js'
 const {sin,cos,PI,hypot}=Math, C=c=>new T.Color(c)
 const fade=(n,a,b)=>T.MathUtils.smoothstep(n,a,b)
 let active=-1,surface
@@ -27,7 +27,6 @@ function terrain(x,z){
 export function buildWorld(mobile,zone=-1){
  active=zone;surface=null
  const scene=new T.Group(),town=zone<0
- const area={path:[[0,83],[0,48]],fork:[[1,68],[10,66]]}
  let seed=8058
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const pick=a=>a[Math.floor(rand()*a.length)]
@@ -71,7 +70,7 @@ export function buildWorld(mobile,zone=-1){
  function road(x,z){
    if(!town)return Math.abs(x)
    let d=Infinity
-   for(const line of [area.path,area.fork,[[-15,65],[8,65]],[[0,72],[8,61]]]){
+   for(const line of lanes){
      for(let j=1;j<line.length;j++){
        const [a,b]=line[j-1],dx=line[j][0]-a,dz=line[j][1]-b
        const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
@@ -136,7 +135,7 @@ export function buildWorld(mobile,zone=-1){
    block(x,z,2.9*k)
  }
  if(town){
- tower(...village.tower,0,1);tower(10.8,59,0,.6);tower(4,57,0,.53)
+ for(const [x,z,k] of towers)tower(x,z,0,k)
  function house(x,z,roof,forge=false){
    const y=height(x,z)
    rectangle(blocks,x,z+.1,7.26,6.32)
@@ -169,7 +168,7 @@ export function buildWorld(mobile,zone=-1){
      box(x-1.46,y+1.12,z+6,1.55,.46,.83,0x374259)
    }
  }
- house(-10,58,0x344464,true);house(-17,70,red);house(16,70,0xdb5126);house(17,48,blue);house(-11,44,0xbd4235)
+ homes.forEach(([x,z,roof],i)=>house(x,z,roof,!i))
  const [fx,fz]=village.fountain
  block(fx,fz,2.36,2.9)
  for(const [y,w,h,c] of [[.15,2.48,.3,0xa68475],[.45,2.25,.56,0xffdb97],[.74,2.06,.1,0x41ccda],[1.51,.46,1.6,cream],[2.16,1.16,.31,cream],[2.35,1.07,.12,0x55e9fa]])pole(fx,y,fz,w,h,c)
@@ -469,13 +468,13 @@ export function buildWorld(mobile,zone=-1){
      cam.lookAt(cam.parent?cam.parent.localToWorld(d):d)
      veil=0;lens=undefined
    }else{
-     const reach=o.duel?(tall?11.4:9.54):o.stage===7?(tall?9.15:8.18):tall?7.4:6.45
+     const reach=(o.duel?(tall?11.4:9.54):o.stage===7?(tall?9.15:8.18):tall?7.4:6.45)*(o.zoom||1)*(1+.05*(cam.userData.sky||0))
      const rise=cameraWalls.follow(cam,o,yaw,pitch,reach,dt)
      const pos=cam.position,h=height(o.x,o.z)
      const back=hypot(o.x-pos.x,o.z-pos.z),up=pos.y-h
      // Keep the forward direction defined even directly above the hero.
      const lead=T.MathUtils.lerp(back*(tall?.175:.37),tall?1.1:2.64,rise)
-     const look=(o.duel?(tall?2.65:3.3):o.stage===7&&o.zone===0?2.68:o.stage===7&&(o.zone===1||o.zone===3)?(tall?2.26:2.64):1.62)-(talking&&!tall?1.29:0)
+     const look=(o.duel?(tall?2.65:3.3):o.stage===7&&o.zone===0?2.68:o.stage===7&&(o.zone===1||o.zone===3)?(tall?2.26:2.64):1.62)-(talking&&!tall?1.29:0)+.3*(cam.userData.sky||0)
      const d=new T.Vector3(o.x+sin(yaw)*lead,h+look,o.z+cos(yaw)*lead)
      cam.lookAt(cam.parent?cam.parent.localToWorld(d):d)
 

@@ -1,3 +1,4 @@
+import {rank} from './special.js'
 const {sin,cos,PI}=Math
 const colors=['#ff7437','#72bcff','#55ffd1','#ffa721','#ff7bba']
 function poly(c,path,fill,stroke,width=3){
@@ -118,7 +119,12 @@ export function comic(c,g,i,t,image){
    c.fillStyle=color;c.fillText(word,0,0,max);c.restore()
  }
  if(t>.18)brush(g.s.yell,w*(tall?.34:.205),h*.194,m*.149,w*(tall?.55:.325),'white',-.21)
- if(t>.32)brush(g.s.spellsList[i],w*.5,h*.794,m*.117,w*.868,'#fff3bd',-.064)
+ if(t>.32){
+   // A finisher has its own name. The spell it grew from stands above it.
+   const strong=rank(g.p)>0
+   if(strong)brush(g.s.spellsList[i],w*.5,h*(tall?.728:.7),m*.05,w*.7,'#fff',-.064)
+   brush(strong?g.s.finishers[i]:g.s.spellsList[i],w*.5,h*.794,m*.117,w*.868,'#fff3bd',-.064)
+ }
  if(t>.78){
    c.beginPath();c.arc(x,y,(t-.78)*5*w,0,PI*2);c.strokeStyle='white';c.lineWidth=12;c.stroke()
    c.fillStyle='rgba(255,255,255,'+Math.min(1,(t-.78)*5)+')';c.fillRect(0,0,w,h)

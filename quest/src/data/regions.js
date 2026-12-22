@@ -1,14 +1,19 @@
 export const village={spawn:[0,76],sage:[1.7,69],smith:[-10,65],tower:[7,60],fountain:[-4.8,70],gate:[0,62]}
+// Roads, houses (x, z, roof) and towers (x, z, size) of the village. The world and its map share them.
+export const lanes=[[[0,83],[0,48]],[[1,68],[10,66]],[[-15,65],[8,65]],[[0,72],[8,61]]]
+export const homes=[[-10,58,0x344464],[-17,70,0xc23b24],[16,70,0xdb5126],[17,48,0x18669a],[-11,44,0xbd4235]]
+export const towers=[[...village.tower,1],[10.8,59,.6],[4,57,.53]]
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const at=([x,z])=>({x,z})
 export const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 export const entrance=[0,66],altar=[1.95,64],arena=[0,-66]
+// The first attack of each boss is its signature. The rest follow in this order.
 export const regions=[
- {card:'energy-storage',spell:'charge_arrow',boss:'king',hp:1375,kind:'slime',color:0xffbb49,attacks:['breath','acid','quake']},
- {card:'memory',spell:'memory_rewind',boss:'golem',hp:2350,kind:'bat',color:0x8ac6ff,attacks:['oblivion','grid','wall']},
- {card:'biosensor',spell:'sensing_eye',boss:'mist',hp:2630,kind:'mushroom',color:0x64f6bc,attacks:['veil','spores','bloom']},
- {card:'ai-paper',spell:'predict_bolt',boss:'wraith',hp:4500,kind:'drone',color:0xffb860,attacks:['noise','pulse','beams']},
- {card:'cherry-blossom',spell:'friction_storm',boss:'tyrant',hp:11100,kind:'wolf',color:0xff91b6,attacks:['cut','storm','nova']}
+ {card:'energy-storage',spell:'charge_arrow',boss:'king',hp:1100,kind:'slime',color:0xffbb49,attacks:['breath','crash','lava','sweep','acid']},
+ {card:'memory',spell:'memory_rewind',boss:'golem',hp:2000,kind:'bat',color:0x8ac6ff,attacks:['oblivion','laser','sweep','shield','wall','grid']},
+ {card:'biosensor',spell:'sensing_eye',boss:'mist',hp:1700,kind:'mushroom',color:0x64f6bc,attacks:['veil','ambush','spores','pull','bloom']},
+ {card:'ai-paper',spell:'predict_bolt',boss:'wraith',hp:4500,kind:'drone',color:0xffb860,attacks:['noise','missile','snipe','pulse','missile','beams']},
+ {card:'cherry-blossom',spell:'friction_storm',boss:'tyrant',hp:8000,kind:'wolf',color:0xff91b6,attacks:['cut','flash','gale','dive','storm']}
 ].map((r,i)=>({
  ...r,angle:2*Math.PI*i/5,level:3+2*i,
  mobs:[47,25,3,-19,-41].map((z,j)=>({

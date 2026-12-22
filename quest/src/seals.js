@@ -1,4 +1,4 @@
-import {dissolve} from './bodies.js'
+import {dissolve,calm} from './bodies.js'
 import {assigned} from './data/helpers.js'
 import {regions,dist} from './data/regions.js'
 import {spells} from './magic.js'
@@ -6,8 +6,9 @@ import {maxHP,maxMP} from './player.js'
 import {signature} from './signatures.js'
 import {endWave,finishRelease} from './special.js'
 import {finish} from './quests.js'
+import {cease} from './ultimate.js'
 
-export const segment=1200
+export const segment=880
 export function drawOrder(random=Math.random){
  const order=[0,1,2,3,4]
  for(let i=4;i>1;i--){
@@ -49,7 +50,7 @@ export function illusions(g,b,count){
  }
 }
 function clean(g,b){
- clearCopies(g,b)
+ clearCopies(g,b);calm(b)
  for(const h of g.hazards)g.fx.remove(h.mesh)
  g.hazards=[];b.nodes=null;b.mist=b.wind=b.showFor=b.swing=b.stagger=b.walk=b.reveal=0
  g.p.cut=g.p.forgot=g.p.oxide=0
@@ -81,7 +82,8 @@ export function sealTick(g,b,dt){
  const {p}=g,i=b.seal
  if(b.stageIndex===5)return true
  if(b.open>0){
-   b.open=Math.max(0,b.open-dt)
+   // The opening waits while the hero carries out a finisher.
+   if(!g.act)b.open=Math.max(0,b.open-dt)
    if(!b.open)sealUp(g,b,true)
    return true
  }
@@ -147,7 +149,7 @@ export function nextSeal(g,b){
 }
 export function victory(g,b){
  const {p}=g
- g.sound.endBattle()
+ g.sound.endBattle();cease(g)
  g.ui.clearNotice?.()
  clean(g,b);finishRelease(g);endWave(g);g.horde?.clear(b)
  g.director.clear()

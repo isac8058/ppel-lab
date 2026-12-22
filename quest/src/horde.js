@@ -213,13 +213,14 @@ export function horde(g){
    }
    if((last||stroke.swept>=6)&&!stroke.gale){stroke.gale=true;g.fx.ring(p,r+.8,hue(),last?.42:.3)}
  }
- // A strong spell lifts the whole crowd into a whirl around the hero.
- function gather(r,level){
+ // A finisher holds the whole crowd. It hangs in the air, stands frozen or
+ // whirls around the hero until the last beat.
+ function gather(r,level,way='whirl'){
    let n=0
    for(const u of units){
      const x=u.x-g.p.x,z=u.z-g.p.z,d=hypot(x,z)
      if(!alive(u)||d>r+2)continue
-     Object.assign(u,{state:'caught',t:0,flash:.08,orbit:Math.atan2(x,z),far:d,lift:.8+random()*2.4,want:2.4+random()*2.7,shade:colors[level]});n++
+     Object.assign(u,{state:'caught',way,t:0,flash:.08,orbit:Math.atan2(x,z),far:d,lift:.8+random()*2.4,want:2.4+random()*2.7,shade:colors[level]});n++
    }
    return n
  }
@@ -312,6 +313,12 @@ export function horde(g){
      if(d<.72&&u.state==='run'){u.x-=x/(d||1)*(.72-d);u.z-=z/(d||1)*(.72-d)}
      if(b?.hp>0&&b.seen){const q=u.x-b.x,w=u.z-b.z,e=hypot(q,w);if(e<2.1&&e){u.x+=q/e*(2.1-e);u.z+=w/e*(2.1-e)}}
      if(p.roll>.05&&d<1.15)launch(u,p.angle+(random()-.5)*1.9,.95)
+   }else if(u.state==='caught'&&u.way!=='whirl'){
+     const toss=u.way==='toss',k=1-Math.exp(-dt*(toss?9:14))
+     u.y+=((toss?u.lift*.62+.2*sin(u.t*5+u.slot):.12+.08*abs(sin(u.t*28+u.slot)))-u.y)*k
+     // Those that hang in the air drift away from the hero and out of the view.
+     if(toss){const far=max(d,3.9+.9*abs(sin(u.slot*3))),e=d>.05?d:1;u.x-=x/e*(far-d)*k;u.z-=z/e*(far-d)*k}
+     u.tilt+=((toss?.9*sin(u.slot+u.t*3):0)-u.tilt)*k;u.angle+=dt*(toss?3:0);u.vy=0
    }else if(u.state==='caught'){
      const k=1-Math.exp(-dt*5)
      u.far+=(u.want-u.far)*k;u.orbit+=dt*(7.5-u.far*.55);u.y+=(u.lift-u.y)*k
@@ -351,7 +358,7 @@ export function horde(g){
      pose.rotation.set(lean+tilt,u.angle,tilt*.4)
      // Bodies shrink away before they fill the lens, thrown ones earlier.
      const lens=hypot(u.x-eye.x,ground+y-eye.y,u.z-eye.z)
-     s*=max(.001,min(1,alive(u)?(lens-1.5)/2.6:(lens-2.8)/4.6))
+     s*=max(.001,min(1,alive(u)?(lens-1.5)/2.6:u.state==='caught'&&u.way==='toss'?(lens-4.4)/5:(lens-2.8)/4.6))
      const wide=s/Math.sqrt(sy)
      pose.scale.set(wide,s*sy,wide);pose.updateMatrix();f.body.setMatrixAt(f.count,pose.matrix)
      const hot=u.state==='bite'&&u.wind>0

@@ -97,7 +97,7 @@ export function cutout(name,{map,size,views},weapon){
    frame=solve(o,t,Math.max(.01,root.scale.x))
    if(hero&&o.roll>0){tuckSkeleton(o,frame);tuckMount(o,frame,root.scale.x)}
    root.position.set(o.x,height(o.x,o.z),o.z)
-   root.rotation.y=frame.g.heading
+   root.rotation.y=frame.g.heading+(o.whirl||0)
    shadow.position.x=frame.J.pelvis.x;shadow.position.z=frame.J.pelvis.z
    if(hero)sword.equip(o,t)
  }

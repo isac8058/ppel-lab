@@ -94,7 +94,7 @@ export function display(g,r){
      gl_FragColor=vec4(c,1.);}`
  })
  for(const pass of [base,shaft,bloom,grade,new OutputPass(),new FXAAPass()])composer.addPass(pass)
- let level,seconds,count,lastScene,shadowFrame=0
+ let level,seconds,count,lastScene,shadowFrame=0,still=0
  const waves=[],point=new T.Vector3()
  function resize(){
    const ratio=Math.min(devicePixelRatio,g.mobile?1.5:2)*(g.mobile?[1,.81,.72,.67][level]:[1,.85,.72,.72][level])
@@ -147,7 +147,9 @@ export function display(g,r){
    u.contrast.value=look.contrast;u.sat.value=look.sat;u.edge.value=look.edge
    if(world&&g.boss?.seal===4)u.tint.value.multiplyScalar(.44)
    u.shock.value=Math.min(1,(g.shock||0)*4)
-   u.focus.value=world&&g.trail>0?Math.min(1,g.trail*5):0
+   // Cold light covers the picture while a finisher holds time still.
+   still+=((world&&g.halt?1:0)-still)*(1-Math.exp(-dt*16))
+   u.focus.value=Math.max(still>.01?still:0,world&&g.trail>0?Math.min(1,g.trail*5):0)
    u.fringe.value=world?Math.min(.036,.026*(g.trauma||0)**2+.03*u.focus.value):0
    view(dt,world)
    // Reuse the depth map for a few frames on a slow phone. Keep all
