@@ -1,37 +1,30 @@
 # CLAUDE.md — PPEL Lab Website
 
-Single-page lab website (`index.html`, all CSS/JS inline) served by GitHub Pages at
+Single-page lab website (`index.html` with `assets/home/`) served by GitHub Pages at
 https://isac8058.github.io/ppel-lab/. Merges to `main` auto-deploy in ~1 minute.
 
 ## Critical: the owner's device reports reduced motion
 
 The site owner's Windows/Chrome reports `prefers-reduced-motion: reduce` (OS "show
-animations" is off, likely unknowingly). Any animation gated only on that media query
-or on the JS `REDUCED` flag will look **completely frozen** on their machine, and they
-will report the effect as "not working". This caused a long debugging saga (PRs #29–#37).
+animations" is off, likely unknowingly). Motion gated only on that media query looks
+**completely frozen** on their machine and gets reported as "not working" (PRs #29–#37).
+The homepage therefore keeps moving under that setting; the visible pause button in the
+header is the only stop. Do not add such a gate. Test both contexts.
 
-Rules that must survive future edits:
+## Homepage (particle design, v2026.12.24-1)
 
-- Nothing in the hero script (`assets/hero-interface.js`) is gated on
-  `prefers-reduced-motion`; do not add such a gate. The only stop is the visible
-  `.hero-motion` pause button.
-- The hero keeps a **self-heal detector** (end of `assets/hero-interface.js`): every 1s it
-  compares the computed transform of `.hero-scene`; if it has not changed and no frame was
-  drawn for 900ms, it swaps the rAF loop for a 33ms `setInterval` driver (rAF gets
-  throttled by battery/efficiency modes). It stands down while the user has paused, the
-  stage is off screen or the tab is hidden. Do not remove it.
-
-## Hero 3D architecture
-
-- Markup in `index.html`, styles in `assets/hero-immersive.css`, motion in
-  `assets/hero-interface.js`. `.hero-interface` > `.hero-stage` (`perspective:1200px`) >
-  `.hero-scene` (`preserve-3d`), holding the `.hero-art` images (light at
-  `translateZ(-8px)`, dark at `translateZ(0)`) and the `canvas.hero-signals` particles at
-  `translateZ(26px)`.
-- The rAF `draw()` loop writes `.hero-scene` `style.transform` (slow drift plus pointer
-  tilt on fine pointers) and repaints the particles.
-- The earlier watercolor hero (`.hero--cover`, `.hero-sway`, `ANIM`/`REDUCED` flags,
-  PRs #29–#37) is gone; older notes that mention it no longer apply.
+- `index.html` and everything in `assets/home/` are **build output** (minified). Do not edit
+  them by hand. The source (sections, engine, shapes, `content.json`, `build.py`, design and
+  contract notes, checks) is kept outside this repository; the lab's Claude memory has the path.
+  Rebuild, copy `site/index.html` and `site/assets/home/` here, and bump `VERSION` in `build.py`.
+- One WebGL2 particle field runs through the page and changes shape per section. Without
+  WebGL2 the page shows still pictures from `assets/home/still/`.
+- Dark is the default; the header button switches to light. Both languages live in
+  `data-en` / `data-ko`. Saved keys: `ppel-lang`, `ppel-theme`, `ppel-motion`, `ppel-music`.
+- The first screen asks "game or homepage". `?view=classic` skips it (used by `quest/`).
+- `image/`, `Video/research/v8/`, `assets/quest/`, `quest/` and `game.html` are used as before.
+- The previous design is in the git history (last commit before this one: 817d0cc). The old
+  `tests/*film*` and `tests/equipment-smoke.mjs` read the previous markup and no longer apply.
 
 ## Conventions
 
@@ -68,33 +61,3 @@ Rules that must survive future edits:
   autopilot plays through the `window.__ink` debug hook, checks normal + reduced-motion
   contexts, touch, keyboard, mouse, pause, game over, and writes screenshots to
   `$OUT_DIR`).
-
-## Section rhythm and reveal (v2026.10.28-2; at-a-glance removed v2026.12.09-1)
-
-- Reveal-on-scroll uses the Web Animations API (`revealEls` / `io` in the main script), not CSS
-  transitions, so it also plays on the owner's reduced-motion machine. The old global
-  `*{animation-duration:.001ms;transition-duration:.001ms}` reduced-motion rule was removed on
-  purpose (owner chose visible motion, 2026-10-28); only smooth scrolling is turned off there.
-- The `#glance` "At a glance / PPEL on one screen" bento after `#welcome` was removed on the owner's
-  order (v2026.12.09-1), together with its CSS and number-sync script. Do not bring it back;
-  `#welcome` is now followed directly by `#research`.
-- Folding: publications show 8, patents 6, alumni 0 until the fold button; the year filter
-  unfolds publications. Equipment groups are click/keyboard accordions (first open).
-- Big outline section numbers (`.rh-num`) are still added by script, but the design layer below
-  hides them (v2026.12.08-1); section numbers now come from a CSS counter on `.sec-head .eyebrow::before`.
-
-## Design layer (v2026.12.08-1)
-
-- The original inline CSS and `assets/hero-immersive.css` (pulled in with `@import ... layer(legacy)`)
-  sit in `@layer legacy`. The redesign is the unlayered `<style id="nx-layer">` at the end of `<head>`.
-  Unlayered rules beat layered ones whatever their specificity, so restyle by adding rules to
-  `nx-layer`, not by raising specificity in the legacy block. An `!important` inside the legacy layer
-  still beats everything unlayered.
-- `<script id="nx-js">` at the end of `<body>` marks the menu item of the section in view
-  (`aria-current`) and runs the theme toggle through a View Transition (circular reveal); the
-  original theme handler still does the switch.
-- Reading progress bar: `body::before` with `animation-timeline: scroll(root)` inside `@supports`.
-- Header becomes a floating pill once `header.scrolled`; hero headline is `--nx-hero`
-  (`clamp(40px,5.8vw,88px)`); publications, patents and simulation papers are ruled rows with full
-  titles (no line clamp) at every width.
-- There is no separate build step: edit `nx-layer` in `index.html` directly.
