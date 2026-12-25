@@ -1,4 +1,4 @@
-# PPEL research films v8 (current homepage edition, 2026.12.18)
+# PPEL research films v8 (previous homepage edition, 2026.12.18, replaced by v9 on 2026.12.25, still used by quest)
 
 Ten films, two per research card, each in separate Korean and English versions with narration and WebVTT captions. 1920x1080, H.264 and AAC, faststart.
 
