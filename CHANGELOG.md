@@ -1,6 +1,7 @@
 ## v2026.12.25-1 — 2026-12-25
 
 - 연구 홍보영상 10편을 v9로 교체. 논문 한 편을 48~50초짜리 3D 연출 장면으로 소개함. 한국어판과 영어판의 길이가 같음. 카드의 제목, 작은 그림, 포스터, 자막 파일, 길이 표시를 새 영상에 맞춤. 새 제목과 자막에 쓰인 글자를 담아 홈페이지 글꼴 파일을 다시 만듦. 파일은 Video/research/v9, v8 파일은 그대로 둠. 게임(quest)은 v8 영상을 그대로 씀.
+- 쓰지 않는 연구 홍보영상 v2부터 v7까지(239개, 591 MB)를 main에서 내림(교수님 승인). 새 영상을 더하면 GitHub Pages 게시 한도 1 GB를 넘기 때문. 파일은 git 기록에 남아 있음. 이 폴더를 읽던 옛 대본(scripts의 assemble-cherry-action, assemble-cherry-anime, render-anime-endcards)과 옛 시험(tests의 research-captions, research-films-static)은 앞 커밋에서만 돎.
 
 ## v2026.12.22-3 — 2026-12-22
 
