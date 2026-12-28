@@ -16,9 +16,7 @@ description: PPEL 홈페이지(index.html)와 퀘스트 게임(quest/), Ink Runn
 3. 바꾼 곳에 따라 더 본다.
    1. index.html과 assets/home은 빌드 결과물이라 여기서 손으로 고치지 않는다(CLAUDE.md). 새로 빌드해 넣은 판이면 한국어와 영어, 밝은 화면과 어두운 화면을 보고 빌드 도장(vYYYY.MM.DD-N)이 올라갔는지 본다.
    2. quest. 고친 장면까지 실제로 들어가 본다. 시험 도구는 quest/_dev/test, 기준은 quest/README.md의 마지막 회차에 있다.
-   3. game.html. `node tests/game-smoke.mjs`를 돌리고 아래 4번을 본다.
-4. tests 폴더의 시험은 2026-12-29 main(638079a)에서 실패한다. 홈페이지가 새 구조로 바뀌기 전에 쓴 것이라 이 실패는 새 고장이 아니다.
-   1. game-smoke.mjs는 게임 부분은 맞고 홈페이지에 끼운 게임을 찾는 부분에서 멈춘다. 고쳐서 통과하면 이 줄을 지운다.
-   2. equipment-smoke.mjs, design-polish.cjs, research-film-state.cjs, research-films-static.cjs, research-captions.cjs는 옛 화면을 읽으므로 돌리지 않는다.
+   3. game.html. `node tests/game-smoke.mjs`를 돌린다. 1분쯤 걸리고 마지막 줄이 SMOKE TEST PASSED여야 한다. 홈페이지의 게임 카드 두 장도 함께 본다.
+4. tests 폴더의 equipment-smoke.mjs, design-polish.cjs, research-film-state.cjs, research-films-static.cjs, research-captions.cjs는 홈페이지가 새 구조로 바뀌기 전의 옛 화면을 읽으므로 돌리지 않는다. 2026-12-29 main(638079a)에서도 실패하며 새 고장이 아니다.
 5. main에 병합하면 1분쯤 뒤 공개 홈페이지에 바로 나간다. 병합은 연구실 책임자가 그 PR을 승인한 뒤에만 한다.
 6. 못 돌린 점검은 못 돌렸다고 적고 이유를 붙인다. 돌리지 않은 것을 통과로 적지 않는다.
