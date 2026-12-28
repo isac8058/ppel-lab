@@ -11,7 +11,7 @@ animations" is off, likely unknowingly). Motion gated only on that media query l
 The homepage therefore keeps moving under that setting; the visible pause button in the
 header is the only stop. Do not add such a gate. Test both contexts.
 
-## Homepage (nature design, v2026.12.28-1)
+## Homepage (nature design, v2026.12.28-2)
 
 - `index.html` and everything in `assets/home/` are **build output** (minified). Do not edit
   them by hand. The source (sections, engine, `content.json`, `build.py`, checks) is kept outside
@@ -22,8 +22,14 @@ header is the only stop. Do not add such a gate. Test both contexts.
   the screen its two films play on (`assets/home/reel/<film>-<lang>.mp4`, short silent cuts of the
   v9 films). Clicking a screen opens the full film from `Video/research/v9/` with sound.
   Without WebGL2 or JavaScript the page shows still pictures and plain film cards.
+- The first screen has four seasons (0 spring to 3 winter, `data-season` on the root). A first visit
+  plays the spring film and then turns to the season of the date; each later visit starts from the
+  next season; staying a minute turns to the next one; the four buttons fix a season. Pictures of a
+  season (`assets/home/garden/*-s1..3.webp`, `assets/home/open/last-*-s1..3.webp`) load only when it
+  is shown. `?season=N` fixes one for testing.
 - Day is white paper, night is dark green. Both languages live in `data-en` / `data-ko`.
-  Saved keys: `ppel-lang`, `ppel-theme`, `ppel-opening`, `ppel-music`.
+  Saved keys: `ppel-lang`, `ppel-theme`, `ppel-opening`, `ppel-music`,
+  `ppel-season`.
 - Music is off until the visitor turns it on (`assets/home/music/bgm-day.mp3`, `bgm-night.mp3`,
   made for this site).
 - `image/`, `Video/research/v9/`, `assets/quest/`, `quest/` and `game.html` are used as before.
