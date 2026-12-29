@@ -113,15 +113,22 @@ const moving = async (page) => {
   check('home-reduced-motion: first screen keeps moving', pct > 3, `only ${pct.toFixed(2)} % of the pixels changed in 1.5 s`);
 };
 const quest = async (page) => {
-  const ready = await page.waitForSelector('#start', { state: 'visible', timeout: 60000 }).then(() => true, () => false);
-  check('quest: title screen with its start button', ready, 'no visible #start after 60 s');
+  // Opened with the light picture (?q=low): without a GPU the rich one is timed, found too slow, and the page opens a second time.
+  // Still about a minute or more in software rendering, under 30 s on a real GPU. A key press skips the opening film.
+  const t0 = Date.now();
+  const skip = setInterval(() => page.keyboard.press('Enter').catch(() => {}), 5000);
+  const ready = await page.waitForFunction(() => !document.getElementById('turn') && document.querySelector('#title #story')?.offsetWidth > 0,
+    null, { timeout: 170000, polling: 500 }).then(() => true, () => false);
+  clearInterval(skip);
+  check('quest: title screen with its start button', ready, 'the opening is not over or #story is not visible after 170 s');
+  console.log(`INFO quest: title screen after ${Math.round((Date.now() - t0) / 1000)} s`);
 };
 const PC = { viewport: { width: 1280, height: 800 } };
 await Promise.all([
   open('home-desktop', '/', PC, 2500, home('home-desktop')),
   open('home-reduced-motion', '/?open=done', { ...PC, reducedMotion: 'reduce' }, 2500, moving),
   open('home-phone', '/', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 2500, home('home-phone')),
-  open('quest', '/quest/', { viewport: { width: 1280, height: 720 } }, 1500, quest),
+  open('quest', '/quest/?q=low', { viewport: { width: 1280, height: 720 } }, 1500, quest),
 ]);
 await browser.close(); server.close();
 console.log(`INFO screenshots: ${OUT}`);

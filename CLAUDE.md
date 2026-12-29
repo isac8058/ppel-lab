@@ -32,8 +32,10 @@ header is the only stop. Do not add such a gate. Test both contexts.
   `ppel-season`.
 - Music is off until the visitor turns it on (`assets/home/music/bgm-day.mp3`, `bgm-night.mp3`,
   made for this site).
-- `image/`, `Video/research/v9/`, `assets/quest/`, `quest/` and `game.html` are used as before.
-  `quest/` still plays the films in `Video/research/v8/`, so keep that folder until the new game ships.
+- `image/`, `Video/research/v9/`, `assets/quest/` and `game.html` are used as before.
+- `quest/` holds the built PPEL Quest (one small robot knight as the hero, five lands). It is build output:
+  the source, models and build script live on the owner's PC, not in this repository. Replace the folder
+  as a whole, and keep the Credits panel. It plays the films in `Video/research/v9/`.
 - The previous design is in the git history (last commit before this one: 6effe00). The old
   `tests/*film*` and `tests/equipment-smoke.mjs` read earlier markup and no longer apply.
 
