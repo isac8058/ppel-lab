@@ -1,10 +1,11 @@
-// Headless smoke test for game.html (Ink Runner) and its embed on the homepage.
+// Headless smoke test for game.html (Ink Runner) and the two game cards on the homepage (#game).
 // Usage:  node tests/game-smoke.mjs            (screenshots go to $OUT_DIR or the OS temp dir)
 // Needs Playwright: a local `playwright` package, or the global install under /opt/node22.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const require = createRequire(import.meta.url);
@@ -13,8 +14,8 @@ try { ({ chromium } = require('playwright')); }
 catch { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const URL = pathToFileURL(join(HERE, '..', 'game.html')).href;
-const INDEX = pathToFileURL(join(HERE, '..', 'index.html')).href;
+const ROOT = join(HERE, '..');
+const URL = pathToFileURL(join(ROOT, 'game.html')).href;
 const OUT = process.env.OUT_DIR || join(tmpdir(), 'ink-runner-shots');
 mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -56,8 +57,26 @@ const PILOT = `
 `;
 const jump = px => `(() => { const G = window.__ink.G; G.dist += ${px}; G.spawnX += ${px}; for (const o of G.objs) o.x += ${px}; })()`;
 
+// The homepage fetches its pictures, which file:// does not allow, so it is served from a small local server.
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+const FRAME = '/__frame.html';   // a bare page that holds the game in a frame, for the embed=1 checks
+async function serve() {
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent(req.url.split('?')[0]);
+    if (path === FRAME) { res.writeHead(200, { 'content-type': MIME['.html'] }).end('<iframe src="game.html?lang=en&embed=1" style="width:1000px;height:640px;border:0"></iframe>'); return; }
+    const file = join(ROOT, path.endsWith('/') ? path + 'index.html' : path);
+    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'content-length': statSync(file).size });
+    createReadStream(file).pipe(res);
+  });
+  await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+  return { server, base: `http://127.0.0.1:${server.address().port}` };
+}
+
 async function run() {
-  const browser = await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  const launch = opts => chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),...opts});
+  const browser = await launch();
   // external requests (fonts, CDN CSS) are aborted so the pages never wait on the network; fallbacks render instead
   const newCtx = async opts => { const c = await browser.newContext(opts); await c.route(/^https?:\/\//, r => r.abort()); return c; };
   const errors = [];
@@ -169,46 +188,24 @@ async function run() {
   await page.screenshot({ path: `${OUT}/10-phone-portrait-menu.png` });
   await D.close();
 
-  // ---------- homepage: Game tab, poster, embedded play ----------
-  const E = await newCtx({ viewport: { width: 1280, height: 800 } });
+  // ---------- game inside a frame (embed=1) ----------
+  const { server, base } = await serve();
+  const E = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await E.route(u => u.origin !== base, r => r.abort());
   page = await E.newPage(); hook(page);
-  await page.goto(INDEX); await sleep(1200);
-  S.home = {};
-  S.home.navTab = await page.evaluate(() => { const a = document.querySelector('#navlinks a[href="#game"]'); return a ? a.textContent.trim() : null; });
-  S.home.links = await page.evaluate(() => [...document.querySelectorAll('.game-link')].map(a => a.getAttribute('href')));
-  await page.click('#navlinks a[href="#game"]'); await sleep(1200);
-  S.home.sectionTopAfterTab = await page.evaluate(() => Math.round(document.getElementById('game').getBoundingClientRect().top));
-  await page.evaluate(() => document.getElementById('arcadeFrame').scrollIntoView({ block: 'center' })); await sleep(1000);
-  await page.screenshot({ path: `${OUT}/11-home-game-poster.png` });
-  await page.click('#arcadePlay'); await sleep(1500);
+  await page.goto(base + FRAME);
   const frame = page.frames().find(f => f.url().includes('game.html'));
-  S.home.iframeSrc = frame ? frame.url().split('/').pop() : null;
-  if (frame) {
-    await frame.waitForFunction(() => window.__ink && window.__ink.G.state === 'menu', null, { timeout: 8000 });
-    S.home.embed = await frame.evaluate(() => ({
-      lang: document.documentElement.lang,
-      embedClass: document.body.classList.contains('embed'),
-      homeLinksHidden: [...document.querySelectorAll('.foot a[data-i="home"]')].every(a => getComputedStyle(a).display === 'none'),
-      linksTop: [...document.querySelectorAll('a[href]')].every(a => a.target === '_top')
-    }));
-    await frame.click('#bStart'); await frame.evaluate(PILOT); await sleep(2500);
-    S.home.embedPlay = await frame.evaluate(() => ({ state: window.__ink.G.state, score: window.__ink.G.score, dist_m: Math.floor(window.__ink.G.dist / 100) }));
-    await page.screenshot({ path: `${OUT}/12-home-game-playing.png` });
-  }
-  S.home.barShown = await page.evaluate(() => document.getElementById('arcadeBar').classList.contains('on'));
-  await page.click('#langBtn'); await sleep(200);
-  S.home.ko = await page.evaluate(() => ({ navTab: document.querySelector('#navlinks a[href="#game"]').textContent.trim(), links: [...document.querySelectorAll('.game-link')].map(a => a.getAttribute('href')) }));
+  await frame.waitForFunction(() => window.__ink && window.__ink.G.state === 'menu', null, { timeout: 8000 });
+  S.embed = await frame.evaluate(() => ({
+    lang: document.documentElement.lang,
+    embedClass: document.body.classList.contains('embed'),
+    homeLinksHidden: [...document.querySelectorAll('.foot a[data-i="home"]')].every(a => getComputedStyle(a).display === 'none'),
+    linksTop: [...document.querySelectorAll('a[href]')].every(a => a.target === '_top')
+  }));
+  await frame.click('#bStart'); await frame.evaluate(PILOT); await sleep(2500);
+  S.embedPlay = await frame.evaluate(() => ({ state: window.__ink.G.state, score: window.__ink.G.score, dist_m: Math.floor(window.__ink.G.dist / 100) }));
+  await page.screenshot({ path: `${OUT}/11-embed-playing.png` });
   await E.close();
-
-  // phone homepage: Play navigates to the full game page
-  const F = await newCtx({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  page = await F.newPage(); hook(page);
-  await page.goto(INDEX); await sleep(1000);
-  await page.evaluate(() => document.getElementById('arcadeFrame').scrollIntoView({ block: 'center' })); await sleep(1000);
-  await page.screenshot({ path: `${OUT}/13-home-game-phone.png` });
-  await page.tap('#arcadePlay'); await sleep(1500);
-  S.home.phoneNav = page.url().split('/').pop();
-  await F.close();
 
   // ---------- language parameter ----------
   const Gc = await newCtx({ viewport: { width: 1280, height: 720 }, locale: 'ko-KR' });
@@ -219,16 +216,92 @@ async function run() {
   S.langParam = { noParamKoLocale: l1, ko: l2, enEmbed: l3 };
   await Gc.close();
 
+  // ---------- homepage: the two game cards, in both languages ----------
+  // Quest goes to quest/ in the same tab, Ink Runner opens game.html in a new tab; both carry the site language.
+  const homeCards = async (name, shot, opts) => {
+    const ctx = await homeBrowser.newContext(opts);
+    await ctx.route(u => u.origin !== base, r => r.abort());
+    const p = await ctx.newPage(); hook(p);
+    const R = S.home[name] = {};
+    const press = sel => opts.hasTouch ? p.tap(sel, { timeout: 15000 }) : p.click(sel, { timeout: 15000 });
+    await p.goto(base + '/?open=done');
+    if (!opts.isMobile) {   // the phone keeps the tabs behind its menu button
+      await press('#navlinks a[href="#game"]');
+      R.tabOpensSection = await p.waitForFunction(() => { const r = document.getElementById('game').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > innerHeight / 2; }, null, { timeout: 8000 }).then(() => true, () => false);
+    }
+    for (const lang of ['en', 'ko']) {
+      if (lang === 'ko') { await press('#langBtn'); await p.waitForFunction(() => document.documentElement.lang === 'ko', null, { timeout: 8000 }); }
+      await p.evaluate(() => document.querySelector('#game .gm-prints').scrollIntoView({ block: 'center', behavior: 'instant' }));
+      // shown = faded in, inside the screen, with its picture loaded
+      const shown = sel => p.waitForFunction(sel => {
+        const a = document.querySelector(sel); if (!a) return false;
+        const r = a.getBoundingClientRect(), img = [...a.querySelectorAll('img')].find(i => i.getBoundingClientRect().width > 0);
+        return a.checkVisibility({ visibilityProperty: true }) && +getComputedStyle(a).opacity > .95 && r.width > 100 && r.height > 100
+          && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !!img && img.complete && img.naturalWidth > 0;
+      }, sel, { timeout: 10000 }).then(() => true, () => false);
+      const L = R[lang] = { questShown: await shown('#game a.gm-go'), inkShown: await shown('#game a.gm-ink') };
+      Object.assign(L, await p.evaluate(() => {
+        const at = sel => document.querySelector(sel)?.getAttribute('href') ?? null;
+        return { cards: document.querySelectorAll('#game a.gm-print').length, quest: at('#game a.gm-go'), ink: at('#game a.gm-ink'),
+          tab: document.querySelector('#navlinks a[href="#game"]')?.textContent.trim() ?? null };
+      }));
+      await p.screenshot({ path: `${OUT}/${shot}-home-cards-${name}-${lang}.png` });
+      // press the Ink Runner card: a new tab must open, the homepage must stay, and the game must really run
+      const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), press('#game a.gm-ink')]);
+      if (tab) {
+        hook(tab); await tab.waitForLoadState();
+        L.opened = tab.url().replace(base, '');
+        const ready = await tab.waitForFunction(() => window.__ink && window.__ink.G.state === 'menu', null, { timeout: 8000 }).then(() => true, () => false);
+        if (ready) {
+          await (opts.hasTouch ? tab.tap('#bStart') : tab.click('#bStart')); await tab.evaluate(PILOT);
+          await tab.waitForFunction(() => window.__ink.G.dist > 300, null, { timeout: 15000 }).catch(() => {});
+          L.game = await tab.evaluate(() => ({ lang: document.documentElement.lang, state: window.__ink.G.state, dist_m: Math.floor(window.__ink.G.dist / 100) }));
+        }
+        await tab.close();
+      }
+      L.homeStays = new RegExp('^/(\\?|#|$)').test(p.url().slice(base.length));
+    }
+    await ctx.close();
+  };
+  const homeBrowser = await launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });   // the page draws with WebGL2
+  S.home = {};
+  const PC = { viewport: { width: 1280, height: 800 } };
+  await Promise.all([
+    homeCards('pc', 12, PC),
+    homeCards('pcReducedMotion', 13, { ...PC, reducedMotion: 'reduce' }),
+    homeCards('phone', 14, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  ]);
+  await homeBrowser.close(); server.close();
+
   await browser.close();
   console.log(JSON.stringify(S, null, 2));
   console.log('screenshots:', OUT);
   console.log('ERRORS:', errors.length ? errors : 'none');
-  const ok = S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.late.score > 0 && S.overState === 'over'
+  // Homepage: name every mismatch, so a wrong card says which screen and language it was.
+  const homeBad = [];
+  for (const [name, R] of Object.entries(S.home)) {
+    const want = (what, got, exp) => { if (got !== exp) homeBad.push(`${name} ${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(exp)}`); };
+    if (name !== 'phone') want('Game tab opens the section', R.tabOpensSection, true);
+    for (const [lang, label] of [['en', 'Game'], ['ko', '게임']]) {
+      const L = R[lang];
+      want(`${lang} tab label`, L.tab, label);
+      want(`${lang} number of cards`, L.cards, 2);
+      want(`${lang} Quest card shown`, L.questShown, true);
+      want(`${lang} Ink Runner card shown`, L.inkShown, true);
+      want(`${lang} Quest address`, L.quest, `quest/?lang=${lang}`);
+      want(`${lang} Ink Runner address`, L.ink, `game.html?lang=${lang}`);
+      want(`${lang} Ink Runner opens a new tab`, L.opened, `/game.html?lang=${lang}`);
+      want(`${lang} homepage stays open`, L.homeStays, true);
+      want(`${lang} game language`, L.game?.lang, lang);
+      want(`${lang} game runs`, L.game?.state === 'playing' && L.game.dist_m > 0, true);
+    }
+  }
+  console.log('HOMEPAGE:', homeBad.length ? homeBad : 'ok');
+  const ok = homeBad.length === 0 && S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.late.score > 0 && S.overState === 'over'
     && S.reducedMotion.menuAnimates && S.reducedMotion.dist_m > 0
     && S.keyboard.movedUp && S.mouse.printingWhileHeld && !S.mouse.printingAfterRelease && S.touch.hold.printing && !S.touch.released.printing
-    && S.home.navTab === 'Game' && S.home.embed && S.home.embed.embedClass && S.home.embed.homeLinksHidden && S.home.embedPlay && S.home.embedPlay.state === 'playing'
-    && S.home.barShown && S.home.ko.navTab === '게임' && S.home.ko.links.every(h => h === 'game.html?lang=ko')
-    && S.home.phoneNav === 'game.html?lang=en' && S.langParam.noParamKoLocale === 'en' && S.langParam.ko === 'ko' && S.langParam.enEmbed === 'en/true'
+    && S.embed.lang === 'en' && S.embed.embedClass && S.embed.homeLinksHidden && S.embed.linksTop && S.embedPlay.state === 'playing' && S.embedPlay.dist_m > 0
+    && S.langParam.noParamKoLocale === 'en' && S.langParam.ko === 'ko' && S.langParam.enEmbed === 'en/true'
     && errors.length === 0;
   console.log(ok ? 'SMOKE TEST PASSED' : 'SMOKE TEST FAILED');
   process.exit(ok ? 0 : 1);
