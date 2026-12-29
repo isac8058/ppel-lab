@@ -35,7 +35,9 @@ header is the only stop. Do not add such a gate. Test both contexts.
 - `image/`, `Video/research/v9/`, `assets/quest/` and `game.html` are used as before.
 - `quest/` holds the built PPEL Quest (one small robot knight as the hero, five lands). It is build output:
   the source, models and build script live on the owner's PC, not in this repository. Replace the folder
-  as a whole, and keep the Credits panel. It plays the films in `Video/research/v9/`.
+  as a whole, and keep the Credits panel (on the pause screen). A new visitor sees a short story (`#tale`)
+  and then plays the first land at once. There is no title screen and no town. Experience gives levels, and each
+  level lets the player pick one of three skills. Every boss asks its puzzle in its second and third stage.
 - The previous design is in the git history (last commit before this one: 6effe00). The old
   `tests/*film*` and `tests/equipment-smoke.mjs` read earlier markup and no longer apply.
 
