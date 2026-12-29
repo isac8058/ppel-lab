@@ -33,6 +33,7 @@ header is the only stop. Do not add such a gate. Test both contexts.
 - Music is off until the visitor turns it on (`assets/home/music/bgm-day.mp3`, `bgm-night.mp3`,
   made for this site).
 - `image/`, `Video/research/v9/`, `assets/quest/` and `game.html` are used as before.
+- `google313b21a2f0af2ea0.html` proves ownership to Google Search Console. Never rename, edit or delete it.
 - `research/`, `ko/research/`, `assets/topics/` and `sitemap.xml` are **build output** too: seven research topic
   pages in English and Korean plus their index, static HTML that reads without JavaScript. The source is
   `topics/topics.py` (text, numbers checked against the abstracts), `topics/topics.css` and `topics/build_topics.py`,
