@@ -57,18 +57,21 @@ header is the only stop. Do not add such a gate. Test both contexts.
 - Standalone single-file canvas game (`/ppel-lab/game.html`). It shares nothing with
   `index.html` except the colour tokens and the logo-mark SVG; editing it does not
   require the index build-stamp bump unless `index.html` itself changes.
-- On the homepage it is the `Game` nav tab → `#game` section (`.arcade`): an SVG poster
-  with a `Play here` button that injects an `<iframe src="game.html?lang=<site lang>&embed=1">`
-  (phones navigate to the full page instead), plus a footer `Navigate` link. All site
-  links to the game carry class `game-link`; `applyLang()` rewrites their `?lang=`.
+- On the homepage the `Game` nav tab leads to the `#game` section, which holds two cards
+  (`a.gm-print`). The Quest card (`.gm-go`) goes to `quest/` in the same tab. The Ink Runner card
+  (`.gm-ink`) opens `game.html` in a new tab, on PC and phone alike. Their addresses carry the site
+  language: `data-href-en` / `data-href-ko` end in `?lang=en` / `?lang=ko`, and the language button
+  switches `href` between them. The game is no longer embedded in the homepage.
 - Query params: `lang=ko|en` overrides the saved language (default is English, not the
-  browser locale); `embed=1` sets `body.embed` (links get `target=_top`, the
-  "back to PPEL+" links are hidden).
+  browser locale); `embed=1` is for showing the game inside a frame (the homepage does not use
+  it now): it sets `body.embed` (links get `target=_top`, the "back to PPEL+" links are hidden).
 - Its animation is a plain rAF loop that is **never gated on `prefers-reduced-motion`**
   (the owner's machine reports reduced motion, see above) — keep it that way.
 - UI strings live in the `STR` table (ko/en); `localStorage` keys are prefixed
   `ppel-ink-runner:` (best score, language, mute).
 - Smoke test: `node tests/game-smoke.mjs` (headless Chromium via Playwright; an in-page
   autopilot plays through the `window.__ink` debug hook, checks normal + reduced-motion
-  contexts, touch, keyboard, mouse, pause, game over, and writes screenshots to
-  `$OUT_DIR`).
+  contexts, touch, keyboard, mouse, pause, game over, and `embed=1` in a frame). It then serves
+  the homepage locally and checks both cards in English and Korean on a PC, a reduced-motion PC
+  and a phone, pressing the Ink Runner card until the game runs in its new tab. Takes about a
+  minute, ends with `SMOKE TEST PASSED`, and writes screenshots to `$OUT_DIR`.
