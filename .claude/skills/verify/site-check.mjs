@@ -71,7 +71,7 @@ async function open(name, url, ctxOpts, settle, body) {
     await page.goto(base + url, { waitUntil: 'load', timeout: 45000 });
     await page.waitForTimeout(settle);
     await body(page);
-    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    await page.screenshot({ path: path.join(OUT, `${name}.png`), timeout: 120000 }); // software rendering of the game can take over 30 s
   } catch (e) { check(`${name}: opens`, false, String(e.message).split('\n')[0]); }
   check(`${name}: no script error`, errors.length === 0, [...new Set(errors)].slice(0, 3).join(' || '));
   check(`${name}: no missing file on this site`, missing.length === 0, [...new Set(missing)].slice(0, 5).join(', '));
@@ -114,14 +114,13 @@ const moving = async (page) => {
 };
 const quest = async (page) => {
   // Opened with the light picture (?q=low): without a GPU the rich one is timed, found too slow, and the page opens a second time.
-  // Still about a minute or more in software rendering, under 30 s on a real GPU. A key press skips the opening film.
+  // A new visitor sees the short story first, then the page goes straight into the first land, without a title and without a press.
   const t0 = Date.now();
-  const skip = setInterval(() => page.keyboard.press('Enter').catch(() => {}), 5000);
-  const ready = await page.waitForFunction(() => !document.getElementById('turn') && document.querySelector('#title #story')?.offsetWidth > 0,
+  check('quest: the opening story is there', await page.evaluate(() => !!document.querySelector('#tale p')), 'no #tale on the page');
+  const ready = await page.waitForFunction(() => document.body.classList.contains('road') && !document.body.classList.contains('boot') && document.querySelector('#hud')?.offsetWidth > 0,
     null, { timeout: 170000, polling: 500 }).then(() => true, () => false);
-  clearInterval(skip);
-  check('quest: title screen with its start button', ready, 'the opening is not over or #story is not visible after 170 s');
-  console.log(`INFO quest: title screen after ${Math.round((Date.now() - t0) / 1000)} s`);
+  check('quest: the first land is played at once', ready, 'the first land is not there after 170 s');
+  console.log(`INFO quest: in the first land after ${Math.round((Date.now() - t0) / 1000)} s`);
 };
 const PC = { viewport: { width: 1280, height: 800 } };
 await Promise.all([
