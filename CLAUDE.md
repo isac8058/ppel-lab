@@ -33,6 +33,10 @@ header is the only stop. Do not add such a gate. Test both contexts.
 - Music is off until the visitor turns it on (`assets/home/music/bgm-day.mp3`, `bgm-night.mp3`,
   made for this site).
 - `image/`, `Video/research/v9/`, `assets/quest/` and `game.html` are used as before.
+- `research/`, `ko/research/`, `assets/topics/` and `sitemap.xml` are **build output** too: seven research topic
+  pages in English and Korean plus their index, static HTML that reads without JavaScript. The source is
+  `topics/topics.py` (text, numbers checked against the abstracts), `topics/topics.css` and `topics/build_topics.py`,
+  next to the homepage source. Run `build_topics.py` after `build.py` so the stamp and `lastmod` match.
 - `quest/` holds the built PPEL Quest (one small robot knight as the hero, five lands). It is build output:
   the source, models and build script live on the owner's PC, not in this repository. Replace the folder
   as a whole, and keep the Credits panel (on the pause screen). A new visitor sees a short story (`#tale`)
