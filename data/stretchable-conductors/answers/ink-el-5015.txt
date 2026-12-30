@@ -1,0 +1,16 @@
+# How much does the resistance of Agfa Orgacon EL-5015 PEDOT:PSS ink change when it is stretched?
+
+This set holds 4 values from 1 source. Repeated stretching, read while stretched, R/R0 runs from about 1.27 (Agfa Orgacon EL-5015 PEDOT:PSS ink on Mondi thermoplastic polyurethane, 10 % strain) to about 1.4 (Agfa Orgacon EL-5015 PEDOT:PSS ink on Mondi thermoplastic polyurethane, 10 % strain) in 2 values. Repeated stretching, reading state not found, R/R0 is 3 at 30 % strain (Agfa Orgacon EL-5015 PEDOT:PSS ink on Mondi thermoplastic polyurethane). A strain limit (stretchability, failure or break point) is given as about 2 % in Agfa Orgacon EL-5015 PEDOT:PSS ink on Silpuran 2030 silicone rubber.
+
+R/R0 is the resistance divided by the initial resistance. Compare two rows only when strain, cycles, reading state and the kind of resistance (line or sheet) agree. Rows here were stretched along the line, or the source does not state another direction. "Not found" means that we did not find it in the source text.
+
+| Conductor | Substrate | Strain | Cycles | Read while | R/R0 | Initial value | Conductor thickness | Length mm | Width mm | Terminals | Line shape | Cover layer | Note | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Agfa Orgacon EL-5015 PEDOT:PSS ink | Mondi thermoplastic polyurethane | 10 % | 1 (first cycle) | stretched | about 1.27 | around 3.5–4 kΩ (resistance) | 2.2 µm | 30 | 2.2 | not found | straight | not found | Figure 3F shows that this is the first peak. | https://doi.org/10.3389/fmats.2021.688133 (Page 9) |
+| Agfa Orgacon EL-5015 PEDOT:PSS ink | Mondi thermoplastic polyurethane | 10 % | 5 | stretched | about 1.4 | around 3.5–4 kΩ (resistance) | 2.2 µm | 30 | 2.2 | not found | straight | not found | Figure 3F shows that this is the fifth peak. | https://doi.org/10.3389/fmats.2021.688133 (Page 9, Figure 3F) |
+| Agfa Orgacon EL-5015 PEDOT:PSS ink | Mondi thermoplastic polyurethane | 30 % | 5 | not found | 3 | around 3.5–4 kΩ (resistance) | 2.2 µm | 30 | 2.2 | not found | straight | not found | The number of cycles comes from the test protocol of the paper. | https://doi.org/10.3389/fmats.2021.688133 (Page 9) |
+| Agfa Orgacon EL-5015 PEDOT:PSS ink | Silpuran 2030 silicone rubber | about 2 % | 1 or first | stretched | strain limit | not found | not found | 30 | 2 | not found | straight | not found |  | https://doi.org/10.3389/fmats.2021.688133 (Page 7, Supplementary Figure 8D) |
+
+Across the whole set, 238 of the 392 values are written in the text, captions or tables of the sources. Rows marked read from the figure were read from a plot by two AI models that did not see each other, and are stored only where both readings agreed. The plus or minus number in the note is the reading error in units of R/R0. Where a figure differs from the text by more than 5 %, the note gives our reading of the figure. Checked 2026-12-30.
+
+All values and conditions are in https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.json
