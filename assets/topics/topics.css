@@ -1,7 +1,7 @@
-@font-face{font-family:"PPEL Display";font-weight:500;font-display:swap;src:url(paperlogy-5medium.woff2?v=f65a1254) format("woff2")}
-@font-face{font-family:"PPEL Text";font-weight:400;font-display:swap;src:url(pretendard-regular.woff2?v=c3adad4e) format("woff2")}
-@font-face{font-family:"PPEL Text";font-weight:500;font-display:swap;src:url(pretendard-medium.woff2?v=9b97c4b0) format("woff2")}
-@font-face{font-family:"PPEL Text";font-weight:600;font-display:swap;src:url(pretendard-semibold.woff2?v=03e7ba91) format("woff2")}
+@font-face{font-family:"PPEL Display";font-weight:500;font-display:swap;src:url(paperlogy-5medium.woff2?v=cbb84f55) format("woff2")}
+@font-face{font-family:"PPEL Text";font-weight:400;font-display:swap;src:url(pretendard-regular.woff2?v=560f20c9) format("woff2")}
+@font-face{font-family:"PPEL Text";font-weight:500;font-display:swap;src:url(pretendard-medium.woff2?v=4618fb13) format("woff2")}
+@font-face{font-family:"PPEL Text";font-weight:600;font-display:swap;src:url(pretendard-semibold.woff2?v=fdf5c69a) format("woff2")}
 :root{
 color-scheme:light;
 --paper:#fff;--paper2:#f5f9f5;--ink:#18231d;--ink2:#4a5850;--leaf:#2c6a48;--bloom:#b8486e;--line:rgba(24,35,29,.13);--line2:rgba(24,35,29,.34);
