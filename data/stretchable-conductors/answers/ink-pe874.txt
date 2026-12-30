@@ -1,0 +1,15 @@
+# How much does the resistance of DuPont PE874 silver ink change when it is stretched?
+
+This set holds 3 values from 2 sources. Single stretch, read while stretched, R/R0 is 5 at 35 % strain (DuPont PE874 silver flake ink on Polyethylene terephthalate (PET)). Repeated stretching, read while stretched, R/R0 runs from 4.4 (DuPont PE874 silver flake ink on Polyimide, 15 % strain) to 5.58 (DuPont PE874 silver flake ink on Thermoplastic polyurethane (TE-11C), 15 % strain) in 2 values.
+
+R/R0 is the resistance divided by the initial resistance. Compare two rows only when strain, cycles, reading state and the kind of resistance (line or sheet) agree. Rows here were stretched along the line, or the source does not state another direction. "Not found" means that we did not find it in the source text.
+
+| Conductor | Substrate | Strain | Cycles | Read while | R/R0 | Initial value | Conductor thickness | Length mm | Width mm | Terminals | Line shape | Cover layer | Note | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DuPont PE874 silver flake ink | Polyimide | 15 % | 1 (first cycle) | stretched | 4.4 | not found | 10 µm | not found | 2 | 4 | U-shaped line | not found | Cycled between 5 and 15 % strain (10 ± 5 %). Highest ratio in cycle 1. Gauge length 30 mm. | https://doi.org/10.1021/acsanm.4c05133 (Electrical Resistance Measurements and Rates of Resistance Increase) |
+| DuPont PE874 silver flake ink | Polyethylene terephthalate (PET) | 35 % | 1 or first | stretched | 5 | 2.8 Ω (resistance) | 11.8 µm | 72 | 2 | 4 | straight | not found |  | https://doi.org/10.1016/j.mtla.2020.100642 (Page 9) |
+| DuPont PE874 silver flake ink | Thermoplastic polyurethane (TE-11C) | 15 % | 1 (first cycle) | stretched | 5.58 | not found | 10 µm | not found | 2 | 4 | U-shaped line | not found | Cycled between 5 and 15 % strain (10 ± 5 %). Highest ratio in cycle 1. Gauge length 15 mm. | https://doi.org/10.1021/acsanm.4c05133 (Electrical Resistance Measurements and Rates of Resistance Increase) |
+
+Across the whole set, 238 of the 392 values are written in the text, captions or tables of the sources. Rows marked read from the figure were read from a plot by two AI models that did not see each other, and are stored only where both readings agreed. The plus or minus number in the note is the reading error in units of R/R0. Where a figure differs from the text by more than 5 %, the note gives our reading of the figure. Checked 2026-12-30.
+
+All values and conditions are in https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.json

@@ -38,6 +38,11 @@ header is the only stop. Do not add such a gate. Test both contexts.
   pages in English and Korean plus their index, static HTML that reads without JavaScript. The source is
   `topics/topics.py` (text, numbers checked against the abstracts), `topics/topics.css` and `topics/build_topics.py`,
   next to the homepage source. Run `build_topics.py` after `build.py` so the stamp and `lastmod` match.
+- `data/stretchable-conductors/`, `ko/data/stretchable-conductors/` and `llms.txt` are **build output**: the printed
+  electronics data store (values of resistance under strain, with conditions and sources), read only. The values come from
+  the store folder on the owner's PC; the pages come from `store/build_store.py` next to the homepage source. Answer texts
+  are `.txt`, not `.md`, because Pages (Jekyll) would also render every `.md` as a second page. Run `build_store.py` after
+  `build.py`, then `build_topics.py` keeps its addresses in `sitemap.xml`. Never change a value by hand here.
 - `quest/` holds the built PPEL Quest (one small robot knight as the hero, five lands). It is build output:
   the source, models and build script live on the owner's PC, not in this repository. Replace the folder
   as a whole, and keep the Credits panel (on the pause screen). A new visitor sees a short story (`#tale`)

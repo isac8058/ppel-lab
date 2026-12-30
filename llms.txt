@@ -1,0 +1,12 @@
+# PPEL, Printability for Printed Electronics Lab
+
+> Printed electronics research group of Professor Sooman Lim at Jeonbuk National University, Jeonju, Korea.
+
+## Data
+
+- [Resistance of printed stretchable conductors under strain](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/llms.txt): 392 measured values from 66 papers and 1 maker data sheet, with test conditions and sources
+
+## Research topics
+
+- [Research topics](https://isac8058.github.io/ppel-lab/research/): seven topics with measured results and papers
+- [Homepage](https://isac8058.github.io/ppel-lab/): members, publications, patents and equipment

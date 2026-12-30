@@ -1,0 +1,51 @@
+# Printed electronics data store
+
+> Measured values from printed electronics papers and maker data sheets, collected with the test conditions so that an assistant does not have to open each paper. First field: resistance of printed stretchable conductors under strain.
+
+238 of the 392 values are written in the text, captions or tables of the sources. The other 154 are not written there. They were read from a plot by two AI models that did not see each other, and only those where both readings agreed are stored. In the JSON file these have rr0.obtained set to 'read from the figure', and figure_check.tolerance is the reading error in units of R/R0. 199 of the values from the text were compared with a figure or a table of the same paper. 175 agree within 5 %. 24 differ by more, 21 of them with our reading in figure_check.value and the others described in note. A null condition was not found in the source text. Compare two ratios only when strain_percent, cycles, read_state, the strain direction and rr0.of are known and match. The label 'along the line or not stated' means that the source gives no other direction. Records of kind 'conduction lost' or 'strain limit' give a strain and no ratio.
+
+## Answers
+
+- [How much does the resistance of printed stretchable conductors change at about 10 % strain?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-10.txt): 40 values, 11 sources
+- [How much does the resistance of printed stretchable conductors change at about 20 % strain?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-20.txt): 40 values, 13 sources
+- [How much does the resistance of printed stretchable conductors change at about 30 % strain?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-30.txt): 12 values, 10 sources
+- [How much does the resistance of printed stretchable conductors change at about 50 % strain?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-50.txt): 52 values, 22 sources
+- [How much does the resistance of printed stretchable conductors change at about 100 % strain?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-100.txt): 67 values, 25 sources
+- [How much does the resistance of printed stretchable conductors change at 200 % strain and above?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-200.txt): 68 values, 21 sources
+- [How much does the resistance of DuPont PE874 silver ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-pe874.txt): 3 values, 2 sources
+- [How much does the resistance of DuPont PE872 silver ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-pe872.txt): 5 values, 1 source
+- [How much does the resistance of DuPont 5025 silver ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-dupont-5025.txt): 2 values, 2 sources
+- [How much does the resistance of CI-1036 silver ink (ECM, EMS) change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-ci-1036.txt): 26 values, 3 sources
+- [How much does the resistance of Henkel LOCTITE ECI 1010 silver ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-eci-1010.txt): 2 values, 1 source
+- [How much does the resistance of Inktec TEC-PA-060 silver ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-tec-pa-060.txt): 1 value, 1 source
+- [How much does the resistance of Dycotec DM-SIP-2002 silver paste change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-dm-sip-2002.txt): 2 values, 1 source
+- [How much does the resistance of NovaCentrix Metalon HPS-FG32 silver ink on knitted fabric change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-hps-fg32.txt): 2 values, 1 source
+- [How much does the resistance of Agfa Orgacon EL-5015 PEDOT:PSS ink change when it is stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/ink-el-5015.txt): 4 values, 1 source
+- [How much does the resistance of conductors printed on thermoplastic polyurethane (TPU) change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/substrate-tpu.txt): 98 values, 18 sources
+- [How much does the resistance of conductors printed on silicone rubber such as PDMS change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/substrate-silicone.txt): 125 values, 24 sources
+- [How much does the resistance of conductors printed on textile change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/substrate-textile.txt): 24 values, 8 sources
+- [How much does the resistance of conductors printed on hydrogel change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/substrate-hydrogel.txt): 10 values, 1 source
+- [How much does the resistance of printed silver flake or particle conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-silver-flake-or-particle.txt): 164 values, 25 sources
+- [How much does the resistance of conductors printed from silver complex ink change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-silver-from-a-complex-ink.txt): 4 values, 1 source
+- [How much does the resistance of printed silver nanowire conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-silver-nanowire.txt): 17 values, 4 sources
+- [How much does the resistance of printed liquid metal conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-liquid-metal.txt): 115 values, 26 sources
+- [How much does the resistance of printed carbon conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-carbon.txt): 26 values, 6 sources
+- [How much does the resistance of printed PEDOT:PSS conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-pedot-pss.txt): 10 values, 5 sources
+- [How much does the resistance of printed copper conductors change when stretched?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/conductor-copper.txt): 11 values, 2 sources
+- [How much resistance is left after release from 50 % strain or more?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/released-after-50.txt): 40 values, 17 sources
+- [How much does the resistance (R/R0) change after 10,000 cycles or more?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/cycles-10000.txt): 12 values, 8 sources
+- [How does a cover layer change the resistance under strain? Papers that measured lines with and without one](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/cover-layer.txt): 50 values, 5 sources
+- [How do straight and wavy lines differ under strain? Papers that measured both](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/line-shape.txt): 59 values, 5 sources
+- [How does the line width change the resistance under strain? Papers that measured more than one width](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/line-width.txt): 71 values, 8 sources
+- [At what strain do printed stretchable conductors fail or stop conducting?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/strain-limit.txt): 23 values, 8 sources
+- [How does the resistance of a printed line change when it is stretched perpendicular to its length?](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/answers/across-the-line.txt): 22 values, 4 sources
+
+## Data
+
+- [All values as JSON](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.json): 392 values, 66 papers, 1 data sheet, with conditions and sources
+- [All values as CSV](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.csv): one row per value, without the reading errors, which are in the JSON file
+
+## Pages for people
+
+- [English](https://isac8058.github.io/ppel-lab/data/stretchable-conductors/): all questions, data files and how the values were collected
+- [Korean](https://isac8058.github.io/ppel-lab/ko/data/stretchable-conductors/): search by strain, conductor and substrate

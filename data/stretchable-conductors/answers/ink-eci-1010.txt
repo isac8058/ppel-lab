@@ -1,0 +1,14 @@
+# How much does the resistance of Henkel LOCTITE ECI 1010 silver ink change when it is stretched?
+
+This set holds 2 values from 1 source. Single stretch, read while stretched, R/R0 is 7.516 at 5 % strain (Henkel LOCTITE ECI 1010 silver flake ink on thermoplastic polyurethane). Conduction was lost at 10 % in Henkel LOCTITE ECI 1010 silver flake ink on thermoplastic polyurethane.
+
+R/R0 is the resistance divided by the initial resistance. Compare two rows only when strain, cycles, reading state and the kind of resistance (line or sheet) agree. Rows here were stretched along the line, or the source does not state another direction. "Not found" means that we did not find it in the source text.
+
+| Conductor | Substrate | Strain | Cycles | Read while | R/R0 | Initial value | Conductor thickness | Length mm | Width mm | Terminals | Line shape | Cover layer | Note | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Henkel LOCTITE ECI 1010 silver flake ink | thermoplastic polyurethane | 5 % | 1 or first | stretched | 7.516 | 3.1 Ω (resistance) | not found | 100 | 1.5 | not found | straight | not found |  | https://doi.org/10.3390/ma12183036 (Table, Table 1) |
+| Henkel LOCTITE ECI 1010 silver flake ink | thermoplastic polyurethane | 10 % | 1 or first | stretched | conduction lost | 3.1 Ω (resistance) | not found | 100 | 1.5 | not found | straight | not found | Conductive at 5 %, broken at 10 %. | https://doi.org/10.3390/ma12183036 (3. Results and Discussion) |
+
+Across the whole set, 238 of the 392 values are written in the text, captions or tables of the sources. Rows marked read from the figure were read from a plot by two AI models that did not see each other, and are stored only where both readings agreed. The plus or minus number in the note is the reading error in units of R/R0. Where a figure differs from the text by more than 5 %, the note gives our reading of the figure. Checked 2026-12-30.
+
+All values and conditions are in https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.json

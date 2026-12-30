@@ -1,0 +1,17 @@
+# How much does the resistance of DuPont PE872 silver ink change when it is stretched?
+
+This set holds 5 values from 1 source. Single stretch, read while stretched, ratio of sheet resistances, R/R0 runs from 1.5 (DuPont PE872 silver ink on PDMS, Sylgard184, 2 % strain) to 14 (DuPont PE872 silver ink on PDMS, Sylgard184, 10 % strain) in 5 values. Rows marked sheet resistance give the ratio of sheet resistances, which is a different number from the ratio of line resistances.
+
+R/R0 is the resistance divided by the initial resistance. Compare two rows only when strain, cycles, reading state and the kind of resistance (line or sheet) agree. Rows here were stretched along the line, or the source does not state another direction. "Not found" means that we did not find it in the source text.
+
+| Conductor | Substrate | Strain | Cycles | Read while | R/R0 | Initial value | Conductor thickness | Length mm | Width mm | Terminals | Line shape | Cover layer | Note | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DuPont PE872 silver ink | PDMS, Sylgard184 | 2 % | 1 or first | stretched | 1.5 (sheet resistance) | 0.4 Ω/sq (sheet resistance) | 14 µm | not found | not found | not found | not found | not found |  | https://doi.org/10.3390/s17051175 (4. Measurement Results and Discussion, Figure 11b) |
+| DuPont PE872 silver ink | PDMS, Sylgard184 | 4 % | 1 or first | stretched | 1.75 (sheet resistance) | 0.4 Ω/sq (sheet resistance) | 14 µm | not found | not found | not found | not found | not found |  | https://doi.org/10.3390/s17051175 (4. Measurement Results and Discussion, Figure 11b) |
+| DuPont PE872 silver ink | PDMS, Sylgard184 | 6 % | 1 or first | stretched | 2.5 (sheet resistance) | 0.4 Ω/sq (sheet resistance) | 14 µm | not found | not found | not found | not found | not found |  | https://doi.org/10.3390/s17051175 (4. Measurement Results and Discussion, Figure 11b) |
+| DuPont PE872 silver ink | PDMS, Sylgard184 | 8 % | 1 or first | stretched | 6 (sheet resistance) | 0.4 Ω/sq (sheet resistance) | 14 µm | not found | not found | not found | not found | not found |  | https://doi.org/10.3390/s17051175 (4. Measurement Results and Discussion, Figure 11b) |
+| DuPont PE872 silver ink | PDMS, Sylgard184 | 10 % | 1 or first | stretched | 14 (sheet resistance) | 0.4 Ω/sq (sheet resistance) | 14 µm | not found | not found | not found | not found | not found |  | https://doi.org/10.3390/s17051175 (4. Measurement Results and Discussion, Figure 11b) |
+
+Across the whole set, 238 of the 392 values are written in the text, captions or tables of the sources. Rows marked read from the figure were read from a plot by two AI models that did not see each other, and are stored only where both readings agreed. The plus or minus number in the note is the reading error in units of R/R0. Where a figure differs from the text by more than 5 %, the note gives our reading of the figure. Checked 2026-12-30.
+
+All values and conditions are in https://isac8058.github.io/ppel-lab/data/stretchable-conductors/stretch.json
