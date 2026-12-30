@@ -1,37 +1,53 @@
 WEBVTT
 
 1
-00:00:05.267 --> 00:00:08.517
-The films touch, pull apart, and make electricity.
+00:00:00.733 --> 00:00:07.647
+These films make electricity when pressed and released. Which one gives the highest voltage?
 
 2
-00:00:08.933 --> 00:00:12.383
-Same plastic. Add crystal powder, then bake.
+00:00:08.533 --> 00:00:16.913
+Electrons cross on contact. As the film leaves, current flows in a wire. It works like static electricity.
 
 3
-00:00:17.400 --> 00:00:18.780
-This time, hotter.
+00:00:17.200 --> 00:00:26.153
+Plastic film gave 80 volts. We mixed in crystal powder, printed a film, and baked it at 80 degrees.
 
 4
-00:00:22.267 --> 00:00:25.070
-Same force, about five times the voltage.
+00:00:26.467 --> 00:00:31.500
+Same force, about 179 volts, more than double.
 
 5
-00:00:25.333 --> 00:00:28.093
-Burnt? No. The crystals changed shape.
+00:00:31.800 --> 00:00:38.020
+Next, a hotter bake, at 150 degrees. It turns black, as if burnt.
 
 6
-00:00:29.133 --> 00:00:32.383
-More molecules lined up. More charge moved.
+00:00:38.967 --> 00:00:44.643
+Yet it gave 392 volts, about five times the first voltage.
 
 7
-00:00:32.867 --> 00:00:36.650
-Eighteen thousand hits later, the voltage had barely changed.
+00:00:44.967 --> 00:00:50.607
+It is not burnt. Heat changed the crystal shape and deepened the color.
 
 8
-00:00:40.200 --> 00:00:43.707
-On a robot hand, different objects gave different signals.
+00:00:51.000 --> 00:00:57.467
+With crystal powder and baking, more molecules line up, and more electrons cross over.
 
 9
-00:00:44.533 --> 00:00:47.927
+00:00:58.933 --> 00:01:02.513
+After 18,000 presses, the voltage barely changed.
+
+10
+00:01:02.867 --> 00:01:05.233
+Pressure lit 200 LEDs.
+
+11
+00:01:05.533 --> 00:01:11.247
+On a robot hand, gripping a cup, a can or an orange gave different signals.
+
+12
+00:01:12.267 --> 00:01:16.010
+The goal ahead is wearable devices powered by movement.
+
+13
+00:01:18.267 --> 00:01:21.660
 PPEL Lab, Jeonbuk National University.
