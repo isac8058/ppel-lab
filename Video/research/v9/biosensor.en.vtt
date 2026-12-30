@@ -1,37 +1,45 @@
 WEBVTT
 
 1
-00:00:06.200 --> 00:00:09.567
-In cancer cells, DNA has fewer of these tiny marks.
+00:00:00.167 --> 00:00:07.207
+The DNA in our bodies has tiny marks on it, shown here as sky blue dots.
 
 2
-00:00:11.533 --> 00:00:15.347
-To measure them, catch them. Pencil lead gets just a few.
+00:00:09.700 --> 00:00:16.670
+In cancer cells, these marks become fewer. So we built a sensor that measures how many there are.
 
 3
-00:00:15.667 --> 00:00:17.757
-The pencil lead takes a dip.
+00:00:17.967 --> 00:00:24.033
+First, we have to catch the DNA. Only a little of it sticks to pencil lead.
 
 4
-00:00:17.867 --> 00:00:20.293
-Voltage up, voltage down, voltage up.
+00:00:25.103 --> 00:00:29.873
+We dipped the lead in liquid and raised and lowered the voltage.
 
 5
-00:00:20.467 --> 00:00:22.277
-Pencils come from trees.
+00:00:30.300 --> 00:00:34.867
+The surface peeled off, and out came graphene shaped like trees.
 
 6
-00:00:23.733 --> 00:00:25.720
-This tree came from pencil lead.
+00:00:35.660 --> 00:00:41.420
+Graphene is a very thin carbon sheet. This tree is smaller than a hair is wide.
 
 7
-00:00:26.667 --> 00:00:30.770
-This graphene holds more of the marked DNA than pencil lead.
+00:00:43.000 --> 00:00:51.040
+Many branches give DNA many places to stick. DNA without marks passes by. DNA with marks gets caught.
 
 8
-00:00:31.500 --> 00:00:36.100
-Graphene on paper could tell normal cell DNA from cancer cell DNA.
+00:00:52.533 --> 00:01:00.093
+We put this graphene on a small electrode printed on paper. When DNA sticks, the electrical signal changes.
 
 9
-00:00:42.833 --> 00:00:46.227
+00:01:00.693 --> 00:01:09.617
+We tested DNA from normal human cells and human cancer cells, and the signals were different. The result shows up on a phone.
+
+10
+00:01:16.567 --> 00:01:21.360
+The goal ahead is a small paper strip that looks for signs of cancer.
+
+11
+00:01:22.633 --> 00:01:26.027
 PPEL Lab, Jeonbuk National University.

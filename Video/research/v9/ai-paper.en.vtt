@@ -1,37 +1,53 @@
 WEBVTT
 
 1
-00:00:03.267 --> 00:00:05.840
-The plug is out. The light comes on.
+00:00:00.967 --> 00:00:07.053
+Step on and off this panel to make electricity. It uses hanji, traditional Korean paper.
 
 2
-00:00:08.633 --> 00:00:12.433
-Hanji and Teflon touch, let go, and make electricity.
+00:00:07.333 --> 00:00:11.400
+The plug is out. Lift a foot, and the light comes on.
 
 3
-00:00:13.067 --> 00:00:16.427
-Thick hanji, thin hanji. We compared the two.
+00:00:11.800 --> 00:00:19.967
+Under the floor, hanji faces a Teflon film. When the two touch, electrons cross over to the Teflon.
 
 4
-00:00:17.733 --> 00:00:19.663
-The thin one made more power.
+00:00:20.467 --> 00:00:26.750
+When they part, current flows through a wire to the light. It works like static electricity.
 
 5
-00:00:20.900 --> 00:00:23.417
-Swap feet. Thin is still brighter.
+00:00:27.400 --> 00:00:34.673
+Which hanji makes more electricity? We compared thick, dense paper with thin paper full of tiny holes.
 
 6
-00:00:27.867 --> 00:00:32.520
-The stage is pretend. We really lit 143 LEDs.
+00:00:37.733 --> 00:00:40.383
+The thin one made more electricity.
 
 7
-00:00:33.133 --> 00:00:36.300
-72,000 presses. Still stable.
+00:00:40.767 --> 00:00:43.867
+Swap feet, and the thin one is still brighter.
 
 8
-00:00:37.467 --> 00:00:41.483
-With signals from inside a shoe, machine learning predicted foot health.
+00:00:46.333 --> 00:00:52.003
+The stage is pretend, but our lab really lit 143 LEDs.
 
 9
-00:00:42.800 --> 00:00:46.090
+00:00:53.467 --> 00:00:56.793
+After 72,000 presses, it was still stable.
+
+10
+00:00:57.800 --> 00:01:04.280
+Inside a shoe, it gives a signal at each step. A damp shoe changes the signal.
+
+11
+00:01:05.233 --> 00:01:10.933
+An AI trained on these signals predicted foot health with about 96 percent accuracy.
+
+12
+00:01:12.333 --> 00:01:17.243
+The goal ahead is a health monitor that makes its own power, with no battery.
+
+13
+00:01:18.333 --> 00:01:21.727
 PPEL Lab, Jeonbuk National University.
