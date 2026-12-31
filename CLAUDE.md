@@ -66,26 +66,33 @@ header is the only stop. Do not add such a gate. Test both contexts.
   timed screenshots.
 - The owner communicates in Korean; reply in Korean.
 
-## game.html (Ink Runner arcade)
+## game.html (Sandwich Press)
 
-- Standalone single-file canvas game (`/ppel-lab/game.html`). It shares nothing with
-  `index.html` except the colour tokens and the logo-mark SVG; editing it does not
-  require the index build-stamp bump unless `index.html` itself changes.
+- Standalone canvas game (`/ppel-lab/game.html`, pictures in `assets/game/sandwich-*.webp`). It shares nothing with
+  `index.html`; editing it does not require the index build-stamp bump unless `index.html` itself changes.
 - On the homepage the `Game` nav tab leads to the `#game` section, which holds two cards
-  (`a.gm-print`). The Quest card (`.gm-go`) goes to `quest/` in the same tab. The Ink Runner card
-  (`.gm-ink`) opens `game.html` in a new tab, on PC and phone alike. Their addresses carry the site
-  language: `data-href-en` / `data-href-ko` end in `?lang=en` / `?lang=ko`, and the language button
-  switches `href` between them. The game is no longer embedded in the homepage.
+  (`a.gm-print`). The Quest card (`.gm-go`) goes to `quest/` in the same tab. The Sandwich Press card
+  (`.gm-ink`, the class name is from the former game) opens `game.html` in a new tab, on PC and phone alike. Their
+  addresses carry the site language: `data-href-en` / `data-href-ko` end in `?lang=en` / `?lang=ko`, and the language
+  button switches `href` between them. The game is no longer embedded in the homepage.
 - Query params: `lang=ko|en` overrides the saved language (default is English, not the
-  browser locale); `embed=1` is for showing the game inside a frame (the homepage does not use
-  it now): it sets `body.embed` (links get `target=_top`, the "back to PPEL+" links are hidden).
+  browser locale); `t=<metres>` is a challenge; `embed=1` is for showing the game inside a frame (the homepage does not
+  use it now): it sets `body.embed` (links get `target=_top`, the "back to PPEL+" links are hidden).
 - Its animation is a plain rAF loop that is **never gated on `prefers-reduced-motion`**
-  (the owner's machine reports reduced motion, see above) — keep it that way.
-- UI strings live in the `STR` table (ko/en); `localStorage` keys are prefixed
-  `ppel-ink-runner:` (best score, language, mute).
-- Smoke test: `node tests/game-smoke.mjs` (headless Chromium via Playwright; an in-page
-  autopilot plays through the `window.__ink` debug hook, checks normal + reduced-motion
-  contexts, touch, keyboard, mouse, pause, game over, and `embed=1` in a frame). It then serves
-  the homepage locally and checks both cards in English and Korean on a PC, a reduced-motion PC
-  and a phone, pressing the Ink Runner card until the game runs in its new tab. Takes about a
-  minute, ends with `SMOKE TEST PASSED`, and writes screenshots to `$OUT_DIR`.
+  (the owner's machine reports reduced motion, see above). Keep it that way.
+- The idea is the owner's: a first-time player must understand it at once, so the lab's screen printing makes a sandwich.
+  One button. A wooden screen swings over the tower and crosses the middle every second beat (`swing(t)`, four tempo
+  sections, 60 seconds). Pressing lowers it and the squeegee moves for as long as the press lasts: a longer press gives a
+  thicker layer, the gold band is best, past the end it bursts (two layers fly off, height x0.8, three energy cells lost).
+  A press beside the middle cuts off what hangs over. There is no game over.
+- Exact and thick layers fill eight energy cells; with a full gauge the next press is a print rush (16 layers while it is
+  held). Height grows by a ratio, from 3 cm past a cat, a tower and the clouds to the Moon (`LM`, real values).
+  Do not add shops, missions or menus without being asked.
+- After a print the frame is locked for `LOCK` seconds; without it two thumbs in turn never have to aim. The press keeps its
+  own delay (`G.p.d`), so the gold band on the screen and the judgement use the same clock.
+- Outlined words are cached (`word()`): stroking letters at a new size in every frame halves the frame rate of a phone.
+  On slow devices the picture steps down by itself (`qual`); the rules never change.
+- `window.__sand` holds the test hooks: `auto = 'top'|'good'|'mid'|'low'|'tap'` plays in the real loop and `sim(name)` plays a
+  whole minute at once. After any change to rules or speeds run `node tests/game-smoke.mjs` (about a minute; the last line must
+  be SMOKE TEST PASSED).
+- Saved keys: `ppel-sandwich:s1`, `ppel-sandwich:lang`, `ppel-sandwich:mute`.

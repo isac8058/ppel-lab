@@ -1,6 +1,6 @@
 ---
 name: verify
-description: PPEL 홈페이지(index.html)와 퀘스트 게임(quest/), Ink Runner(game.html)를 고친 뒤 끝났다고 말하기 전에 돌리는 점검. 화면, 스타일, 스크립트, 게임, 이미지, 영상 경로를 바꿨으면 반드시 사용.
+description: PPEL 홈페이지(index.html)와 퀘스트 게임(quest/), 샌드위치 인쇄소(game.html)를 고친 뒤 끝났다고 말하기 전에 돌리는 점검. 화면, 스타일, 스크립트, 게임, 이미지, 영상 경로를 바꿨으면 반드시 사용.
 ---
 
 # 홈페이지와 게임 점검
