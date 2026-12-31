@@ -1,4 +1,4 @@
-// Headless smoke test for game.html (Ink Runner) and the two game cards on the homepage (#game).
+// Headless smoke test for game.html (Sandwich Press) and the two game cards on the homepage (#game).
 // Usage:  node tests/game-smoke.mjs            (screenshots go to $OUT_DIR or the OS temp dir)
 // Needs Playwright: a local `playwright` package, the folder in $PLAYWRIGHT_DIR, or the global install under /opt/node22.
 // With only the Python package installed, $PLAYWRIGHT_DIR is its playwright/driver/package folder.
@@ -17,14 +17,15 @@ catch { ({ chromium } = require(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/n
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const URL = pathToFileURL(join(ROOT, 'game.html')).href;
-const OUT = process.env.OUT_DIR || join(tmpdir(), 'ink-runner-shots');
+const OUT = process.env.OUT_DIR || join(tmpdir(), 'sandwich-press-shots');
 mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// The game has its own simple players (window.__ink.auto = 'top' | 'mid' | 'low'); they steer the real head in the real loop.
-const PILOT = `window.__ink.auto = 'top'`;
-const G = (page, expr) => page.evaluate(`(() => { const K = window.__ink, G = K.G, IN = K.IN; return ${expr}; })()`);
-const until = (page, expr, timeout = 15000) => page.waitForFunction(`(() => { const G = window.__ink.G; return ${expr}; })()`, null, { timeout }).then(() => true, () => false);
+// The game has its own simple players (window.__sand.auto = 'top' | 'good' | 'mid' | 'low' | 'tap'); they press and let go in the real loop.
+const PILOT = `window.__sand.auto = 'top'`;
+const G = (page, expr) => page.evaluate(`(() => { const K = window.__sand, G = K.G, IN = K.IN; return ${expr}; })()`);
+const until = (page, expr, timeout = 15000) => page.waitForFunction(`(() => { const K = window.__sand, G = K.G; return ${expr}; })()`, null, { timeout }).then(() => true, () => false);
+const MIDDLE = "G.mode === 'swing' && G.hold <= 0 && Math.abs(K.swing(G.t)) < .1";   // the frame is over the tower
 
 // The homepage fetches its pictures, which file:// does not allow, so it is served from a small local server.
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
@@ -55,16 +56,14 @@ async function run() {
     page.on('pageerror', e => errors.push(`[pageerror] ${e.message}`));
   };
 
-  // ---------- whole films played at once: difficulty and fairness ----------
-  const films = async () => {
+  // ---------- whole minutes played at once: difficulty ----------
+  const minutes = async () => {
     const c = await newCtx({ viewport: { width: 1280, height: 720 } }), page = await c.newPage(); hook(page);
     await page.goto(URL); await sleep(400);
-    S.films = await page.evaluate(() => {
-      const K = window.__ink, mid = a => a.sort((x, y) => x - y)[a.length >> 1], out = { crashOnIdealLine: 0, median: {} };
-      for (let i = 0; i < 200; i++) if (K.sim('top', (i * 2654435 + 17) * 4 + i % 4, { aim: 0, jit: 0, look: .7, noskill: true }).hits) out.crashOnIdealLine++;
-      for (const b of ['top', 'mid', 'low', 'none']) out.median[b] = mid(Array.from({ length: 40 }, (_, i) => K.sim(b, i * 7919).score));
-      out.skills = mid(Array.from({ length: 40 }, (_, i) => K.sim('low', i * 7919).skills));
-      out.sameSeedSameFilm = JSON.stringify(K.makeFilm(777).objs) === JSON.stringify(K.makeFilm(777).objs);
+    S.minutes = await page.evaluate(() => {
+      const K = window.__sand, mid = a => a.sort((x, y) => x - y)[a.length >> 1], out = { median: {} };
+      for (const b of ['top', 'good', 'mid', 'low', 'tap']) out.median[b] = mid(Array.from({ length: 40 }, () => K.sim(b).h));
+      out.rushesForBeginners = mid(Array.from({ length: 40 }, () => K.sim('low').fevers));
       return out;
     });
     await c.close();
@@ -83,31 +82,27 @@ async function run() {
     S.stateAfterStart = await G(page, 'G.state');
     await sleep(4000); await page.screenshot({ path: `${OUT}/03-play-early.png` });
     S.fps = await page.evaluate(() => new Promise(ok => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : ok(Math.round(n / 3)); }; f(); }));
-    S.energyFills = await until(page, 'G.en >= 3 && G.sint < G.ft'); S.skillSeen = await until(page, 'G.sint > G.ft && G.lv > 0'); await sleep(120); await page.screenshot({ path: `${OUT}/04-skill.png` });
+    S.energyFills = await until(page, 'G.en >= 3 && G.prints > 1'); S.rushSeen = await until(page, "G.mode === 'rush' && G.F.n > 5"); await page.screenshot({ path: `${OUT}/04-rush.png` });
     await page.keyboard.press('KeyP'); await sleep(200); S.paused = await G(page, 'G.state'); await page.screenshot({ path: `${OUT}/05-paused.png` });
     await page.keyboard.press('KeyP'); await sleep(150); S.resumed = await G(page, 'G.state');
-    await G(page, 'G.ft = 51'); await sleep(3000); await page.screenshot({ path: `${OUT}/06-final-stretch.png` });
-    await G(page, 'G.ft = 59.5'); S.powerSeen = await until(page, "G.state === 'power'"); await sleep(1700); await page.screenshot({ path: `${OUT}/07-power-on.png` });
+    await G(page, 'G.t = 52'); await sleep(3000); await page.screenshot({ path: `${OUT}/06-last-seconds.png` });
+    await G(page, 'G.t = 59.6'); S.endSeen = await until(page, "G.state === 'end' && G.et > 1.6"); await page.screenshot({ path: `${OUT}/07-whole-sandwich.png` });
     S.over = await until(page, "G.state === 'over'"); await sleep(700); await page.screenshot({ path: `${OUT}/08-result.png` });
-    S.result = await page.evaluate(() => { const r = window.__ink.R; return { score: r.score, pads: r.pads, prod: r.prod, saved: JSON.parse(localStorage.getItem('ppel-ink-runner:r2')).best === r.score, shown: document.getElementById('oScore').textContent.replace(/,/g, '') === String(r.score) }; });
+    S.result = await page.evaluate(() => { const K = window.__sand, r = K.R; return { h: r.h, prints: r.prints, rushes: r.fevers, saved: JSON.parse(localStorage.getItem('ppel-sandwich:s1')).best === r.h, shown: document.getElementById('oH').textContent === K.fmtH(r.h) }; });
     await page.click('#bShare'); await sleep(200);
     S.shared = await page.evaluate(() => navigator.clipboard.readText());
-    // Space starts the next run at once; then arrow keys and the mouse steer, holding lifts the head
-    await page.evaluate(() => { window.__ink.auto = null; });
+    // Space starts the next run at once; then Space and the mouse press, hold and let go
+    await page.evaluate(() => { window.__sand.auto = null; });
     await page.keyboard.press('Space'); await sleep(200);
-    S.again = { state: await G(page, 'G.state'), score: await G(page, 'G.score') };
-    await page.mouse.move(700, 400); await sleep(300); const u0 = await G(page, 'G.u');
-    await page.keyboard.down('ArrowUp'); await sleep(300); await page.keyboard.up('ArrowUp'); await sleep(100);
-    S.keyboard = { movedUp: await G(page, 'G.u') < u0 - 60 };
-    await page.keyboard.down('Space'); await sleep(120); S.keyboard.liftsOnSpace = !(await G(page, 'G.printing')); await page.keyboard.up('Space');
-    await page.mouse.move(700, 620); await sleep(400);
-    S.mouse = { u: Math.round(await G(page, 'G.u')), printing: await G(page, 'G.printing') };
-    await page.mouse.down(); await sleep(120); S.mouse.printingWhileHeld = await G(page, 'G.printing'); await page.mouse.up(); await sleep(80);
+    S.again = { state: await G(page, 'G.state'), prints: await G(page, 'G.prints') };
+    await until(page, MIDDLE); await page.keyboard.down('Space'); await sleep(420); S.keyboard = { down: await G(page, 'G.mode') }; await page.keyboard.up('Space'); await sleep(60); S.keyboard.prints = await G(page, 'G.prints');
+    await until(page, MIDDLE); await page.mouse.move(600, 420); await page.mouse.down(); await sleep(420); S.mouse = { down: await G(page, 'G.mode') }; await page.mouse.up(); await sleep(60); S.mouse.prints = await G(page, 'G.prints');
+    await until(page, MIDDLE); await page.mouse.down(); await sleep(1500); await page.mouse.up(); S.burstsWhenHeldTooLong = await G(page, 'G.bursts');
     await page.click('#bPause'); await sleep(150); S.hudPause = await G(page, 'G.state');
-    // a challenge link plays the same film and asks for the same score
+    // a challenge link brings the friend's height into the next run
     const link = S.shared.split('\n').pop().replace(/^.*game\.html/, URL);
     await page.goto(link); await sleep(400); await page.click('#bStart'); await sleep(200);
-    S.dare = await page.evaluate(() => ({ mode: window.__ink.G.mode, seed: window.__ink.G.film.seed.toString(36), target: window.__ink.G.target }));
+    S.dare = await page.evaluate(() => { const m = window.__sand.G.marks.find(q => q.k === 'dare'); return { height: m && m.m }; });
     await A.close();
   };
 
@@ -116,49 +111,47 @@ async function run() {
     const B = await newCtx({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
     const page = await B.newPage(); hook(page);
     await page.goto(URL); await sleep(700);
-    const snap = () => page.evaluate(() => document.getElementById('game').toDataURL().slice(-4000));
+    const snap = async () => (await page.screenshot()).toString('base64');   // pictures from file:// lock the canvas, so the screen is compared
     const s1 = await snap(); await sleep(400); const s2 = await snap();
     await page.click('#bStart'); await page.evaluate(PILOT); await sleep(3000);
-    S.reducedMotion = { menuAnimates: s1 !== s2, state: await G(page, 'G.state'), score: await G(page, 'G.score') };
+    S.reducedMotion = { menuAnimates: s1 !== s2, state: await G(page, 'G.state'), prints: await G(page, 'G.prints') };
     await B.close();
   };
 
-  // ---------- phone, touch: hold and slide prints, letting go lifts ----------
-  const phone = async (name, vp, along) => {
+  // ---------- phone, touch: press, hold, let go; two thumbs; the mouse after the finger ----------
+  const phone = async (name, vp) => {
     const C = await newCtx({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR' });
-    const page = await C.newPage(); hook(page);
+    const page = await C.newPage(); hook(page); const [w, h] = [vp.width, vp.height];
     await page.goto(URL + '?lang=ko'); await sleep(700);
     const R = S[name] = await page.evaluate(() => { const r = document.getElementById('pMenu').getBoundingClientRect(); return { lang: document.documentElement.lang, menuFits: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
     await page.screenshot({ path: `${OUT}/${name}-menu.png` });
-    await page.tap('#bStart'); await sleep(200); R.liftedBeforeTouch = !(await G(page, 'G.printing'));
-    const cdp = await C.newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
-    await touch('touchStart', along(.25)); await sleep(600); R.hold = { printing: await G(page, 'G.printing'), u: Math.round(await G(page, 'G.u')) };
-    await touch('touchMove', along(.7)); await sleep(500); R.moved = { printing: await G(page, 'G.printing'), u: Math.round(await G(page, 'G.u')) };
-    await touch('touchEnd'); await sleep(120); R.lifted = !(await G(page, 'G.printing'));
-    await page.mouse.move(...along(.5)); await sleep(500); R.mouseAfterTouchPrints = await G(page, 'G.printing || G.clog > 0');
+    await page.tap('#bStart'); await sleep(200); R.waitsForFinger = await G(page, "G.mode === 'swing' && G.prints === 0");
+    const cdp = await C.newCDPSession(page), touch = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([id, x, y]) => ({ id, x, y })) });
+    await until(page, MIDDLE); await touch('touchStart', [1, w * .5, h * .8]); await sleep(420); R.holding = await G(page, 'G.mode'); await touch('touchEnd'); await sleep(80); R.printed = await G(page, 'G.prints');
+    await until(page, MIDDLE); await touch('touchStart', [1, w * .3, h * .8]); await sleep(100); await touch('touchStart', [1, w * .3, h * .8], [2, w * .7, h * .8]); await sleep(80); await touch('touchEnd', [2, w * .7, h * .8]); await sleep(60); await touch('touchEnd'); await sleep(80);
+    R.freeAfterTwoThumbs = await G(page, "!IN.down && G.mode !== 'down' && G.mode !== 'rush'"); const n = await G(page, 'G.prints');
+    await until(page, MIDDLE); await page.mouse.move(w * .5, h * .7); await page.mouse.down(); await sleep(300); await page.mouse.up(); await sleep(80); R.mouseAfterTouchPrints = await G(page, 'G.prints') > n;
     await page.evaluate(PILOT); await sleep(3500); await page.screenshot({ path: `${OUT}/${name}-play.png` });
     await C.close();
   };
-  // ---------- broken saved data, a second run, turning the screen, tab switches ----------
+  // ---------- broken saved data, the bell while holding, a second run, turning the screen, tab switches ----------
   const traps = async () => {
     const C = await newCtx({ viewport: { width: 900, height: 600 } }), page = await C.newPage(); hook(page);
-    await page.addInitScript(() => { if (!sessionStorage.x){ sessionStorage.x = 1; localStorage.setItem('ppel-ink-runner:lang', 'fr'); localStorage.setItem('ppel-ink-runner:r2', '{"day":{"d":1,"streak":"<b>x</b>"},"prod":null,"pace":"x","best":"9"}'); } });
+    await page.addInitScript(() => { if (!sessionStorage.x){ sessionStorage.x = 1; localStorage.setItem('ppel-sandwich:lang', 'fr'); localStorage.setItem('ppel-sandwich:s1', '{"best":"9","runs":{}}'); } });
     await page.goto(URL); await sleep(300);
-    const R = S.traps = { opensWithBrokenData: await G(page, "G.state === 'menu'") };
-    await page.click('#bStart'); await page.evaluate(PILOT); await sleep(200);
-    await page.evaluate(() => { let n = 0; const K = window.__ink, f = K.SFX.run; window.__most = 0; K.SFX.run = k => { n++; f(k); }; const t = () => { window.__most = Math.max(window.__most, n); n = 0; requestAnimationFrame(t); }; t(); });
-    await G(page, 'G.ft = 50.4'); R.rushFirst = await until(page, "G.rushed && !!G.call");
-    await G(page, 'G.ft = 59.6'); await until(page, "G.state === 'power'"); await sleep(1300); await page.setViewportSize({ width: 500, height: 800 }); await sleep(200);
-    await page.keyboard.press('Space'); await until(page, "G.state === 'over'"); R.notesInOneFrame = await page.evaluate(() => window.__most);
+    const R = S.traps = { opensWithBrokenData: await G(page, "G.state === 'menu' && K.S.best === 0 && K.S.runs === 0") };
+    await page.click('#bStart'); await sleep(200);
+    await G(page, 'G.t = 58.9'); await page.mouse.move(400, 300); await until(page, 'G.t > 59.3'); await page.mouse.down(); R.bellWhileHolding = await until(page, "G.state === 'end' && !G.F && !G.p && !K.IN.down"); await page.mouse.up();
+    await sleep(1300); await page.setViewportSize({ width: 500, height: 800 }); await sleep(200); await until(page, "G.state === 'over'");
     await page.setViewportSize({ width: 900, height: 600 }); await sleep(600); await page.screenshot({ path: `${OUT}/09-result-after-turning.png` });
-    await page.keyboard.press('Space'); await sleep(150); R.rushResets = await G(page, 'G.state === "playing" && !G.rushed');
-    await G(page, 'G.ft = 50.4'); R.rushAgain = await until(page, "G.rushed && !!G.call");
-    await page.evaluate(() => { window.__ink.auto = null; }); await page.mouse.move(400, 300); await page.mouse.down(); await sleep(60);
-    await page.evaluate(() => dispatchEvent(new Event('blur'))); await sleep(120); R.blurLetsGo = !(await G(page, 'IN.lift')); await page.mouse.up();
+    await page.keyboard.press('Space'); await sleep(150); R.nextRunIsClean = await G(page, "G.state === 'playing' && !G.rush && G.lay.length === 1 && G.en === 0 && !G.fall.length");
+    await G(page, 'G.t = 57.5, G.en = 8'); await until(page, 'G.hold <= 0'); await page.mouse.down(); R.rushUntilTheBell = await until(page, "G.mode === 'rush'") && await until(page, "G.state === 'end' && !G.F"); await page.mouse.up();
+    await until(page, "G.state === 'over'"); await sleep(600); await page.keyboard.press('Space'); await until(page, MIDDLE);
+    await page.mouse.down(); await sleep(60); await page.evaluate(() => dispatchEvent(new Event('blur'))); await sleep(120); R.blurPauses = await G(page, "G.state === 'paused' && !IN.down && G.mode !== 'down'"); await page.mouse.up();
     await C.close();
   };
-  await Promise.all([films(), desktop(), reduced(), traps(),
-    phone('phonePortrait', { width: 390, height: 844 }, k => [390 * k, 700]), phone('phoneLandscape', { width: 844, height: 390 }, k => [600, 390 * k])]);
+  await Promise.all([minutes(), desktop(), reduced(), traps(),
+    phone('phonePortrait', { width: 390, height: 844 }), phone('phoneLandscape', { width: 844, height: 390 })]);
   let page;
 
   // ---------- game inside a frame (embed=1) ----------
@@ -168,15 +161,15 @@ async function run() {
   page = await E.newPage(); hook(page);
   await page.goto(base + FRAME);
   const frame = page.frames().find(f => f.url().includes('game.html'));
-  await frame.waitForFunction(() => window.__ink && window.__ink.G.state === 'menu', null, { timeout: 8000 });
+  await frame.waitForFunction(() => window.__sand && window.__sand.G.state === 'menu', null, { timeout: 8000 });
   S.embed = await frame.evaluate(() => ({
     lang: document.documentElement.lang,
     embedClass: document.body.classList.contains('embed'),
     homeLinksHidden: [...document.querySelectorAll('.foot a[data-i="home"]')].every(a => getComputedStyle(a).display === 'none'),
     linksTop: [...document.querySelectorAll('a[href]')].every(a => a.target === '_top')
   }));
-  await frame.click('#bStart'); await frame.evaluate(PILOT); await sleep(2500);
-  S.embedPlay = await frame.evaluate(() => ({ state: window.__ink.G.state, score: window.__ink.G.score, dist_m: Math.floor(window.__ink.G.dist / 100) }));
+  await frame.click('#bStart'); await frame.evaluate(PILOT); await frame.waitForFunction(() => window.__sand.G.prints > 0, null, { timeout: 15000 }).catch(() => {});
+  S.embedPlay = await frame.evaluate(() => ({ state: window.__sand.G.state, prints: window.__sand.G.prints }));
   await page.screenshot({ path: `${OUT}/11-embed-playing.png` });
   await E.close();
 
@@ -190,7 +183,7 @@ async function run() {
   await Gc.close();
 
   // ---------- homepage: the two game cards, in both languages ----------
-  // Quest goes to quest/ in the same tab, Ink Runner opens game.html in a new tab; both carry the site language.
+  // Quest goes to quest/ in the same tab, Sandwich Press (.gm-ink) opens game.html in a new tab; both carry the site language.
   const homeCards = async (name, shot, opts) => {
     const ctx = await homeBrowser.newContext(opts);
     await ctx.route(u => u.origin !== base, r => r.abort());
@@ -219,16 +212,16 @@ async function run() {
           tab: document.querySelector('#navlinks a[href="#game"]')?.textContent.trim() ?? null };
       }));
       await p.screenshot({ path: `${OUT}/${shot}-home-cards-${name}-${lang}.png` });
-      // press the Ink Runner card: a new tab must open, the homepage must stay, and the game must really run
+      // press the Sandwich Press card: a new tab must open, the homepage must stay, and the game must really run
       const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), press('#game a.gm-ink')]);
       if (tab) {
         hook(tab); await tab.waitForLoadState();
         L.opened = tab.url().replace(base, '');
-        const ready = await tab.waitForFunction(() => window.__ink && window.__ink.G.state === 'menu', null, { timeout: 8000 }).then(() => true, () => false);
+        const ready = await tab.waitForFunction(() => window.__sand && window.__sand.G.state === 'menu', null, { timeout: 8000 }).then(() => true, () => false);
         if (ready) {
           await (opts.hasTouch ? tab.tap('#bStart') : tab.click('#bStart')); await tab.evaluate(PILOT);
-          await tab.waitForFunction(() => window.__ink.G.dist > 300, null, { timeout: 15000 }).catch(() => {});
-          L.game = await tab.evaluate(() => ({ lang: document.documentElement.lang, state: window.__ink.G.state, dist_m: Math.floor(window.__ink.G.dist / 100) }));
+          await tab.waitForFunction(() => window.__sand.G.prints > 0, null, { timeout: 15000 }).catch(() => {});
+          L.game = await tab.evaluate(() => ({ lang: document.documentElement.lang, state: window.__sand.G.state, prints: window.__sand.G.prints }));
         }
         await tab.close();
       }
@@ -260,26 +253,26 @@ async function run() {
       want(`${lang} tab label`, L.tab, label);
       want(`${lang} number of cards`, L.cards, 2);
       want(`${lang} Quest card shown`, L.questShown, true);
-      want(`${lang} Ink Runner card shown`, L.inkShown, true);
+      want(`${lang} Sandwich Press card shown`, L.inkShown, true);
       want(`${lang} Quest address`, L.quest, `quest/?lang=${lang}`);
-      want(`${lang} Ink Runner address`, L.ink, `game.html?lang=${lang}`);
-      want(`${lang} Ink Runner opens a new tab`, L.opened, `/game.html?lang=${lang}`);
+      want(`${lang} Sandwich Press address`, L.ink, `game.html?lang=${lang}`);
+      want(`${lang} Sandwich Press opens a new tab`, L.opened, `/game.html?lang=${lang}`);
       want(`${lang} homepage stays open`, L.homeStays, true);
       want(`${lang} game language`, L.game?.lang, lang);
-      want(`${lang} game runs`, L.game?.state === 'playing' && L.game.dist_m > 0, true);
+      want(`${lang} game runs`, L.game?.state === 'playing' && L.game.prints > 0, true);
     }
   }
   console.log('HOMEPAGE:', homeBad.length ? homeBad : 'ok');
-  const m = S.films.median, P = [S.phonePortrait, S.phoneLandscape];
-  const ok = homeBad.length === 0 && S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.energyFills && S.skillSeen && S.paused === 'paused' && S.resumed === 'playing'
-    && S.films.crashOnIdealLine === 0 && S.films.sameSeedSameFilm && S.films.skills >= 4 && m.top > m.mid * 1.4 && m.mid > m.low * 2 && m.low > m.none * 4
-    && S.powerSeen && S.over && S.result.score > 0 && S.result.saved && S.result.shown && S.again.state === 'playing' && S.again.score < 100
-    && S.reducedMotion.menuAnimates && S.reducedMotion.score > 0
-    && S.keyboard.movedUp && S.keyboard.liftsOnSpace && S.mouse.printing && !S.mouse.printingWhileHeld && S.hudPause === 'paused'
-    && S.dare.mode === 'dare' && S.dare.target === S.result.score
-    && P.every(p => p.lang === 'ko' && p.menuFits && p.liftedBeforeTouch && p.hold.printing && p.moved.printing && p.moved.u > p.hold.u + 80 && p.lifted && p.mouseAfterTouchPrints)
-    && S.traps.opensWithBrokenData && S.traps.rushFirst && S.traps.rushResets && S.traps.rushAgain && S.traps.notesInOneFrame <= 1 && S.traps.blurLetsGo
-    && S.embed.lang === 'en' && S.embed.embedClass && S.embed.homeLinksHidden && S.embed.linksTop && S.embedPlay.state === 'playing' && S.embedPlay.dist_m > 0
+  const m = S.minutes.median, P = [S.phonePortrait, S.phoneLandscape];
+  const ok = homeBad.length === 0 && S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.energyFills && S.rushSeen && S.paused === 'paused' && S.resumed === 'playing'
+    && m.top > 384.4e6 && m.top > m.good * 10 && m.good > m.mid * 10 && m.mid > m.low * 10 && m.low > m.tap * 2 && S.minutes.rushesForBeginners >= 1
+    && S.endSeen && S.over && S.result.h > 1 && S.result.saved && S.result.shown && S.again.state === 'playing' && S.again.prints === 0
+    && S.reducedMotion.menuAnimates && S.reducedMotion.prints > 0
+    && S.keyboard.down === 'down' && S.keyboard.prints === 1 && S.mouse.down === 'down' && S.mouse.prints === 2 && S.burstsWhenHeldTooLong === 1 && S.hudPause === 'paused'
+    && Math.abs(S.dare.height / S.result.h - 1) < .001
+    && P.every(p => p.lang === 'ko' && p.menuFits && p.waitsForFinger && p.holding === 'down' && p.printed === 1 && p.freeAfterTwoThumbs && p.mouseAfterTouchPrints)
+    && Object.values(S.traps).every(Boolean)
+    && S.embed.lang === 'en' && S.embed.embedClass && S.embed.homeLinksHidden && S.embed.linksTop && S.embedPlay.state === 'playing' && S.embedPlay.prints > 0
     && S.langParam.noParamKoLocale === 'en' && S.langParam.ko === 'ko' && S.langParam.enEmbed === 'en/true'
     && errors.length === 0;
   console.log(ok ? 'SMOKE TEST PASSED' : 'SMOKE TEST FAILED');
