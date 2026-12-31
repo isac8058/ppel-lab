@@ -61,8 +61,9 @@ async function run() {
     await page.goto(URL); await sleep(400);
     S.films = await page.evaluate(() => {
       const K = window.__ink, mid = a => a.sort((x, y) => x - y)[a.length >> 1], out = { crashOnIdealLine: 0, median: {} };
-      for (let i = 0; i < 200; i++) if (K.sim('top', (i * 2654435 + 17) * 4 + i % 4, { aim: 0, jit: 0, look: .7 }).hits) out.crashOnIdealLine++;
+      for (let i = 0; i < 200; i++) if (K.sim('top', (i * 2654435 + 17) * 4 + i % 4, { aim: 0, jit: 0, look: .7, noskill: true }).hits) out.crashOnIdealLine++;
       for (const b of ['top', 'mid', 'low', 'none']) out.median[b] = mid(Array.from({ length: 40 }, (_, i) => K.sim(b, i * 7919).score));
+      out.skills = mid(Array.from({ length: 40 }, (_, i) => K.sim('low', i * 7919).skills));
       out.sameSeedSameFilm = JSON.stringify(K.makeFilm(777).objs) === JSON.stringify(K.makeFilm(777).objs);
       return out;
     });
@@ -82,7 +83,7 @@ async function run() {
     S.stateAfterStart = await G(page, 'G.state');
     await sleep(4000); await page.screenshot({ path: `${OUT}/03-play-early.png` });
     S.fps = await page.evaluate(() => new Promise(ok => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : ok(Math.round(n / 3)); }; f(); }));
-    S.sinterSeen = await until(page, 'G.sint > G.ft'); await sleep(300); await page.screenshot({ path: `${OUT}/04-sinter.png` });
+    S.energyFills = await until(page, 'G.en >= 3 && G.sint < G.ft'); S.skillSeen = await until(page, 'G.sint > G.ft && G.lv > 0'); await sleep(120); await page.screenshot({ path: `${OUT}/04-skill.png` });
     await page.keyboard.press('KeyP'); await sleep(200); S.paused = await G(page, 'G.state'); await page.screenshot({ path: `${OUT}/05-paused.png` });
     await page.keyboard.press('KeyP'); await sleep(150); S.resumed = await G(page, 'G.state');
     await G(page, 'G.ft = 51'); await sleep(3000); await page.screenshot({ path: `${OUT}/06-final-stretch.png` });
@@ -270,8 +271,8 @@ async function run() {
   }
   console.log('HOMEPAGE:', homeBad.length ? homeBad : 'ok');
   const m = S.films.median, P = [S.phonePortrait, S.phoneLandscape];
-  const ok = homeBad.length === 0 && S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.sinterSeen && S.paused === 'paused' && S.resumed === 'playing'
-    && S.films.crashOnIdealLine === 0 && S.films.sameSeedSameFilm && m.top > m.mid * 1.4 && m.mid > m.low * 2 && m.low > m.none * 4
+  const ok = homeBad.length === 0 && S.defaultLang === 'en' && S.stateAfterStart === 'playing' && S.energyFills && S.skillSeen && S.paused === 'paused' && S.resumed === 'playing'
+    && S.films.crashOnIdealLine === 0 && S.films.sameSeedSameFilm && S.films.skills >= 4 && m.top > m.mid * 1.4 && m.mid > m.low * 2 && m.low > m.none * 4
     && S.powerSeen && S.over && S.result.score > 0 && S.result.saved && S.result.shown && S.again.state === 'playing' && S.again.score < 100
     && S.reducedMotion.menuAnimates && S.reducedMotion.score > 0
     && S.keyboard.movedUp && S.keyboard.liftsOnSpace && S.mouse.printing && !S.mouse.printingWhileHeld && S.hudPause === 'paused'

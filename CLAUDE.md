@@ -83,8 +83,14 @@ header is the only stop. Do not add such a gate. Test both contexts.
   (the owner's machine reports reduced motion, see above) — keep it that way.
 - A run is always one 60-second roll of film: 128 BPM, 32 bars, no lives. Everything on the film
   sits on an eighth note, and `distAt(t)` turns time into position, so the film, the music and the
-  screen never drift apart. Pads, dust, strips, clamps and upgrade gates come from the `BARS` /
+  screen never drift apart. Pads, dust, strips and clamps come from the `BARS` /
   `SCRIPT` patterns, which are laid around one guide lane so that every film can be passed.
+- One rule drives the run (owner's request: big effects, energy to collect, but few extras): every pad
+  fills one of ten energy cells (a gold pad three, a close call one); ten cells set off a skill by itself
+  (`fire()`: lightning, laser, storm in turn, table `SKILL`) for 3.3 seconds, and each skill raises the
+  nozzle one level (`G.lv`, wider reach). The last ten seconds always open with the storm. A crash costs
+  the combo and half of the energy. Do not add upgrades, missions or menus back without being asked.
+- On slow devices the picture steps down by itself (`qual`: lower resolution, fewer sparks); the rules never change.
 - The same seed is always the same film (the film of the day, the challenge link `?s=<seed>&t=<score>`).
   The two lowest bits of the seed are the level (film speed and extra dust). `makeFilm` must stay
   deterministic: changing the patterns changes what an old challenge link plays.
@@ -92,11 +98,11 @@ header is the only stop. Do not add such a gate. Test both contexts.
   the film. `X()` / `Y()` map them to a film that runs sideways on wide screens and downwards on
   upright phones. Mouse: the head always prints, hold to lift. Touch: hold to print, let go to lift.
 - UI strings live in the `STR` table (ko/en); `localStorage` keys are prefixed
-  `ppel-ink-runner:` (`r2` holds best score, missions, products and streak; `lang`; `mute`).
+  `ppel-ink-runner:` (`r2` holds best score, products and streak; `lang`; `mute`).
   Product pictures are one 4 x 3 sheet, `assets/game/ink-products.webp`.
 - `window.__ink` is the debug hook: `auto = 'top' | 'mid' | 'low'` lets a simple player steer the
   real game, and `sim(bot, seed)` plays a whole film at once and returns its result (used to set the
-  score steps in `TIER` and the missions in `MIS`).
+  score steps in `TIER` and `levelNow`). `{ noskill: true }` plays without skills (fairness check).
 - Smoke test: `node tests/game-smoke.mjs` (headless Chromium via Playwright; on the Dell set
   `PLAYWRIGHT_DIR` to the Python package's `playwright/driver/package`). It plays 200 films along the
   ideal line (no crash allowed), compares three players' scores, and checks normal and reduced-motion
