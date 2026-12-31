@@ -81,11 +81,26 @@ header is the only stop. Do not add such a gate. Test both contexts.
   it now): it sets `body.embed` (links get `target=_top`, the "back to PPEL+" links are hidden).
 - Its animation is a plain rAF loop that is **never gated on `prefers-reduced-motion`**
   (the owner's machine reports reduced motion, see above) — keep it that way.
+- A run is always one 60-second roll of film: 128 BPM, 32 bars, no lives. Everything on the film
+  sits on an eighth note, and `distAt(t)` turns time into position, so the film, the music and the
+  screen never drift apart. Pads, dust, strips, clamps and upgrade gates come from the `BARS` /
+  `SCRIPT` patterns, which are laid around one guide lane so that every film can be passed.
+- The same seed is always the same film (the film of the day, the challenge link `?s=<seed>&t=<score>`).
+  The two lowest bits of the seed are the level (film speed and extra dust). `makeFilm` must stay
+  deterministic: changing the patterns changes what an old challenge link plays.
+- World units are used for all drawing: `(d, u)` = distance ahead of the nozzle and position across
+  the film. `X()` / `Y()` map them to a film that runs sideways on wide screens and downwards on
+  upright phones. Mouse: the head always prints, hold to lift. Touch: hold to print, let go to lift.
 - UI strings live in the `STR` table (ko/en); `localStorage` keys are prefixed
-  `ppel-ink-runner:` (best score, language, mute).
-- Smoke test: `node tests/game-smoke.mjs` (headless Chromium via Playwright; an in-page
-  autopilot plays through the `window.__ink` debug hook, checks normal + reduced-motion
-  contexts, touch, keyboard, mouse, pause, game over, and `embed=1` in a frame). It then serves
+  `ppel-ink-runner:` (`r2` holds best score, missions, products and streak; `lang`; `mute`).
+  Product pictures are one 4 x 3 sheet, `assets/game/ink-products.webp`.
+- `window.__ink` is the debug hook: `auto = 'top' | 'mid' | 'low'` lets a simple player steer the
+  real game, and `sim(bot, seed)` plays a whole film at once and returns its result (used to set the
+  score steps in `TIER` and the missions in `MIS`).
+- Smoke test: `node tests/game-smoke.mjs` (headless Chromium via Playwright; on the Dell set
+  `PLAYWRIGHT_DIR` to the Python package's `playwright/driver/package`). It plays 200 films along the
+  ideal line (no crash allowed), compares three players' scores, and checks normal and reduced-motion
+  contexts, touch, keyboard, mouse, pause, power on, result, the challenge link and `embed=1` in a frame. It then serves
   the homepage locally and checks both cards in English and Korean on a PC, a reduced-motion PC
   and a phone, pressing the Ink Runner card until the game runs in its new tab. Takes about a
   minute, ends with `SMOKE TEST PASSED`, and writes screenshots to `$OUT_DIR`.
