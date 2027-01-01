@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+  <path id="pc-blade" d="M42 190C9 133 23 67 76 40C127 14 179 34 222 12C208 51 229 125 194 170C160 215 98 221 42 190Z"/>
+  <radialGradient id="pc-jade" cx="114" cy="116" r="111" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#125238"/>
+    <stop offset=".45" stop-color="#176c3b"/>
+    <stop offset=".8" stop-color="#409940"/>
+    <stop offset="1" stop-color="#84b74c"/>
+  </radialGradient>
+  <linearGradient id="pc-fold" x1=".24" y1=".15" x2=".79" y2=".96">
+    <stop stop-color="#137442" stop-opacity=".06"/>
+    <stop offset=".74" stop-color="#07502e" stop-opacity=".54"/>
+    <stop offset="1" stop-color="#094932" stop-opacity=".78"/>
+  </linearGradient>
+  <linearGradient id="pc-day" x1=".16" y1="0" x2=".58" y2=".55">
+    <stop stop-color="#def08c" stop-opacity=".76"/>
+    <stop offset="1" stop-color="#a3da57" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="pc-ribs" cx="122" cy="115" r="98" gradientUnits="userSpaceOnUse">
+    <stop offset=".48" stop-color="#c8e782" stop-opacity=".03"/>
+    <stop offset=".66" stop-color="#bbdf74" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#e0ee9d" stop-opacity=".97"/>
+  </radialGradient>
+  <linearGradient id="pc-edge" x1=".1" y1=".2" x2=".78" y2=".87">
+    <stop stop-color="#f1ffb3"/>
+    <stop offset="1" stop-color="#a6da75"/>
+  </linearGradient>
+</defs>
+<g transform="translate(-2 5)">
+<path fill="#52893b" stroke="#d7ee93" stroke-width="1.8" d="M12 223Q25 199 44 180L50 190Q31 209 22 229Q15 232 12 223Z"/>
+<use href="#pc-blade" fill="url(#pc-jade)" stroke="#174f37" stroke-width="4.2" stroke-linejoin="round"/>
+<path fill="url(#pc-day)" d="M42 190C9 133 23 67 76 40C127 14 179 34 222 12C165 89 97 130 42 190Z"/>
+<path fill="url(#pc-fold)" d="M42 190C97 130 165 89 222 12C208 51 229 125 194 170C160 215 98 221 42 190Z"/>
+<path stroke="url(#pc-edge)" stroke-width="2.8" fill="none" stroke-linejoin="round" d="M47 193C100 220 161 213 194 170C229 125 208 51 222 12C179 34 127 14 76 40C25 66 9 130 39 186"/>
+<g fill="url(#pc-ribs)">
+  <path d="M17 225Q24 209 39 187C94 127 163 88 222 12C167 92 99 133 45 192Q31 207 17 225Z"/>
+  <path d="M56 176Q40 117 66 65Q44 121 61 171ZM85 148Q68 82 109 37C86 69 79 96 90 145ZM121 117Q109 78 142 38Q114 76 126 113ZM156 86Q151 60 177 33Q157 59 160 82ZM187 55Q187 43 203 29Q191 43 190 52Z"/>
+  <path d="M56 176Q129 200 183 158Q128 194 60 171ZM85 148Q177 162 205 111Q174 155 89 143ZM121 117Q184 119 207 78Q181 113 126 112ZM156 86Q194 85 209 51Q190 82 160 82ZM187 55Q206 49 212 32Q204 47 190 52Z"/>
+</g>
+<path fill="#e2f398" opacity=".42" d="M54 157Q43 146 36 124Q43 141 53 151ZM52 123Q44 112 46 92Q46 109 52 119ZM81 97Q72 77 81 55Q75 74 82 93ZM83 80Q98 53 115 47Q96 57 82 85ZM123 68L140 50L122 72ZM108 184Q128 195 150 184Q129 192 114 182ZM152 148Q177 152 199 132Q182 152 146 150ZM169 143Q194 128 204 109Q194 132 164 145ZM175 104Q186 97 196 83Q189 97 171 106Z"/>
+</g>
+<path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
+</svg>
