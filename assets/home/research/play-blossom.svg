@@ -22,6 +22,7 @@
     <path d="M-18-46Q-24-51-28-60M-14-47Q-15-52-20-66" stroke="#ffe2bd" stroke-width="1.6" opacity=".68" fill="none"/>
     <path d="M-30.7-60a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0-5.4 0M-22.3-66a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0" fill="#ffe1ad"/>
   </g>
+  <path id="pb-flash" d="M0 0 11-30H-4L20-68H41L19-43H35Z"/>
 </defs>
 <g transform="translate(6 3) scale(.95)">
 <use href="#pb-bloom" fill="url(#pb-rose)" stroke="#8f224e" stroke-width="3.5" stroke-opacity=".67" stroke-linejoin="round"/>
@@ -33,6 +34,10 @@
   <use href="#pb-fold" transform="rotate(288)"/>
 </g>
 <use href="#pb-bloom" fill="url(#pb-light)" stroke="#ffefed" stroke-opacity=".9" stroke-linejoin="round" stroke-width="2.7"/>
+<g fill="#ffecaa" stroke="#b66040" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke" stroke-opacity=".82">
+  <use href="#pb-flash" transform="translate(145 76) rotate(-1)"/>
+  <use href="#pb-flash" transform="translate(69 146) rotate(202) scale(.82)"/>
+</g>
 </g>
 <path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
 </svg>

@@ -24,11 +24,46 @@
     <stop offset=".54" stop-color="#fff"/>
     <stop offset="1" stop-color="#efffff" stop-opacity=".54"/>
   </linearGradient>
+  <linearGradient id="pd-glass" gradientUnits="userSpaceOnUse" x1="-90" x2="90">
+    <stop stop-color="#cefaff" stop-opacity="0"/>
+    <stop offset=".08" stop-color="#deffff"/>
+    <stop offset=".25" stop-color="#cbf9ff"/>
+    <stop offset=".308" stop-color="#54bad7" stop-opacity=".04"/>
+    <stop offset=".69" stop-color="#54bad7" stop-opacity=".04"/>
+    <stop offset=".764" stop-color="#bff6ff"/>
+    <stop offset=".92" stop-color="#e5ffff"/>
+    <stop offset="1" stop-color="#c1edff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="pd-shade" gradientUnits="userSpaceOnUse" x1="-90" x2="90">
+    <stop stop-color="#024678" stop-opacity="0"/>
+    <stop offset=".08" stop-color="#024678"/>
+    <stop offset=".26" stop-color="#024678"/>
+    <stop offset=".355" stop-color="#024678" stop-opacity=".04"/>
+    <stop offset=".63" stop-color="#024678" stop-opacity=".04"/>
+    <stop offset=".764" stop-color="#024678"/>
+    <stop offset=".92" stop-color="#024678"/>
+    <stop offset="1" stop-color="#024678" stop-opacity="0"/>
+  </linearGradient>
+  <path id="pd-strands" fill="none" d="M-90-14C-74-14-70 14-54 14S-34-14-18-14 2 14 18 14 38-14 54-14 74 14 90 14"/>
+  <g id="pd-helix" fill="none" stroke-linecap="round">
+    <path stroke-width="3.9" opacity=".9" d="M-80 8v-16M-64 8v-16M-54 13v-26M-44 8v-16M-28 8v-16M-18 13v-26M-8 8v-16M8 8v-16M18 13v-26M28 8v-16M44 8v-16M54 13v-26M64 8v-16M80 8v-16"/>
+    <use href="#pd-strands" stroke-width="5.8"/>
+    <use href="#pd-strands" transform="scale(1 -1)" stroke-width="5.8" opacity=".85"/>
+  </g>
+  <clipPath id="pd-inside"><use href="#pd-water" transform="translate(-9.6 2) scale(1.08 .98)"/></clipPath>
 </defs>
 <g transform="translate(-12 0) scale(1.1 1)">
 <use href="#pd-water" fill="url(#pd-blue)" stroke="#115c91" stroke-linejoin="round" stroke-width="4.9"/>
 <use href="#pd-water" fill="url(#pd-sky)" stroke="#ccf6ff" stroke-linejoin="round" stroke-width="2.3"/>
 <path fill="#03497d" opacity=".36" d="M126 22C156 66 201 86 201 137C201 172 175 199 136 210C177 205 210 174 210 131C210 79 150 54 126 22Z"/>
+</g>
+<g clip-path="url(#pd-inside)">
+  <g transform="translate(120 126) rotate(-41) scale(1 1.01)">
+    <use href="#pd-helix" stroke="url(#pd-shade)" opacity=".72" transform="translate(0 2.4)"/>
+    <use href="#pd-helix" stroke="url(#pd-glass)"/>
+  </g>
+</g>
+<g transform="translate(-12 0) scale(1.1 1)">
 <path fill="url(#pd-tide)" d="M31 125C39 184 95 208 153 181Q197 162 206 116C217 157 179 210 119 210C65 210 29 177 31 125Z"/>
 <path fill="#d3fcff" opacity=".57" d="M149 204Q188 184 203 149Q192 188 149 204Z"/>
 <path fill="url(#pd-glint)" d="M99 48C72 66 47 90 45 118C44 130 54 133 58 119C63 91 75 76 99 48Z"/>
