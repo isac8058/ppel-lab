@@ -1,43 +1,74 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
 <defs>
-  <path id="pc-blade" d="M42 190C9 133 23 67 76 40C127 14 179 34 222 12C208 51 229 125 194 170C160 215 98 221 42 190Z"/>
-  <radialGradient id="pc-jade" cx="114" cy="116" r="111" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#125238"/>
-    <stop offset=".45" stop-color="#176c3b"/>
-    <stop offset=".8" stop-color="#409940"/>
-    <stop offset="1" stop-color="#84b74c"/>
+  <linearGradient id="pc-shell" x1=".15" x2=".82" y2=".94">
+    <stop stop-color="#a9c85e"/>
+    <stop offset=".28" stop-color="#5e9945"/>
+    <stop offset=".67" stop-color="#317445"/>
+    <stop offset="1" stop-color="#1e4c36"/>
+  </linearGradient>
+  <linearGradient id="pc-tip" x2="1" y2=".1">
+    <stop stop-color="#426f38"/>
+    <stop offset=".23" stop-color="#9fbe62"/>
+    <stop offset=".5" stop-color="#6d9d49"/>
+    <stop offset="1" stop-color="#315e36"/>
+  </linearGradient>
+  <linearGradient id="pc-air" x1=".34" y1="0" x2=".5" y2="1">
+    <stop stop-color="#aed683"/>
+    <stop offset=".22" stop-color="#d7eb9d"/>
+    <stop offset="1" stop-color="#81bc61"/>
+  </linearGradient>
+  <radialGradient id="pc-cell" cx="120" cy="125" r="105" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#0e513b"/>
+    <stop offset=".43" stop-color="#16623c"/>
+    <stop offset=".78" stop-color="#338047"/>
+    <stop offset="1" stop-color="#63a640"/>
   </radialGradient>
-  <linearGradient id="pc-fold" x1=".24" y1=".15" x2=".79" y2=".96">
-    <stop stop-color="#137442" stop-opacity=".06"/>
-    <stop offset=".74" stop-color="#07502e" stop-opacity=".54"/>
-    <stop offset="1" stop-color="#094932" stop-opacity=".78"/>
+  <linearGradient id="pc-leaf" x1="0" y1=".75" x2=".83" y2=".1">
+    <stop stop-color="#497f32"/>
+    <stop offset=".54" stop-color="#83b841"/>
+    <stop offset="1" stop-color="#c5df76"/>
   </linearGradient>
-  <linearGradient id="pc-day" x1=".16" y1="0" x2=".58" y2=".55">
-    <stop stop-color="#def08c" stop-opacity=".76"/>
-    <stop offset="1" stop-color="#a3da57" stop-opacity="0"/>
+  <linearGradient id="pc-back" x1="0" y1=".24" x2=".7" y2=".89">
+    <stop stop-color="#83ba44"/>
+    <stop offset=".43" stop-color="#419542"/>
+    <stop offset="1" stop-color="#14613d"/>
   </linearGradient>
-  <radialGradient id="pc-ribs" cx="122" cy="115" r="98" gradientUnits="userSpaceOnUse">
-    <stop offset=".48" stop-color="#c8e782" stop-opacity=".03"/>
-    <stop offset=".66" stop-color="#bbdf74" stop-opacity=".68"/>
-    <stop offset="1" stop-color="#e0ee9d" stop-opacity=".97"/>
-  </radialGradient>
-  <linearGradient id="pc-edge" x1=".1" y1=".2" x2=".78" y2=".87">
-    <stop stop-color="#f1ffb3"/>
-    <stop offset="1" stop-color="#a6da75"/>
+  <linearGradient id="pc-rib" x2="1" y2="0">
+    <stop stop-color="#e0ee90"/>
+    <stop offset=".68" stop-color="#d4ec82"/>
+    <stop offset="1" stop-color="#eaffb5"/>
   </linearGradient>
+  <rect id="pc-case" x="43" y="30" width="154" height="195" rx="24"/>
+  <rect id="pc-pane" x="54" y="41" width="132" height="173" rx="14"/>
+  <path id="pc-large" d="M99 215C110 176 141 166 173 155Q207 143 222 114C220 152 219 184 189 206C161 226 131 220 99 215Z"/>
+  <path id="pc-small" d="M101 215C72 222 43 212 30 188C20 170 22 143 14 123Q26 141 56 155C83 168 96 185 101 215Z"/>
 </defs>
-<g transform="translate(-2 5)">
-<path fill="#52893b" stroke="#d7ee93" stroke-width="1.8" d="M12 223Q25 199 44 180L50 190Q31 209 22 229Q15 232 12 223Z"/>
-<use href="#pc-blade" fill="url(#pc-jade)" stroke="#174f37" stroke-width="4.2" stroke-linejoin="round"/>
-<path fill="url(#pc-day)" d="M42 190C9 133 23 67 76 40C127 14 179 34 222 12C165 89 97 130 42 190Z"/>
-<path fill="url(#pc-fold)" d="M42 190C97 130 165 89 222 12C208 51 229 125 194 170C160 215 98 221 42 190Z"/>
-<path stroke="url(#pc-edge)" stroke-width="2.8" fill="none" stroke-linejoin="round" d="M47 193C100 220 161 213 194 170C229 125 208 51 222 12C179 34 127 14 76 40C25 66 9 130 39 186"/>
-<g fill="url(#pc-ribs)">
-  <path d="M17 225Q24 209 39 187C94 127 163 88 222 12C167 92 99 133 45 192Q31 207 17 225Z"/>
-  <path d="M56 176Q40 117 66 65Q44 121 61 171ZM85 148Q68 82 109 37C86 69 79 96 90 145ZM121 117Q109 78 142 38Q114 76 126 113ZM156 86Q151 60 177 33Q157 59 160 82ZM187 55Q187 43 203 29Q191 43 190 52Z"/>
-  <path d="M56 176Q129 200 183 158Q128 194 60 171ZM85 148Q177 162 205 111Q174 155 89 143ZM121 117Q184 119 207 78Q181 113 126 112ZM156 86Q194 85 209 51Q190 82 160 82ZM187 55Q206 49 212 32Q204 47 190 52Z"/>
-</g>
-<path fill="#e2f398" opacity=".42" d="M54 157Q43 146 36 124Q43 141 53 151ZM52 123Q44 112 46 92Q46 109 52 119ZM81 97Q72 77 81 55Q75 74 82 93ZM83 80Q98 53 115 47Q96 57 82 85ZM123 68L140 50L122 72ZM108 184Q128 195 150 184Q129 192 114 182ZM152 148Q177 152 199 132Q182 152 146 150ZM169 143Q194 128 204 109Q194 132 164 145ZM175 104Q186 97 196 83Q189 97 171 106Z"/>
+<g stroke-linejoin="round">
+  <path fill="url(#pc-tip)" stroke="#204e35" stroke-width="4.4" d="M89 32V15Q89 6 98 6H142Q151 6 151 15V32Z"/>
+  <path stroke="#e9ffae" stroke-width="2.8" fill="none" d="M89 31V15Q89 6 98 6H142Q151 6 151 15V31"/>
+  <path fill="#174630" opacity=".5" d="M90 24Q118 27 150 22V33H90Z"/>
+  <use href="#pc-case" fill="url(#pc-shell)" stroke="#1b5231" stroke-width="5"/>
+  <use href="#pc-case" fill="none" stroke="#e3f7ae" stroke-width="2.7"/>
+  <use href="#pc-pane" fill="url(#pc-air)"/>
+  <path fill="url(#pc-cell)" d="M54 70H186V200Q186 214 172 214H68Q54 214 54 200Z"/>
+  <path fill="#b0da76" opacity=".28" d="M54 172H186V200Q186 214 172 214H68Q54 214 54 200Z"/>
+  <path fill="none" stroke="#edffb4" stroke-width="2.8" d="M54 70H186M54 172H186"/>
+  <path fill="#f2ffc7" opacity=".41" d="M60 99V56Q60 47 70 47H129Q68 50 66 60ZM166 48Q180 47 180 56V70Q176 52 166 48Z"/>
+  <path fill="#f1ffd4" opacity=".115" d="M78 42H123L55 142V79Z"/>
+  <use href="#pc-pane" fill="none" stroke="#dbf69d" stroke-width="2.3"/>
+  <g fill="#0a4229" opacity=".58" transform="translate(0 -2.4)">
+    <use href="#pc-large"/><use href="#pc-small"/>
+  </g>
+  <use href="#pc-small" fill="url(#pc-leaf)" stroke="#285f33" stroke-width="4"/>
+  <path fill="url(#pc-back)" d="M101 215C65 195 43 164 14 123Q26 141 56 155C83 168 96 185 101 215Z"/>
+  <use href="#pc-small" fill="none" stroke="#c1db76" stroke-width="2"/>
+  <path fill="url(#pc-rib)" d="M98 217Q51 184 14 123Q56 183 102 213ZM53 176Q47 159 46 152Q52 162 57 180ZM72 194Q70 179 60 161Q74 177 76 198ZM68 194Q47 192 34 181Q49 195 73 197ZM48 172Q34 169 26 158Q32 170 52 175Z"/>
+  <path fill="#e5f894" opacity=".56" d="M46 185Q35 182 29 170Q36 179 43 182ZM71 186Q67 181 63 179Q67 181 72 190ZM73 179Q61 168 57 161Q69 172 77 182Z"/>
+  <use href="#pc-large" fill="url(#pc-leaf)" stroke="#265d31" stroke-width="4"/>
+  <path fill="url(#pc-back)" d="M99 215C139 199 195 169 222 114C220 152 219 184 189 206C161 226 131 220 99 215Z"/>
+  <use href="#pc-large" stroke="#d0ee86" stroke-width="2.3" fill="none"/>
+  <path fill="url(#pc-rib)" d="M84 226Q90 218 102 212C150 192 199 164 222 114C199 168 153 195 104 216Q94 221 90 229Q85 230 84 226ZM116 207Q124 183 143 171Q124 187 122 205ZM147 191Q155 169 175 156Q157 171 153 188ZM175 172Q182 155 199 144Q185 154 181 169ZM119 209Q155 220 181 204Q152 216 125 206ZM148 194Q189 196 206 172Q186 193 154 190ZM176 176Q199 174 214 151Q195 172 182 171Z"/>
+  <path fill="#eaffad" opacity=".54" d="M132 196Q134 187 145 179Q138 186 132 196ZM155 183Q163 177 175 175Q163 175 157 180ZM149 201Q172 203 187 194Q170 201 149 201ZM165 192Q181 188 191 179Q182 189 165 192ZM189 165Q204 159 211 145Q202 158 189 165Z"/>
 </g>
 <path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
 </svg>

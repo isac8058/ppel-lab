@@ -9,32 +9,53 @@
     <stop stop-color="#784521"/>
     <stop offset=".44" stop-color="#905622"/>
     <stop offset=".72" stop-color="#b17a36"/>
-    <stop offset="1" stop-color="#dfb567"/>
+    <stop offset="1" stop-color="#d7a657"/>
   </radialGradient>
   <linearGradient id="ph-sun" x1=".07" y1=".15" x2=".86" y2=".91">
-    <stop stop-color="#ffe9ad" stop-opacity=".57"/>
+    <stop stop-color="#ffe9ad" stop-opacity=".5"/>
     <stop offset=".48" stop-color="#e9ad55" stop-opacity="0"/>
     <stop offset=".69" stop-color="#85411c" stop-opacity="0"/>
     <stop offset="1" stop-color="#6e3e18" stop-opacity=".48"/>
   </linearGradient>
-  <radialGradient id="ph-fibre" cx="122" cy="122" r="97" gradientUnits="userSpaceOnUse">
-    <stop offset=".44" stop-color="#f1cb82" stop-opacity=".04"/>
-    <stop offset=".61" stop-color="#f1cb82" stop-opacity=".5"/>
-    <stop offset="1" stop-color="#ffecb4" stop-opacity=".96"/>
-  </radialGradient>
+  <linearGradient id="ph-print" x1=".12" y1="0" x2=".8" y2="1">
+    <stop stop-color="#fff4c1"/>
+    <stop offset=".45" stop-color="#ffdfa0"/>
+    <stop offset="1" stop-color="#ffe6ac"/>
+  </linearGradient>
+  <g id="ph-circuit">
+    <path d="M120 193V164M120 70V40M102 71 85 54M140 76V67L154 53M91 84H77L60 67M82 101H63L49 87H39M80 117H64L47 134M77 135H70L55 150V163M96 157V168L81 183M150 89H170L184 75M162 105H180L194 119H206M169 122H178L196 140M167 139H172L182 149V165M142 158V169L155 182" fill="none" stroke-width="4.4"/>
+  </g>
+  <g id="ph-pad">
+    <circle r="7.8" fill="#7e471c" stroke="url(#ph-print)" stroke-width="3.9"/>
+    <circle r="1.9" fill="#ffe7ae"/>
+  </g>
   <path id="ph-lamina" d="M120 4Q127 20 138 29L139 23Q146 35 158 42L158 35Q167 47 180 53L181 46Q188 59 199 67L201 60Q205 75 213 85L217 78Q218 94 222 103L227 98Q224 113 225 124L231 120Q225 134 222 146L229 143Q221 156 216 164L223 163Q213 173 203 180L210 181Q199 190 186 192L192 196Q181 201 166 201L170 206Q151 207 136 201Q127 198 120 191Q115 199 99 206Q82 213 67 210L71 205Q55 206 45 198L52 195Q37 191 29 179L36 179Q24 169 19 157L26 159Q16 145 12 133L19 137Q14 122 14 111L19 115Q17 101 22 88L26 95Q28 81 35 70L37 77Q43 63 53 54L53 62Q65 53 71 42L73 49Q87 40 91 31L93 37Q103 30 107 20L108 26Q116 17 120 4Z"/>
 </defs>
 <g transform="rotate(-16 120 120)" stroke-linejoin="round">
   <path fill="url(#ph-stalk)" stroke="#f1d698" stroke-width="1.7" d="M115 186C117 201 121 220 135 236Q143 238 142 230C128 217 123 199 123 185Z"/>
   <use href="#ph-lamina" fill="url(#ph-ochre)" stroke="#704116" stroke-opacity=".75" stroke-width="4"/>
   <use href="#ph-lamina" fill="url(#ph-sun)" stroke="#fff0bf" stroke-width="2.6"/>
-  <path fill="#663810" opacity=".17" d="M120 8Q116 90 115 161L120 192Q127 107 120 8M120 192Q193 206 216 141Q190 200 120 192"/>
-  <g fill="url(#ph-fibre)">
-    <path d="M120 7C118 63 108 128 117 195L123 194C113 136 122 59 120 7ZM119 190C81 176 60 133 39 82C52 128 72 174 119 194ZM118 191C156 165 174 115 196 69C171 113 150 166 118 186Z"/>
-    <path d="M119 192Q74 189 25 149Q61 187 119 195ZM119 193Q189 183 222 117Q184 179 119 189ZM117 158Q70 109 67 59Q73 106 116 151ZM116 133Q149 96 167 52Q153 98 115 139ZM116 104Q88 69 90 43Q93 71 116 98ZM117 83Q140 61 151 39Q142 63 117 88Z"/>
-    <path d="M78 153Q49 138 27 108Q46 139 83 160ZM61 124Q62 101 52 74L65 133ZM69 179Q47 175 35 168Q52 178 77 183ZM95 190Q71 194 57 190Q76 197 100 192ZM144 170Q183 152 213 96Q186 140 150 163ZM167 128Q169 87 178 67Q166 91 163 135ZM165 178Q189 175 211 153Q182 174 169 174ZM135 190Q157 197 177 190Q158 195 141 188Z"/>
+  <path fill="#663810" opacity=".17" d="M120 8Q116 56 117 71H123Q125 51 120 8M120 192Q193 206 216 141Q190 200 120 192"/>
+  <path fill="#ffebb8" opacity=".53" d="M117 18Q96 50 101 62Q102 45 117 18ZM90 45Q74 53 64 55Q81 55 90 45ZM136 37Q145 44 152 44Q143 41 136 37ZM164 54Q168 61 167 67Q170 62 164 54ZM199 77Q203 88 215 94Q206 87 199 77ZM213 134 211 149 217 127ZM185 184Q175 191 153 199Q174 194 185 184ZM47 190Q67 205 97 201Q70 201 47 190ZM33 164Q50 183 66 188Q45 177 33 164ZM20 116 24 131 24 123ZM192 97Q198 106 206 108Q199 104 192 97ZM125 202 132 222 129 211Z"/>
+  <g opacity=".43" fill="none" stroke="#ffedb7" stroke-width="1.8">
+    <path d="M120 19V33M71 60 87 76M159 80 173 66V58M27 124H34L50 108H60M201 81V94L215 108M30 141 40 151V165M158 194H168L177 185M101 194H72M190 179 211 158"/>
   </g>
-  <path fill="#ffebbc" opacity=".49" d="M73 150Q47 141 27 121Q45 143 81 154ZM50 120Q36 111 28 94Q35 113 53 125ZM63 126Q71 105 61 75Q74 105 65 132ZM91 125Q81 102 86 75Q79 99 89 122ZM99 78Q87 72 79 55Q89 71 101 75ZM165 136Q193 125 206 101Q191 124 162 141ZM188 161Q209 152 218 131Q207 149 183 165ZM87 192Q74 199 55 197Q74 201 94 193ZM140 192Q151 202 164 200Q147 199 144 191Z"/>
+  <use href="#ph-circuit" stroke="#68330f" opacity=".47" transform="translate(0 2)"/>
+  <use href="#ph-circuit" stroke="url(#ph-print)"/>
+  <use href="#ph-pad" x="120" y="40"/>
+  <use href="#ph-pad" x="85" y="54"/>
+  <use href="#ph-pad" x="154" y="53"/>
+  <use href="#ph-pad" x="60" y="67"/>
+  <use href="#ph-pad" x="39" y="87"/>
+  <use href="#ph-pad" x="47" y="134"/>
+  <use href="#ph-pad" x="55" y="163"/>
+  <use href="#ph-pad" x="81" y="183"/>
+  <use href="#ph-pad" x="184" y="75"/>
+  <use href="#ph-pad" x="206" y="119"/>
+  <use href="#ph-pad" x="196" y="140"/>
+  <use href="#ph-pad" x="182" y="165"/>
+  <use href="#ph-pad" x="155" y="182"/>
+  <use href="#ph-pad" x="120" y="164"/>
 </g>
 <path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
 </svg>
