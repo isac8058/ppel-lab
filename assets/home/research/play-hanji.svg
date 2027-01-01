@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+  <linearGradient id="ph-stalk" x2="1" y2=".25">
+    <stop stop-color="#795022"/>
+    <stop offset=".54" stop-color="#be853a"/>
+    <stop offset="1" stop-color="#ffdb90"/>
+  </linearGradient>
+  <radialGradient id="ph-ochre" cx="122" cy="122" r="110" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#784521"/>
+    <stop offset=".44" stop-color="#905622"/>
+    <stop offset=".72" stop-color="#b17a36"/>
+    <stop offset="1" stop-color="#dfb567"/>
+  </radialGradient>
+  <linearGradient id="ph-sun" x1=".07" y1=".15" x2=".86" y2=".91">
+    <stop stop-color="#ffe9ad" stop-opacity=".57"/>
+    <stop offset=".48" stop-color="#e9ad55" stop-opacity="0"/>
+    <stop offset=".69" stop-color="#85411c" stop-opacity="0"/>
+    <stop offset="1" stop-color="#6e3e18" stop-opacity=".48"/>
+  </linearGradient>
+  <radialGradient id="ph-fibre" cx="122" cy="122" r="97" gradientUnits="userSpaceOnUse">
+    <stop offset=".44" stop-color="#f1cb82" stop-opacity=".04"/>
+    <stop offset=".61" stop-color="#f1cb82" stop-opacity=".5"/>
+    <stop offset="1" stop-color="#ffecb4" stop-opacity=".96"/>
+  </radialGradient>
+  <path id="ph-lamina" d="M120 4Q127 20 138 29L139 23Q146 35 158 42L158 35Q167 47 180 53L181 46Q188 59 199 67L201 60Q205 75 213 85L217 78Q218 94 222 103L227 98Q224 113 225 124L231 120Q225 134 222 146L229 143Q221 156 216 164L223 163Q213 173 203 180L210 181Q199 190 186 192L192 196Q181 201 166 201L170 206Q151 207 136 201Q127 198 120 191Q115 199 99 206Q82 213 67 210L71 205Q55 206 45 198L52 195Q37 191 29 179L36 179Q24 169 19 157L26 159Q16 145 12 133L19 137Q14 122 14 111L19 115Q17 101 22 88L26 95Q28 81 35 70L37 77Q43 63 53 54L53 62Q65 53 71 42L73 49Q87 40 91 31L93 37Q103 30 107 20L108 26Q116 17 120 4Z"/>
+</defs>
+<g transform="rotate(-16 120 120)" stroke-linejoin="round">
+  <path fill="url(#ph-stalk)" stroke="#f1d698" stroke-width="1.7" d="M115 186C117 201 121 220 135 236Q143 238 142 230C128 217 123 199 123 185Z"/>
+  <use href="#ph-lamina" fill="url(#ph-ochre)" stroke="#704116" stroke-opacity=".75" stroke-width="4"/>
+  <use href="#ph-lamina" fill="url(#ph-sun)" stroke="#fff0bf" stroke-width="2.6"/>
+  <path fill="#663810" opacity=".17" d="M120 8Q116 90 115 161L120 192Q127 107 120 8M120 192Q193 206 216 141Q190 200 120 192"/>
+  <g fill="url(#ph-fibre)">
+    <path d="M120 7C118 63 108 128 117 195L123 194C113 136 122 59 120 7ZM119 190C81 176 60 133 39 82C52 128 72 174 119 194ZM118 191C156 165 174 115 196 69C171 113 150 166 118 186Z"/>
+    <path d="M119 192Q74 189 25 149Q61 187 119 195ZM119 193Q189 183 222 117Q184 179 119 189ZM117 158Q70 109 67 59Q73 106 116 151ZM116 133Q149 96 167 52Q153 98 115 139ZM116 104Q88 69 90 43Q93 71 116 98ZM117 83Q140 61 151 39Q142 63 117 88Z"/>
+    <path d="M78 153Q49 138 27 108Q46 139 83 160ZM61 124Q62 101 52 74L65 133ZM69 179Q47 175 35 168Q52 178 77 183ZM95 190Q71 194 57 190Q76 197 100 192ZM144 170Q183 152 213 96Q186 140 150 163ZM167 128Q169 87 178 67Q166 91 163 135ZM165 178Q189 175 211 153Q182 174 169 174ZM135 190Q157 197 177 190Q158 195 141 188Z"/>
+  </g>
+  <path fill="#ffebbc" opacity=".49" d="M73 150Q47 141 27 121Q45 143 81 154ZM50 120Q36 111 28 94Q35 113 53 125ZM63 126Q71 105 61 75Q74 105 65 132ZM91 125Q81 102 86 75Q79 99 89 122ZM99 78Q87 72 79 55Q89 71 101 75ZM165 136Q193 125 206 101Q191 124 162 141ZM188 161Q209 152 218 131Q207 149 183 165ZM87 192Q74 199 55 197Q74 201 94 193ZM140 192Q151 202 164 200Q147 199 144 191Z"/>
+</g>
+<path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
+</svg>

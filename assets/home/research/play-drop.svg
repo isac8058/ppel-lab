@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+  <path id="pd-water" d="M120 4C97 46 26 70 26 131C26 182 66 216 120 216C174 216 214 182 214 131C214 70 143 46 120 4Z"/>
+  <radialGradient id="pd-blue" cx="118" cy="108" r="107" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#075582"/>
+    <stop offset=".44" stop-color="#086197"/>
+    <stop offset=".69" stop-color="#177fb5"/>
+    <stop offset=".9" stop-color="#56b7da"/>
+    <stop offset="1" stop-color="#b2e7fb"/>
+  </radialGradient>
+  <linearGradient id="pd-sky" x1=".37" y1="0" x2=".62" y2="1">
+    <stop stop-color="#edffff" stop-opacity=".84"/>
+    <stop offset=".39" stop-color="#b0edf8" stop-opacity="0"/>
+    <stop offset=".78" stop-color="#014783" stop-opacity=".39"/>
+    <stop offset="1" stop-color="#066e9a" stop-opacity=".17"/>
+  </linearGradient>
+  <linearGradient id="pd-tide" x1=".25" y1=".09" x2=".62" y2="1">
+    <stop stop-color="#b7f7ff" stop-opacity="0"/>
+    <stop offset=".65" stop-color="#86e6f2" stop-opacity=".46"/>
+    <stop offset="1" stop-color="#d1fcff" stop-opacity=".94"/>
+  </linearGradient>
+  <linearGradient id="pd-glint" x1=".85" y1="0" x2=".16" y2="1">
+    <stop stop-color="#f5ffff" stop-opacity=".24"/>
+    <stop offset=".54" stop-color="#fff"/>
+    <stop offset="1" stop-color="#efffff" stop-opacity=".54"/>
+  </linearGradient>
+</defs>
+<g transform="translate(-12 0) scale(1.1 1)">
+<use href="#pd-water" fill="url(#pd-blue)" stroke="#115c91" stroke-linejoin="round" stroke-width="4.9"/>
+<use href="#pd-water" fill="url(#pd-sky)" stroke="#ccf6ff" stroke-linejoin="round" stroke-width="2.3"/>
+<path fill="#03497d" opacity=".36" d="M126 22C156 66 201 86 201 137C201 172 175 199 136 210C177 205 210 174 210 131C210 79 150 54 126 22Z"/>
+<path fill="url(#pd-tide)" d="M31 125C39 184 95 208 153 181Q197 162 206 116C217 157 179 210 119 210C65 210 29 177 31 125Z"/>
+<path fill="#d3fcff" opacity=".57" d="M149 204Q188 184 203 149Q192 188 149 204Z"/>
+<path fill="url(#pd-glint)" d="M99 48C72 66 47 90 45 118C44 130 54 133 58 119C63 91 75 76 99 48Z"/>
+</g>
+<path fill="#fffefa" d="M96.5 88.5a7 7 0 0 1 10.5-6.06l54.56 31.5a7 7 0 0 1 0 12.12L107 157.56a7 7 0 0 1-10.5-6.06Z"/>
+</svg>
