@@ -1,53 +1,93 @@
 WEBVTT
 
 1
-00:00:00.967 --> 00:00:07.053
-Step on and off this panel to make electricity. It uses hanji, traditional Korean paper.
+00:00:00.967 --> 00:00:04.187
+Step on and off this panel to make electricity.
 
 2
-00:00:07.333 --> 00:00:11.400
-The plug is out. Lift a foot, and the light comes on.
+00:00:04.187 --> 00:00:07.053
+It uses hanji, traditional Korean paper.
 
 3
-00:00:11.800 --> 00:00:19.967
-Under the floor, hanji faces a Teflon film. When the two touch, electrons cross over to the Teflon.
+00:00:07.333 --> 00:00:09.107
+The plug is out.
 
 4
-00:00:20.467 --> 00:00:26.750
-When they part, current flows through a wire to the light. It works like static electricity.
+00:00:09.107 --> 00:00:11.400
+Lift a foot, and the light comes on.
 
 5
-00:00:27.400 --> 00:00:34.673
-Which hanji makes more electricity? We compared thick, dense paper with thin paper full of tiny holes.
+00:00:11.800 --> 00:00:16.100
+Under the floor, hanji faces a Teflon film.
 
 6
-00:00:37.733 --> 00:00:40.383
-The thin one made more electricity.
+00:00:16.100 --> 00:00:19.967
+When the two touch, electrons cross over to the Teflon.
 
 7
-00:00:40.767 --> 00:00:43.867
-Swap feet, and the thin one is still brighter.
+00:00:20.367 --> 00:00:26.640
+Mulberry fibers in hanji have hydroxyl groups, which give up electrons easily.
 
 8
-00:00:46.333 --> 00:00:52.003
-The stage is pretend, but our lab really lit 143 LEDs.
+00:00:26.640 --> 00:00:29.793
+Teflon has fluorine, which pulls electrons in.
 
 9
-00:00:53.467 --> 00:00:56.793
-After 72,000 presses, it was still stable.
+00:00:30.500 --> 00:00:34.890
+When the two sides part, current flows through a wire to the light.
 
 10
-00:00:57.800 --> 00:01:04.280
-Inside a shoe, it gives a signal at each step. A damp shoe changes the signal.
+00:00:34.890 --> 00:00:36.950
+It works like static electricity.
 
 11
-00:01:05.233 --> 00:01:10.933
-An AI trained on these signals predicted foot health with about 96 percent accuracy.
+00:00:38.067 --> 00:00:40.687
+Which hanji makes more electricity?
 
 12
-00:01:12.333 --> 00:01:17.243
-The goal ahead is a health monitor that makes its own power, with no battery.
+00:00:40.687 --> 00:00:45.340
+We compared thick, dense paper with thin paper full of tiny holes.
 
 13
-00:01:18.333 --> 00:01:21.727
+00:00:47.933 --> 00:00:51.163
+The thin, porous paper made more electricity.
+
+14
+00:00:51.163 --> 00:00:57.053
+It has more contact area, and thinner paper and Teflon attract each other more strongly.
+
+15
+00:00:57.933 --> 00:01:01.033
+Swap feet, and the thin one is still brighter.
+
+16
+00:01:03.400 --> 00:01:09.070
+The stage is pretend, but our lab really lit 143 LEDs.
+
+17
+00:01:10.533 --> 00:01:13.583
+Long mulberry fibers make hanji strong.
+
+18
+00:01:13.583 --> 00:01:16.870
+After 72,000 presses, it was still stable.
+
+19
+00:01:18.067 --> 00:01:22.437
+Inside a shoe, it gives a signal at each step.
+
+20
+00:01:22.437 --> 00:01:24.547
+A damp shoe changes the signal.
+
+21
+00:01:25.500 --> 00:01:31.200
+An AI trained on these signals predicted foot health with about 96 percent accuracy.
+
+22
+00:01:32.600 --> 00:01:37.510
+The goal ahead is a health monitor that makes its own power, with no battery.
+
+23
+00:01:38.600 --> 00:01:41.993
 PPEL Lab, Jeonbuk National University.
