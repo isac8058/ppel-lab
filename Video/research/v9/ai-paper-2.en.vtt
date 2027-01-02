@@ -1,53 +1,89 @@
 WEBVTT
 
 1
-00:00:00.733 --> 00:00:07.647
-These films make electricity when pressed and released. Which one gives the highest voltage?
+00:00:00.733 --> 00:00:05.287
+These films make electricity when pressed and released.
 
 2
-00:00:08.533 --> 00:00:16.913
-Electrons cross on contact. As the film leaves, current flows in a wire. It works like static electricity.
+00:00:05.287 --> 00:00:07.647
+Which one gives the highest voltage?
 
 3
-00:00:17.200 --> 00:00:26.153
-Plastic film gave 80 volts. We mixed in crystal powder, printed a film, and baked it at 80 degrees.
+00:00:08.533 --> 00:00:11.533
+Electrons cross on contact.
 
 4
-00:00:26.467 --> 00:00:31.500
-Same force, about 179 volts, more than double.
+00:00:11.533 --> 00:00:14.873
+As the film leaves, current flows in a wire.
 
 5
-00:00:31.800 --> 00:00:38.020
-Next, a hotter bake, at 150 degrees. It turns black, as if burnt.
+00:00:14.873 --> 00:00:16.913
+It works like static electricity.
 
 6
-00:00:38.967 --> 00:00:44.643
-Yet it gave 392 volts, about five times the first voltage.
+00:00:17.167 --> 00:00:21.230
+The first film is PVDF, a plastic with fluorine.
 
 7
-00:00:44.967 --> 00:00:50.607
-It is not burnt. Heat changed the crystal shape and deepened the color.
+00:00:21.230 --> 00:00:23.000
+It gave 80 volts.
 
 8
-00:00:51.000 --> 00:00:57.467
-With crystal powder and baking, more molecules line up, and more electrons cross over.
+00:00:23.000 --> 00:00:30.210
+We mixed in a semiconductor crystal powder from the perovskite family, printed a film, and baked it at 80 degrees Celsius.
 
 9
-00:00:58.933 --> 00:01:02.513
-After 18,000 presses, the voltage barely changed.
+00:00:30.467 --> 00:00:35.500
+Same force, about 179 volts, more than double.
 
 10
-00:01:02.867 --> 00:01:05.233
-Pressure lit 200 LEDs.
+00:00:35.800 --> 00:00:40.000
+Next, a hotter bake, at 150 degrees.
 
 11
-00:01:05.533 --> 00:01:11.247
-On a robot hand, gripping a cup, a can or an orange gave different signals.
+00:00:40.000 --> 00:00:42.020
+It turns black, as if burnt.
 
 12
-00:01:12.267 --> 00:01:16.010
-The goal ahead is wearable devices powered by movement.
+00:00:42.967 --> 00:00:48.643
+Yet it gave 392 volts, about five times the first voltage.
 
 13
-00:01:18.267 --> 00:01:21.660
+00:00:48.933 --> 00:00:50.477
+It is not burnt.
+
+14
+00:00:50.477 --> 00:00:56.773
+Heat rearranged the atoms of the crystal into a cubic frame, and that structure has a dark color.
+
+15
+00:00:57.167 --> 00:01:01.097
+The crystal straightens PVDF molecules into a zigzag.
+
+16
+00:01:01.097 --> 00:01:07.187
+Hydrogen sits on one side and fluorine on the other, so the molecules line up electrically.
+
+17
+00:01:07.187 --> 00:01:09.910
+The film also gives up electrons more easily.
+
+18
+00:01:11.600 --> 00:01:15.180
+After 18,000 presses, the voltage barely changed.
+
+19
+00:01:15.533 --> 00:01:17.897
+Pressure lit 200 LEDs.
+
+20
+00:01:18.200 --> 00:01:23.913
+On a robot hand, gripping a cup, a can or an orange gave different signals.
+
+21
+00:01:24.933 --> 00:01:28.677
+The goal ahead is wearable devices powered by movement.
+
+22
+00:01:30.933 --> 00:01:34.327
 PPEL Lab, Jeonbuk National University.

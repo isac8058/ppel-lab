@@ -9,61 +9,105 @@ Memory is the part of a computer that keeps photos and words.
 Say this cat, drawn with window lights, is a photo in that memory.
 
 3
-00:00:12.400 --> 00:00:19.617
-The power goes out, and the cat is gone. This kind of memory remembers only while the power is on.
+00:00:12.400 --> 00:00:15.853
+The power goes out, and the cat is gone.
 
 4
+00:00:15.853 --> 00:00:19.617
+This kind of memory remembers only while the power is on.
+
+5
 00:00:21.667 --> 00:00:24.183
 But the red bridges are still there.
 
-5
-00:00:24.667 --> 00:00:30.467
-From above, a cat. A picture made of paths stays through a blackout.
-
 6
-00:00:31.000 --> 00:00:34.027
-The memory in our story also uses paths.
+00:00:24.667 --> 00:00:26.750
+From above, a cat.
 
 7
-00:00:34.933 --> 00:00:40.913
-A voltage builds a tiny electric path inside. Reverse it, and the path breaks.
+00:00:26.750 --> 00:00:30.467
+A picture made of paths stays through a blackout.
 
 8
-00:00:41.200 --> 00:00:48.667
-Computers write photos in ones and zeros. A connected path is 1. A broken path is 0.
+00:00:30.733 --> 00:00:35.550
+The memory in our story, called resistive memory, also uses paths.
 
 9
-00:00:49.200 --> 00:00:52.707
-Power off. The paths stay, so the photo stays.
+00:00:35.833 --> 00:00:41.153
+A voltage builds a thin path inside, called a conductive filament.
 
 10
-00:00:53.267 --> 00:00:58.060
-Carbon goes where the paths form. It is common and easy to make.
+00:00:41.153 --> 00:00:43.350
+Reverse the voltage, and the path breaks.
 
 11
-00:00:58.300 --> 00:01:00.633
-Tiny dots, thin tubes, flat sheets.
+00:00:43.600 --> 00:00:47.330
+Computers write photos in ones and zeros.
 
 12
-00:01:00.933 --> 00:01:02.543
-Diamonds are carbon too.
+00:00:47.330 --> 00:00:49.500
+A connected path is 1.
 
 13
-00:01:02.800 --> 00:01:06.233
-Some memory devices even use honey or egg white.
+00:00:49.500 --> 00:00:51.067
+A broken path is 0.
 
 14
-00:01:07.633 --> 00:01:12.990
-We gathered these studies and sorted out how each kind of carbon remembers.
+00:00:51.600 --> 00:00:52.627
+Power off.
 
 15
-00:01:13.933 --> 00:01:21.913
-A small voltage reads the saved photo. Current passes only through connected paths, and the cat appears again.
+00:00:52.627 --> 00:00:55.107
+The paths stay, so the photo stays.
 
 16
-00:01:23.533 --> 00:01:28.453
-The goal ahead is to use such memory in health monitors worn on the body.
+00:00:55.667 --> 00:00:58.697
+Carbon goes where the paths form.
 
 17
-00:01:28.867 --> 00:01:32.260
+00:00:58.697 --> 00:01:00.460
+It is common and easy to make.
+
+18
+00:01:00.767 --> 00:01:06.650
+Dots are quantum dots, tubes are nanotubes, sheets are graphene.
+
+19
+00:01:07.000 --> 00:01:08.610
+Diamonds are carbon too.
+
+20
+00:01:08.933 --> 00:01:11.573
+Same carbon, different structure.
+
+21
+00:01:11.573 --> 00:01:14.720
+In a flat honeycomb, it conducts well.
+
+22
+00:01:14.720 --> 00:01:18.440
+Linked in four directions, as in diamond, it barely does.
+
+23
+00:01:19.527 --> 00:01:22.963
+Some memory devices even use honey or egg white.
+
+24
+00:01:24.433 --> 00:01:29.790
+We gathered these studies and sorted out how each kind of carbon remembers.
+
+25
+00:01:30.733 --> 00:01:33.923
+A small voltage reads the saved photo.
+
+26
+00:01:33.923 --> 00:01:38.713
+Current passes only through connected paths, and the cat appears again.
+
+27
+00:01:40.333 --> 00:01:45.253
+The goal ahead is to use such memory in health monitors worn on the body.
+
+28
+00:01:45.667 --> 00:01:49.060
 PPEL Lab, Jeonbuk National University.
